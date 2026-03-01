@@ -5,8 +5,14 @@ import '../../core/theme/vitrends_theme.dart';
 class ViTrendsTrendChart extends StatelessWidget {
   final List<FlSpot> spots;
   final String title;
+  final String unit;
 
-  const ViTrendsTrendChart({super.key, required this.spots, required this.title});
+  const ViTrendsTrendChart({
+    super.key,
+    required this.spots,
+    required this.title,
+    this.unit = '',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -42,11 +48,27 @@ class ViTrendsTrendChart extends StatelessWidget {
                     show: true,
                     rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                     topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: unit.isNotEmpty,
+                        reservedSize: 44,
+                        getTitlesWidget: (value, meta) => Text(
+                          '${value.toInt()}${unit.isNotEmpty ? ' $unit' : ''}',
+                          style: const TextStyle(
+                              color: Colors.white38, fontSize: 10),
+                        ),
+                      ),
+                    ),
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 30,
                         interval: 1,
+                        getTitlesWidget: (value, meta) => Text(
+                          'T${value.toInt()}',
+                          style: const TextStyle(
+                              color: Colors.white38, fontSize: 10),
+                        ),
                       ),
                     ),
                   ),
