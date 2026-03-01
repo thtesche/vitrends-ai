@@ -7,10 +7,11 @@ class AuthService {
 
   AuthService() {
     _googleSignIn.initialize();
-    
+
     // Listen for implicit sign-ins (e.g., from the Web renderButton)
     _googleSignIn.authenticationEvents.listen((event) async {
-      if (event is GoogleSignInAuthenticationEventSignIn && _auth.currentUser == null) {
+      if (event is GoogleSignInAuthenticationEventSignIn &&
+          _auth.currentUser == null) {
         try {
           final account = event.user;
           final googleAuth = account.authentication;
@@ -33,7 +34,9 @@ class AuthService {
     try {
       final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-      final authz = await googleUser.authorizationClient.authorizeScopes(['email']);
+      final authz = await googleUser.authorizationClient.authorizeScopes([
+        'email',
+      ]);
 
       final AuthCredential credential = GoogleAuthProvider.credential(
         accessToken: authz.accessToken,

@@ -6,7 +6,9 @@ import 'package:vitrends_ai/presentation/pages/login_page.dart';
 import 'package:vitrends_ai/core/providers/auth_provider.dart';
 
 void main() {
-  testWidgets('App renders Login Page for unauthenticated user', (WidgetTester tester) async {
+  testWidgets('App renders Login Page for unauthenticated user', (
+    WidgetTester tester,
+  ) async {
     // Override the stream provider to immediately return an unauthenticated (null) state
     await tester.pumpWidget(
       ProviderScope(
@@ -22,7 +24,7 @@ void main() {
 
     // Verify that the title on the LoginPage is loaded
     expect(find.text('Welcome to ViTrends AI'), findsOneWidget);
-    
+
     // Verify that the Login Page is displayed, not the dashboard
     expect(find.byType(LoginPage), findsOneWidget);
   });

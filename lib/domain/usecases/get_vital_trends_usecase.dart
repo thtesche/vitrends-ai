@@ -12,8 +12,16 @@ class GetVitalTrendsUseCase {
     final oneWeekAgo = now.subtract(const Duration(days: 7));
     final twoWeeksAgo = now.subtract(const Duration(days: 14));
 
-    final currentWeekData = await healthRepository.getVitalData(oneWeekAgo, now, vitalType);
-    final previousWeekData = await healthRepository.getVitalData(twoWeeksAgo, oneWeekAgo, vitalType);
+    final currentWeekData = await healthRepository.getVitalData(
+      oneWeekAgo,
+      now,
+      vitalType,
+    );
+    final previousWeekData = await healthRepository.getVitalData(
+      twoWeeksAgo,
+      oneWeekAgo,
+      vitalType,
+    );
 
     return aiRepository.analyzeTrends(currentWeekData, previousWeekData);
   }

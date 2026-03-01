@@ -28,7 +28,11 @@ AiHealthBriefing _parseInsights(String rawText) {
   // SUMMARY: ...
   // INSIGHT|❤️|Herzfrequenz|Dein Ruhepuls ist sehr stabil...
   // INSIGHT|🏃|Aktivität|Du hast ...
-  final lines = rawText.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+  final lines = rawText
+      .split('\n')
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .toList();
 
   String summary = 'Gemini hat deine Daten analysiert.';
   final insights = <AiInsight>[];
@@ -39,14 +43,18 @@ AiHealthBriefing _parseInsights(String rawText) {
     } else if (line.startsWith('INSIGHT|')) {
       final parts = line.split('|');
       if (parts.length >= 4) {
-        insights.add(AiInsight(emoji: parts[1], title: parts[2], content: parts[3]));
+        insights.add(
+          AiInsight(emoji: parts[1], title: parts[2], content: parts[3]),
+        );
       }
     }
   }
 
   if (insights.isEmpty) {
     // Fallback: wrap the whole text as one insight
-    insights.add(AiInsight(emoji: '🤖', title: 'Gemini Analyse', content: rawText));
+    insights.add(
+      AiInsight(emoji: '🤖', title: 'Gemini Analyse', content: rawText),
+    );
   }
 
   return AiHealthBriefing(summary: summary, insights: insights);
@@ -91,4 +99,6 @@ INSIGHT|😴|Schlaf|Ein konkreter Satz über die Schlafqualität.
 }
 
 final aiInsightsProvider =
-    AsyncNotifierProvider<AiInsightsNotifier, AiHealthBriefing?>(AiInsightsNotifier.new);
+    AsyncNotifierProvider<AiInsightsNotifier, AiHealthBriefing?>(
+      AiInsightsNotifier.new,
+    );

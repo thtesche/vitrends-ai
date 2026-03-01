@@ -51,15 +51,15 @@ class ViTrendsDashboardPage extends ConsumerWidget {
               // Header
               const Text(
                 'Hallo, Thomas! 👋',
-                style: TextStyle(
-                    fontSize: 28, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               Text(
                 'Dein persönlicher KI-Gesundheits­interpreter',
                 style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.6),
-                    fontSize: 15),
+                  color: Colors.white.withValues(alpha: 0.6),
+                  fontSize: 15,
+                ),
               ),
 
               const SizedBox(height: 28),
@@ -76,17 +76,18 @@ class ViTrendsDashboardPage extends ConsumerWidget {
               // Section heading
               Row(
                 children: [
-                  const Icon(Icons.auto_awesome,
-                      color: ViTrendsTheme.electricBlue, size: 20),
+                  const Icon(
+                    Icons.auto_awesome,
+                    color: ViTrendsTheme.electricBlue,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'Gemini Insights',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(
-                            color: ViTrendsTheme.electricBlue,
-                            fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: ViTrendsTheme.electricBlue,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -120,8 +121,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
         child: Column(
           children: [
-            const CircularProgressIndicator(
-                color: ViTrendsTheme.electricBlue),
+            const CircularProgressIndicator(color: ViTrendsTheme.electricBlue),
             const SizedBox(height: 16),
             Text(
               'Gemini analysiert deine Gesundheits­daten …',
@@ -141,8 +141,11 @@ class ViTrendsDashboardPage extends ConsumerWidget {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const Icon(Icons.warning_amber_rounded,
-                color: Colors.redAccent, size: 36),
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: Colors.redAccent,
+              size: 36,
+            ),
             const SizedBox(height: 12),
             Text(
               'Fehler beim Laden der Insights:\n$error',
@@ -177,37 +180,39 @@ class ViTrendsDashboardPage extends ConsumerWidget {
             children: [
               ShaderMask(
                 shaderCallback: (bounds) => const LinearGradient(
-                  colors: [
-                    ViTrendsTheme.electricBlue,
-                    ViTrendsTheme.mintGreen
-                  ],
+                  colors: [ViTrendsTheme.electricBlue, ViTrendsTheme.mintGreen],
                 ).createShader(bounds),
-                child: const Icon(Icons.psychology,
-                    size: 56, color: Colors.white),
+                child: const Icon(
+                  Icons.psychology,
+                  size: 56,
+                  color: Colors.white,
+                ),
               ),
               const SizedBox(height: 16),
               const Text(
                 'AI Insights anfordern',
-                style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
                 'Tippe hier, um Gemini deine Gesundheits­daten analysieren zu lassen.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.6),
-                    height: 1.4),
+                  color: Colors.white.withValues(alpha: 0.6),
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 20, vertical: 10),
+                  horizontal: 20,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [
                       ViTrendsTheme.electricBlue,
-                      ViTrendsTheme.mintGreen
+                      ViTrendsTheme.mintGreen,
                     ],
                   ),
                   borderRadius: BorderRadius.circular(24),
@@ -215,8 +220,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.auto_awesome,
-                        color: Colors.black, size: 18),
+                    Icon(Icons.auto_awesome, color: Colors.black, size: 18),
                     SizedBox(width: 8),
                     Text(
                       'Analysieren',
@@ -259,7 +263,8 @@ class ViTrendsDashboardPage extends ConsumerWidget {
             ),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-                color: ViTrendsTheme.electricBlue.withValues(alpha: 0.3)),
+              color: ViTrendsTheme.electricBlue.withValues(alpha: 0.3),
+            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,8 +273,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
               Expanded(
                 child: Text(
                   briefing.summary,
-                  style: const TextStyle(
-                      color: Colors.white70, height: 1.5),
+                  style: const TextStyle(color: Colors.white70, height: 1.5),
                 ),
               ),
             ],
@@ -285,10 +289,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
           final color = colors[i % colors.length];
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: _AiInsightCard(
-              insight: insight,
-              accentColor: color,
-            ),
+            child: _AiInsightCard(insight: insight, accentColor: color),
           );
         }),
       ],
@@ -304,10 +305,7 @@ class _AiInsightCard extends StatelessWidget {
   final AiInsight insight;
   final Color accentColor;
 
-  const _AiInsightCard({
-    required this.insight,
-    required this.accentColor,
-  });
+  const _AiInsightCard({required this.insight, required this.accentColor});
 
   @override
   Widget build(BuildContext context) {
@@ -325,8 +323,10 @@ class _AiInsightCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
-                child: Text(insight.emoji,
-                    style: const TextStyle(fontSize: 22)),
+                child: Text(
+                  insight.emoji,
+                  style: const TextStyle(fontSize: 22),
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -345,8 +345,7 @@ class _AiInsightCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     insight.content,
-                    style: const TextStyle(
-                        color: Colors.white70, height: 1.4),
+                    style: const TextStyle(color: Colors.white70, height: 1.4),
                   ),
                 ],
               ),

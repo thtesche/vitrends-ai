@@ -9,14 +9,15 @@ class TrendAnalyzer implements AiRepository {
   final GenerativeModel _model;
 
   TrendAnalyzer()
-      : _model = FirebaseAI.vertexAI().generativeModel(
-          model: 'gemini-2.0-flash',
-        );
+    : _model = FirebaseAI.vertexAI().generativeModel(model: 'gemini-2.0-flash');
 
   @override
   Future<String> analyzeTrends(
-      List<VitalData> currentWeek, List<VitalData> previousWeek) async {
-    final prompt = '''
+    List<VitalData> currentWeek,
+    List<VitalData> previousWeek,
+  ) async {
+    final prompt =
+        '''
     Analysiere die folgenden Gesundheitsdaten vergleichend zwischen der aktuellen 
     und der letzten Woche. Identifiziere Trends und formuliere sie in natürlicher Sprache.
     
@@ -33,7 +34,8 @@ class TrendAnalyzer implements AiRepository {
 
   @override
   Future<HealthReport> generateHealthReport(List<VitalData> data) async {
-    final prompt = '''
+    final prompt =
+        '''
     Erstelle einen wöchentlichen ViTrends-Gesundheitsbericht basierend auf diesen Daten.
     Antworte als reines JSON in folgendem Format:
     {
@@ -47,13 +49,16 @@ class TrendAnalyzer implements AiRepository {
 
     final response = await _model.generateContent([Content.text(prompt)]);
     final responseText = response.text ?? "{}";
-    
+
     // Einfacher Parser. In Produktion besser einen robusten JSON Parser mit Fallbacks.
     final jsonMatch = RegExp(r'\{.*\}', dotAll: true).firstMatch(responseText);
     if (jsonMatch != null) {
       final jsonString = jsonMatch.group(0)!;
       try {
-             return HealthReport.fromJson(jsonDecode(jsonString)..['generatedAt'] = DateTime.now().toIso8601String());
+        return HealthReport.fromJson(
+          jsonDecode(jsonString)
+            ..['generatedAt'] = DateTime.now().toIso8601String(),
+        );
       } catch (e) {
         throw Exception("Fehler beim Parsen des JSON-Reports: $e");
       }

@@ -11,7 +11,7 @@ class GenerateHealthReportUseCase {
   Future<HealthReport> execute() async {
     final now = DateTime.now();
     final oneWeekAgo = now.subtract(const Duration(days: 7));
-    
+
     final data = await healthRepository.getVitalData(oneWeekAgo, now, 'all');
 
     return aiRepository.generateHealthReport(data);

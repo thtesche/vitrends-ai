@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/auth_provider.dart';
-import 'sign_in_button_stub.dart' if (dart.library.html) 'sign_in_button_web.dart';
+import 'sign_in_button_stub.dart'
+    if (dart.library.html) 'sign_in_button_web.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -58,17 +59,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 Text(
                   'Welcome to ViTrends AI',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Your intelligent health and vitality companion.',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Colors.white70,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(color: Colors.white70),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 48),
@@ -76,7 +77,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 if (_errorMessage != null) ...[
                   Text(
                     _errorMessage!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),
@@ -89,7 +92,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   SizedBox(
                     height: 50,
                     width: 250,
-                    child: buildWebSignInButton()
+                    child: buildWebSignInButton(),
                   )
                 else
                   ElevatedButton.icon(
@@ -98,7 +101,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     label: const Text('Sign in with Google'),
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 32, vertical: 16),
+                        horizontal: 32,
+                        vertical: 16,
+                      ),
                       textStyle: const TextStyle(fontSize: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

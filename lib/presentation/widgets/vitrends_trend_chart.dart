@@ -22,14 +22,14 @@ class ViTrendsTrendChart extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-             Text(
+            Text(
               title,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white70,
-                  ),
+                fontWeight: FontWeight.bold,
+                color: Colors.white70,
+              ),
             ),
-             const SizedBox(height: 24),
+            const SizedBox(height: 24),
             SizedBox(
               height: 200,
               child: LineChart(
@@ -38,16 +38,17 @@ class ViTrendsTrendChart extends StatelessWidget {
                     show: true,
                     drawVerticalLine: false,
                     getDrawingHorizontalLine: (value) {
-                      return FlLine(
-                        color: Colors.white10,
-                        strokeWidth: 1,
-                      );
+                      return FlLine(color: Colors.white10, strokeWidth: 1);
                     },
                   ),
                   titlesData: FlTitlesData(
                     show: true,
-                    rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    topTitles: AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: unit.isNotEmpty,
@@ -55,7 +56,9 @@ class ViTrendsTrendChart extends StatelessWidget {
                         getTitlesWidget: (value, meta) => Text(
                           '${value.toInt()}${unit.isNotEmpty ? ' $unit' : ''}',
                           style: const TextStyle(
-                              color: Colors.white38, fontSize: 10),
+                            color: Colors.white38,
+                            fontSize: 10,
+                          ),
                         ),
                       ),
                     ),
@@ -67,7 +70,9 @@ class ViTrendsTrendChart extends StatelessWidget {
                         getTitlesWidget: (value, meta) => Text(
                           'T${value.toInt()}',
                           style: const TextStyle(
-                              color: Colors.white38, fontSize: 10),
+                            color: Colors.white38,
+                            fontSize: 10,
+                          ),
                         ),
                       ),
                     ),

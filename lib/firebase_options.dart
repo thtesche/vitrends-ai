@@ -67,7 +67,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '881781452276',
     projectId: 'health-ai-app-aacfa',
     storageBucket: 'health-ai-app-aacfa.firebasestorage.app',
-    iosClientId: '881781452276-tnu18tvkm1hbvk5rc4sng9insf3od3qp.apps.googleusercontent.com',
+    iosClientId:
+        '881781452276-tnu18tvkm1hbvk5rc4sng9insf3od3qp.apps.googleusercontent.com',
     iosBundleId: 'com.example.vitrendsAi',
   );
 
@@ -77,8 +78,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '881781452276',
     projectId: 'health-ai-app-aacfa',
     storageBucket: 'health-ai-app-aacfa.firebasestorage.app',
-    iosClientId: '881781452276-tnu18tvkm1hbvk5rc4sng9insf3od3qp.apps.googleusercontent.com',
+    iosClientId:
+        '881781452276-tnu18tvkm1hbvk5rc4sng9insf3od3qp.apps.googleusercontent.com',
     iosBundleId: 'com.example.vitrendsAi',
   );
-
 }

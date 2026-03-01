@@ -9,7 +9,10 @@ class LocalHealthDataSource implements HealthRepository {
 
   @override
   Future<List<VitalData>> getVitalData(
-      DateTime start, DateTime end, String type) async {
+    DateTime start,
+    DateTime end,
+    String type,
+  ) async {
     final types = [
       HealthDataType.STEPS,
       HealthDataType.HEART_RATE,
@@ -22,11 +25,17 @@ class LocalHealthDataSource implements HealthRepository {
       HealthDataAccess.READ,
     ];
 
-    bool? hasPermissions = await _health.hasPermissions(types, permissions: permissions);
+    bool? hasPermissions = await _health.hasPermissions(
+      types,
+      permissions: permissions,
+    );
     hasPermissions ??= false;
 
     if (!hasPermissions) {
-      bool authorized = await _health.requestAuthorization(types, permissions: permissions);
+      bool authorized = await _health.requestAuthorization(
+        types,
+        permissions: permissions,
+      );
       if (!authorized) {
         throw Exception("Keine Berechtigung für Health-Daten.");
       }
