@@ -7,6 +7,22 @@ class AuthService {
 
   AuthService() {
     _googleSignIn.initialize();
+    
+    // Listen for implicit sign-ins (e.g., from the Web renderButton)
+    _googleSignIn.authenticationEvents.listen((event) async {
+      if (event is GoogleSignInAuthenticationEventSignIn && _auth.currentUser == null) {
+        try {
+          final account = event.user;
+          final googleAuth = account.authentication;
+          final credential = GoogleAuthProvider.credential(
+            idToken: googleAuth.idToken,
+          );
+          await _auth.signInWithCredential(credential);
+        } catch (e) {
+          // Ignore print for now or use log
+        }
+      }
+    });
   }
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
@@ -17,19 +33,10 @@ class AuthService {
     try {
       final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-      final authHeaders = await googleUser.authorizationClient.authorizationHeaders(['email']);
-
-      // Access Token extrahieren (falls vorhanden)
-      String? accessToken;
-      if (authHeaders != null && authHeaders.containsKey('Authorization')) {
-        final authHeader = authHeaders['Authorization']!;
-        if (authHeader.startsWith('Bearer ')) {
-          accessToken = authHeader.substring(7);
-        }
-      }
+      final authz = await googleUser.authorizationClient.authorizeScopes(['email']);
 
       final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: accessToken,
+        accessToken: authz.accessToken,
         idToken: googleAuth.idToken,
       );
 

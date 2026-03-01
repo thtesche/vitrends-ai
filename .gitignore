@@ -99,3 +99,5 @@ GoogleService-Info.plist
 *.isar
 *.isar.lock
 build_log.txt
+firepit-log.txt
+.flutter-plugins-dependencies
