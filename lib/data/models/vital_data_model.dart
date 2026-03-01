@@ -1,18 +1,18 @@
-import 'package:isar/isar.dart';
-
-part 'vital_data_model.g.dart';
-
-@collection
 class VitalDataModel {
-  Id id = Isar.autoIncrement;
-
-  @Index(unique: true, replace: true)
+  int id = 0;
   late String vitalId;
-
   late String type;
   late double value;
   late String unit;
-  
-  @Index()
   late DateTime timestamp;
+
+  VitalDataModel();
+
+  VitalDataModel.create({
+    required this.vitalId,
+    required this.type,
+    required this.value,
+    required this.unit,
+    required this.timestamp,
+  });
 }

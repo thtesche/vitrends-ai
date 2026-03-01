@@ -3,7 +3,11 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+
+  AuthService() {
+    _googleSignIn.initialize();
+  }
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
@@ -11,14 +15,21 @@ class AuthService {
 
   Future<UserCredential?> signInWithGoogle() async {
     try {
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) return null; // Der User hat den Login abgebrochen
+      final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
+      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+      final authHeaders = await googleUser.authorizationClient.authorizationHeaders(['email']);
 
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
+      // Access Token extrahieren (falls vorhanden)
+      String? accessToken;
+      if (authHeaders != null && authHeaders.containsKey('Authorization')) {
+        final authHeader = authHeaders['Authorization']!;
+        if (authHeader.startsWith('Bearer ')) {
+          accessToken = authHeader.substring(7);
+        }
+      }
 
       final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
+        accessToken: accessToken,
         idToken: googleAuth.idToken,
       );
 

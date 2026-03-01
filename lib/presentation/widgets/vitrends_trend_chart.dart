@@ -6,8 +6,7 @@ class ViTrendsTrendChart extends StatelessWidget {
   final List<FlSpot> spots;
   final String title;
 
-  const ViTrendsTrendChart({Key? key, required this.spots, required this.title})
-      : super(key: key);
+  const ViTrendsTrendChart({super.key, required this.spots, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +61,7 @@ class ViTrendsTrendChart extends StatelessWidget {
                       dotData: FlDotData(show: false),
                       belowBarData: BarAreaData(
                         show: true,
-                        color: ViTrendsTheme.mintGreen.withOpacity(0.1),
+                        color: ViTrendsTheme.mintGreen.withValues(alpha: 0.1),
                       ),
                     ),
                   ],

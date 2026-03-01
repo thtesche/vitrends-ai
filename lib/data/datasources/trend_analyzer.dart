@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:firebase_vertexai/firebase_vertexai.dart';
+import 'package:firebase_ai/firebase_ai.dart';
 import '../../domain/entities/health_report.dart';
 import '../../domain/entities/meal_nutrition.dart';
 import '../../domain/entities/vital_data.dart';
@@ -10,7 +10,7 @@ class TrendAnalyzer implements AiRepository {
 
   // wir nutzen gemini-1.5-flash wie gefordert
   TrendAnalyzer()
-      : _model = FirebaseVertexAI.instance.generativeModel(
+      : _model = FirebaseAI.vertexAI().generativeModel(
           model: 'gemini-1.5-flash',
         );
 

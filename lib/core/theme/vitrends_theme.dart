@@ -13,7 +13,6 @@ class ViTrendsTheme {
         primary: electricBlue,
         secondary: mintGreen,
         surface: surfaceColor,
-        background: darkBackground,
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: darkBackground,

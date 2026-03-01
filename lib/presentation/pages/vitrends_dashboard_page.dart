@@ -4,7 +4,7 @@ import '../widgets/insight_card.dart';
 import '../widgets/vitrends_trend_chart.dart';
 
 class ViTrendsDashboardPage extends StatelessWidget {
-  const ViTrendsDashboardPage({Key? key}) : super(key: key);
+  const ViTrendsDashboardPage({super.key});
 
   @override
   Widget build(BuildContext context) {

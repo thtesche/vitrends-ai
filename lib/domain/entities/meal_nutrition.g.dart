@@ -6,8 +6,8 @@ part of 'meal_nutrition.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_MealNutrition _$MealNutritionFromJson(Map<String, dynamic> json) =>
-    _MealNutrition(
+MealNutrition _$MealNutritionFromJson(Map<String, dynamic> json) =>
+    MealNutrition(
       name: json['name'] as String,
       calories: (json['calories'] as num).toInt(),
       proteinGrams: (json['proteinGrams'] as num).toDouble(),
@@ -16,7 +16,7 @@ _MealNutrition _$MealNutritionFromJson(Map<String, dynamic> json) =>
       magnesiumMg: (json['magnesiumMg'] as num).toDouble(),
     );
 
-Map<String, dynamic> _$MealNutritionToJson(_MealNutrition instance) =>
+Map<String, dynamic> _$MealNutritionToJson(MealNutrition instance) =>
     <String, dynamic>{
       'name': instance.name,
       'calories': instance.calories,
