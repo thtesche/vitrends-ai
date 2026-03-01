@@ -23,7 +23,7 @@ subprojects {
     plugins.withType<com.android.build.gradle.api.AndroidBasePlugin> {
         extensions.configure<com.android.build.gradle.BaseExtension> {
             if (namespace == null) {
-                namespace = "dev.isar.isar_flutter_libs_fallback"
+                namespace = project.group.toString()
             }
         }
     }
