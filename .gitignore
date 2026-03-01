@@ -98,3 +98,4 @@ GoogleService-Info.plist
 # Isar DB (Local databases)
 *.isar
 *.isar.lock
+build_log.txt

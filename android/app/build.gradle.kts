@@ -45,6 +45,8 @@ flutter {
 
 configurations.all {
     resolutionStrategy {
+        force("androidx.core:core:1.6.0")
+        force("androidx.core:core-ktx:1.6.0")
         force("androidx.health.connect:connect-client:1.1.0-alpha11")
     }
 }
