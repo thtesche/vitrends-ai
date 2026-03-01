@@ -1,5 +1,0 @@
-
-module isar_flutter_libs.Swift {
-  header "isar_flutter_libs-Swift.h"
-  requires objc
-}
