@@ -1,0 +1,1 @@
+ /Users/thtesche/Vibe\ Coding/vitrends-ai/.dart_tool/flutter_build/6f144bd2efec81056007b5b580ea58cf/native_assets.json: 

@@ -1,0 +1,19 @@
+{
+  "" : {
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/isar_flutter_libs-primary.dia",
+    "emit-module-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/isar_flutter_libs-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/isar_flutter_libs-primary-emit-module.dia",
+    "pch" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/isar_flutter_libs-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/isar_flutter_libs-primary.swiftdeps"
+  },
+  "/Users/thtesche/.pub-cache/hosted/pub.dev/isar_flutter_libs-3.1.0+1/macos/Classes/IsarFlutterLibsPlugin.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/IsarFlutterLibsPlugin.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/IsarFlutterLibsPlugin.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/IsarFlutterLibsPlugin.dia",
+    "index-unit-output-path" : "/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/IsarFlutterLibsPlugin.o",
+    "llvm-bc" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/IsarFlutterLibsPlugin.bc",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/IsarFlutterLibsPlugin.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/IsarFlutterLibsPlugin.swiftdeps",
+    "swiftmodule" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/isar_flutter_libs.build/Objects-normal/arm64/IsarFlutterLibsPlugin~partial.swiftmodule"
+  }
+}

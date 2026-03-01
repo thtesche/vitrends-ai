@@ -1,0 +1,79 @@
+{
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/Backend/RPC/MultiFactor/Enroll/StartMFAEnrollmentRequest.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentRequest.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentRequest.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentRequest.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentRequest.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentRequest.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/Backend/RPC/MultiFactor/Enroll/StartMFAEnrollmentResponse.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentResponse.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentResponse.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentResponse.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentResponse.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFAEnrollmentResponse.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/Backend/RPC/MultiFactor/SignIn/StartMFASignInRequest.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInRequest.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInRequest.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInRequest.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInRequest.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInRequest.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/Backend/RPC/MultiFactor/SignIn/StartMFASignInResponse.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInResponse.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInResponse.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInResponse.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInResponse.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/StartMFASignInResponse.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/Backend/RPC/SetAccountInfoResponse.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SetAccountInfoResponse.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SetAccountInfoResponse.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SetAccountInfoResponse.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SetAccountInfoResponse.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SetAccountInfoResponse.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/Backend/RPC/SignInWithGameCenterRequest.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterRequest.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterRequest.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterRequest.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterRequest.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterRequest.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/Backend/RPC/SignInWithGameCenterResponse.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterResponse.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterResponse.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterResponse.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterResponse.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignInWithGameCenterResponse.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/Backend/RPC/SignUpNewUserRequest.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserRequest.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserRequest.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserRequest.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserRequest.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserRequest.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/Backend/RPC/SignUpNewUserResponse.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserResponse.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserResponse.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserResponse.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserResponse.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/SignUpNewUserResponse.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/MultiFactor/TOTP/TOTPMultFactorAssertion.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TOTPMultFactorAssertion.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TOTPMultFactorAssertion.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TOTPMultFactorAssertion.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TOTPMultFactorAssertion.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TOTPMultFactorAssertion.swiftdeps"
+  },
+  "/Users/thtesche/Vibe Coding/vitrends-ai/macos/Pods/FirebaseAuth/FirebaseAuth/Sources/Swift/SystemService/TokenRefreshCoalescer.swift" : {
+    "const-values" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TokenRefreshCoalescer.swiftconstvalues",
+    "dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TokenRefreshCoalescer.d",
+    "diagnostics" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TokenRefreshCoalescer.dia",
+    "object" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TokenRefreshCoalescer.o",
+    "swift-dependencies" : "/Users/thtesche/Vibe Coding/vitrends-ai/build/macos/Build/Intermediates.noindex/Pods.build/Debug/FirebaseAuth.build/Objects-normal/arm64/TokenRefreshCoalescer.swiftdeps"
+  }
+}
