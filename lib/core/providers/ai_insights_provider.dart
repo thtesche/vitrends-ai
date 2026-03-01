@@ -64,6 +64,7 @@ class AiInsightsNotifier extends AsyncNotifier<AiHealthBriefing?> {
     state = const AsyncLoading();
     final aiService = ref.read(aiServiceProvider);
 
+    // Model: gemini-2.5-pro (via AiService)
     const prompt = '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
 Analysiere hypothetische Gesundheitsdaten einer Person und gib dir heute 3 Insights.

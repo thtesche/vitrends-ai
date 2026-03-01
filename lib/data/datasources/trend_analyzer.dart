@@ -8,10 +8,9 @@ import '../../domain/repositories/ai_repository.dart';
 class TrendAnalyzer implements AiRepository {
   final GenerativeModel _model;
 
-  // wir nutzen gemini-1.5-flash wie gefordert
   TrendAnalyzer()
       : _model = FirebaseAI.vertexAI().generativeModel(
-          model: 'gemini-1.5-flash',
+          model: 'gemini-2.0-flash',
         );
 
   @override

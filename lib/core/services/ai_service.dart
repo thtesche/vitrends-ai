@@ -9,7 +9,7 @@ class AiService {
     // Ensure you have Vertex AI API enabled in your Firebase/Google Cloud project
     // and that you are on the Blaze plan.
     _model = FirebaseAI.vertexAI().generativeModel(
-      model: 'gemini-1.5-flash',
+      model: 'gemini-2.0-flash',
     );
   }
 
