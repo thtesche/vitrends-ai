@@ -11,12 +11,9 @@ class AiService {
       debugPrint('No \$GEMINI_API_KEY environment variable provided.');
       // Handle missing API key gracefully, or throw an exception if required
     }
-    
+
     final modelName = dotenv.env['GEMINI_MODEL'] ?? 'gemini-2.5-flash';
-    _model = GenerativeModel(
-      model: modelName,
-      apiKey: apiKey ?? '',
-    );
+    _model = GenerativeModel(model: modelName, apiKey: apiKey ?? '');
   }
 
   /// Generates text from a simple prompt string.
