@@ -87,6 +87,7 @@ coverage/
 
 # Environment / Secrets (Never commit secrets!)
 .env
+assets/.env
 .env.*
 secrets.json
 google-services.json
