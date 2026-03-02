@@ -1,14 +1,22 @@
-import 'package:firebase_ai/firebase_ai.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart';
 
 class AiService {
   late final GenerativeModel _model;
 
   AiService() {
-    // Initialize the GenerativeModel.
-    // Ensure you have Vertex AI API enabled in your Firebase/Google Cloud project
-    // and that you are on the Blaze plan.
-    _model = FirebaseAI.vertexAI().generativeModel(model: 'gemini-2.0-flash');
+    final apiKey = dotenv.env['GEMINI_API_KEY'];
+    if (apiKey == null || apiKey.isEmpty) {
+      debugPrint('No \$GEMINI_API_KEY environment variable provided.');
+      // Handle missing API key gracefully, or throw an exception if required
+    }
+    
+    final modelName = dotenv.env['GEMINI_MODEL'] ?? 'gemini-2.5-flash';
+    _model = GenerativeModel(
+      model: modelName,
+      apiKey: apiKey ?? '',
+    );
   }
 
   /// Generates text from a simple prompt string.

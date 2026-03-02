@@ -1,15 +1,22 @@
 import 'dart:convert';
-import 'package:firebase_ai/firebase_ai.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../../domain/entities/health_report.dart';
 import '../../domain/entities/meal_nutrition.dart';
 import '../../domain/entities/vital_data.dart';
 import '../../domain/repositories/ai_repository.dart';
 
 class TrendAnalyzer implements AiRepository {
-  final GenerativeModel _model;
+  late final GenerativeModel _model;
 
-  TrendAnalyzer()
-    : _model = FirebaseAI.vertexAI().generativeModel(model: 'gemini-2.0-flash');
+  TrendAnalyzer() {
+    final apiKey = dotenv.env['GEMINI_API_KEY'] ?? '';
+    final modelName = dotenv.env['GEMINI_MODEL'] ?? 'gemini-2.5-flash';
+    _model = GenerativeModel(
+      model: modelName,
+      apiKey: apiKey,
+    );
+  }
 
   @override
   Future<String> analyzeTrends(
