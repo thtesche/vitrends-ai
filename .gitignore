@@ -89,6 +89,7 @@ coverage/
 .env
 assets/.env
 .env.*
+!assets/.env.template
 secrets.json
 google-services.json
 GoogleService-Info.plist
