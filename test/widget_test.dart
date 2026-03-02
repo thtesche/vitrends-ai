@@ -7,11 +7,7 @@ void main() {
   testWidgets('App renders Dashboard Page directly without auth', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: ViTrendsApp(),
-      ),
-    );
+    await tester.pumpWidget(const ProviderScope(child: ViTrendsApp()));
 
     await tester.pumpAndSettle();
 
