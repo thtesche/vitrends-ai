@@ -1,30 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vitrends_ai/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vitrends_ai/presentation/pages/login_page.dart';
-import 'package:vitrends_ai/core/providers/auth_provider.dart';
+import 'package:vitrends_ai/presentation/pages/vitrends_dashboard_page.dart';
 
 void main() {
-  testWidgets('App renders Login Page for unauthenticated user', (
+  testWidgets('App renders Dashboard Page directly without auth', (
     WidgetTester tester,
   ) async {
-    // Override the stream provider to immediately return an unauthenticated (null) state
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authStateProvider.overrideWith((ref) => Stream.value(null)),
-        ],
-        child: const ViTrendsApp(),
+      const ProviderScope(
+        child: ViTrendsApp(),
       ),
     );
 
-    // Initial pump shows the Loading Scaffold, then we wait for the stream value
     await tester.pumpAndSettle();
 
-    // Verify that the title on the LoginPage is loaded
-    expect(find.text('Welcome to ViTrends AI'), findsOneWidget);
-
-    // Verify that the Login Page is displayed, not the dashboard
-    expect(find.byType(LoginPage), findsOneWidget);
+    // Verify that the Dashboard Page is displayed since auth is removed
+    expect(find.byType(ViTrendsDashboardPage), findsWidgets);
   });
 }
