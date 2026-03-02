@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/ai_insights_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 import '../widgets/vitrends_trend_chart.dart';
+import '../../data/datasources/local_health_datasource.dart';
 
 class ViTrendsDashboardPage extends ConsumerWidget {
   const ViTrendsDashboardPage({super.key});
@@ -107,6 +108,14 @@ class ViTrendsDashboardPage extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          final healthDataSource = LocalHealthDataSource();
+          healthDataSource.debugPrintHeartRate();
+        },
+        backgroundColor: ViTrendsTheme.electricBlue,
+        child: const Icon(Icons.monitor_heart, color: Colors.black),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import '../../domain/entities/vital_data.dart';
 import '../../domain/repositories/health_repository.dart';
@@ -62,5 +63,60 @@ class LocalHealthDataSource implements HealthRepository {
         timestamp: data.dateFrom,
       );
     }).toList();
+  }
+
+  /// Temporäre Debug-Funktion, um gezielt Herzfrequenz-Daten abzurufen
+  Future<void> debugPrintHeartRate() async {
+    final types = [HealthDataType.HEART_RATE];
+    final permissions = [HealthDataAccess.READ];
+
+    try {
+      // 1. Berechtigungen prüfen
+      bool? hasPermissions = await _health.hasPermissions(types, permissions: permissions);
+      hasPermissions ??= false;
+
+      // 2. Berechtigung anfordern, falls nicht vorhanden
+      if (!hasPermissions) {
+        debugPrint("DEBUG: Fordere Berechtigung für Herzfrequenz an...");
+        bool authorized = await _health.requestAuthorization(types, permissions: permissions);
+        if (!authorized) {
+          debugPrint("DEBUG: Berechtigung abgelehnt!");
+          return;
+        }
+      }
+
+      debugPrint("DEBUG: Berechtigung erteilt. Hole Daten der letzten 7 Tage...");
+      
+      // 3. Daten abrufen (Letzte 7 Tage)
+      final now = DateTime.now();
+      final lastWeek = now.subtract(const Duration(days: 7));
+      
+      List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
+        types: types,
+        startTime: lastWeek,
+        endTime: now,
+      );
+      
+      healthData = Health().removeDuplicates(healthData);
+      
+      // 4. Daten ausgeben
+      debugPrint("DEBUG: === Herzfrequenz der letzten 7 Tage ===");
+      if (healthData.isEmpty) {
+        debugPrint("DEBUG: Keine Herzfrequenz-Daten gefunden.");
+      } else {
+        debugPrint("DEBUG: ${healthData.length} Datensätze gefunden.");
+        for (var data in healthData.take(20)) { // Zeige nur die ersten 20 zur Übersicht
+           double value = 0;
+           if (data.value is NumericHealthValue) {
+              value = (data.value as NumericHealthValue).numericValue.toDouble();
+           }
+           debugPrint("DEBUG: ${data.dateFrom.toLocal()} - $value ${data.unit.name}");
+        }
+      }
+      debugPrint("DEBUG: =======================================");
+
+    } catch (e) {
+      debugPrint("DEBUG: Fehler beim Abrufen der Herfrequenz: $e");
+    }
   }
 }
