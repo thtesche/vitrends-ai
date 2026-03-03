@@ -21,7 +21,9 @@ class VitalData {
     value: (json['value'] as num).toDouble(),
     unit: json['unit'] as String,
     timestamp: DateTime.parse(json['timestamp'] as String),
-    endDate: json['endDate'] != null ? DateTime.parse(json['endDate'] as String) : null,
+    endDate: json['endDate'] != null
+        ? DateTime.parse(json['endDate'] as String)
+        : null,
   );
 
   Map<String, dynamic> toJson() => {

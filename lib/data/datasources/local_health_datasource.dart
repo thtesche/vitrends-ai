@@ -183,7 +183,8 @@ class LocalHealthDataSource implements HealthRepository {
           // Zeige nur die ersten 20 zur Übersicht
           String valueStr = data.value.toString();
           if (data.value is NumericHealthValue) {
-             valueStr = (data.value as NumericHealthValue).numericValue.toString();
+            valueStr = (data.value as NumericHealthValue).numericValue
+                .toString();
           }
           debugPrint(
             "DEBUG: Start: ${data.dateFrom.toLocal()} | Ende: ${data.dateTo.toLocal()} | Wert: $valueStr",

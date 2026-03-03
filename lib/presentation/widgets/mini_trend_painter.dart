@@ -4,11 +4,13 @@ class MiniTrendPainter extends CustomPainter {
   final List<double> dataPoints;
   final Color lineColor;
   final Color gradientColor;
+  final double? targetValue;
 
   MiniTrendPainter({
     required this.dataPoints,
     required this.lineColor,
     required this.gradientColor,
+    this.targetValue,
   });
 
   @override
@@ -18,8 +20,15 @@ class MiniTrendPainter extends CustomPainter {
     final path = Path();
     final fillPath = Path();
 
-    final maxVal = dataPoints.reduce((curr, next) => curr > next ? curr : next);
-    final minVal = dataPoints.reduce((curr, next) => curr < next ? curr : next);
+    // Check if we need to expand the dynamic range to include the target value
+    var maxVal = dataPoints.reduce((curr, next) => curr > next ? curr : next);
+    var minVal = dataPoints.reduce((curr, next) => curr < next ? curr : next);
+
+    if (targetValue != null) {
+      if (targetValue! > maxVal) maxVal = targetValue!;
+      if (targetValue! < minVal) minVal = targetValue!;
+    }
+
     final range = maxVal - minVal;
 
     // Vermeide Division durch Null, wenn alle Werte gleich sind
@@ -79,12 +88,38 @@ class MiniTrendPainter extends CustomPainter {
 
     canvas.drawPath(fillPath, paintFill);
     canvas.drawPath(path, paintLine);
+
+    // Draw Target Line
+    if (targetValue != null) {
+      final y =
+          size.height - ((targetValue! - minVal) / adjustedRange) * size.height;
+      if (y >= 0 && y <= size.height) {
+        final paintTarget = Paint()
+          ..color = Colors.white.withValues(alpha: 0.5)
+          ..strokeWidth = 1.5
+          ..style = PaintingStyle.stroke;
+
+        // Draw dashed line
+        const dashWidth = 5.0;
+        const dashSpace = 5.0;
+        var currentX = 0.0;
+        while (currentX < size.width) {
+          canvas.drawLine(
+            Offset(currentX, y),
+            Offset(currentX + dashWidth, y),
+            paintTarget,
+          );
+          currentX += dashWidth + dashSpace;
+        }
+      }
+    }
   }
 
   @override
   bool shouldRepaint(covariant MiniTrendPainter oldDelegate) {
     return oldDelegate.dataPoints != dataPoints ||
         oldDelegate.lineColor != lineColor ||
+        oldDelegate.targetValue != targetValue ||
         oldDelegate.gradientColor != gradientColor;
   }
 }

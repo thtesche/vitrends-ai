@@ -6,6 +6,7 @@ import '../../core/theme/vitrends_theme.dart';
 import '../widgets/smart_card.dart';
 import '../../data/datasources/local_health_datasource.dart';
 import '../../core/providers/heart_rate_provider.dart';
+import '../../core/providers/settings_provider.dart';
 
 class ViTrendsDashboardPage extends ConsumerWidget {
   const ViTrendsDashboardPage({super.key});
@@ -22,6 +23,12 @@ class ViTrendsDashboardPage extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: 'Einstellungen',
+            color: Colors.white,
+            onPressed: () => context.push('/settings'),
+          ),
           if (insightsAsync.hasValue && insightsAsync.value != null)
             IconButton(
               icon: const Icon(Icons.refresh),
@@ -51,16 +58,25 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                 children: [
                   heartRateAsync.when(
                     data: (heartRates) {
-                      final latestHr = heartRates.isNotEmpty ? heartRates.last.toInt().toString() : '--';
-                      final trendData = heartRates.isNotEmpty ? heartRates : const [65.0, 62.0, 60.0, 58.0, 60.0, 64.0, 66.0];
-                      
+                      final latestHr = heartRates.isNotEmpty
+                          ? heartRates.last.toInt().toString()
+                          : '--';
+                      final trendData = heartRates.isNotEmpty
+                          ? heartRates
+                          : const [65.0, 62.0, 60.0, 58.0, 60.0, 64.0, 66.0];
+
                       // Resolve insight text dynamically
                       final String insightText = hrInsightAsync.when(
                         data: (text) => text,
                         loading: () => 'Analysiere Daten...',
                         error: (_, __) => 'Analyse fehlgeschlagen.',
                       );
-                      
+
+                      final targetHr = ref
+                          .watch(settingsProvider)
+                          .value
+                          ?.heartRateTarget;
+
                       return SmartCard(
                         title: 'Heart',
                         icon: Icons.monitor_heart,
@@ -68,11 +84,15 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                         secondaryLabel: 'Ø Letzte 7 Tage',
                         trendData: trendData,
                         accentColor: ViTrendsTheme.mintGreen,
-                        aiInsightText: latestHr == '--' ? 'Keine Daten' : insightText,
+                        aiInsightText: latestHr == '--'
+                            ? 'Keine Daten'
+                            : insightText,
+                        targetValue: targetHr,
                         onTap: () => context.push('/cardio'),
                       );
                     },
-                    loading: () => const Center(child: CircularProgressIndicator()),
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
                     error: (e, st) => SmartCard(
                       title: 'Heart',
                       icon: Icons.monitor_heart,
@@ -92,6 +112,10 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                     trendData: const [8000, 9000, 7500, 10000, 9543],
                     accentColor: ViTrendsTheme.electricBlue,
                     aiInsightText: 'Fast am heutigen Ziel!',
+                    targetValue: ref
+                        .watch(settingsProvider)
+                        .value
+                        ?.activityTarget,
                     onTap: () => context.push('/activity'),
                   ),
                   SmartCard(
@@ -102,6 +126,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                     trendData: const [7.5, 6.8, 7.2, 8.0, 7.3],
                     accentColor: Colors.deepPurpleAccent,
                     aiInsightText: '+15% mehr Tiefschlaf heute.',
+                    targetValue: ref.watch(settingsProvider).value?.sleepTarget,
                     onTap: () => context.push('/sleep'),
                   ),
                   SmartCard(
@@ -112,6 +137,10 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                     trendData: const [2000, 1900, 2100, 1850],
                     accentColor: Colors.orangeAccent,
                     aiInsightText: 'Gute Proteinabdeckung.',
+                    targetValue: ref
+                        .watch(settingsProvider)
+                        .value
+                        ?.nutritionTarget,
                     onTap: () => context.push('/nutrition'),
                   ),
                 ],

@@ -5,6 +5,7 @@ import '../../presentation/pages/details/cardio_details_page.dart';
 import '../../presentation/pages/details/activity_details_page.dart';
 import '../../presentation/pages/details/sleep_details_page.dart';
 import '../../presentation/pages/details/nutrition_details_page.dart';
+import '../../presentation/pages/settings_page.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/',
@@ -28,6 +29,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/nutrition',
       builder: (context, state) => const NutritionDetailsPage(),
+    ),
+    GoRoute(
+      path: '/settings',
+      builder: (context, state) => const SettingsPage(),
     ),
   ],
 );

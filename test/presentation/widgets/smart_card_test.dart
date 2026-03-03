@@ -4,7 +4,9 @@ import 'package:vitrends_ai/presentation/widgets/smart_card.dart';
 
 void main() {
   group('SmartCard Widget Tests', () {
-    testWidgets('renders SmartCard with correct data', (WidgetTester tester) async {
+    testWidgets('renders SmartCard with correct data', (
+      WidgetTester tester,
+    ) async {
       bool tapped = false;
 
       await tester.pumpWidget(
@@ -41,7 +43,9 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('renders SmartCard without AI insight text', (WidgetTester tester) async {
+    testWidgets('renders SmartCard without AI insight text', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -60,7 +64,7 @@ void main() {
       );
 
       expect(find.text('No Insight'), findsOneWidget);
-      
+
       // Insight should not be found
       expect(find.text('Insight Text'), findsNothing);
     });

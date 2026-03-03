@@ -24,16 +24,15 @@ void main() {
       );
 
       await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp.router(
-            routerConfig: testRouter,
-          ),
-        ),
+        ProviderScope(child: MaterialApp.router(routerConfig: testRouter)),
       );
 
       // Verify page titles and text are present
       expect(find.text('Hallo, Thomas! 👋'), findsOneWidget);
-      expect(find.text('Dein persönlicher KI-Gesundheits­interpreter'), findsOneWidget);
+      expect(
+        find.text('Dein persönlicher KI-Gesundheits­interpreter'),
+        findsOneWidget,
+      );
       expect(find.text('Gemini Insights'), findsOneWidget);
 
       // Verify that 4 SmartCard widgets are rendered
