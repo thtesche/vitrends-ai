@@ -4,6 +4,7 @@ import '../../domain/entities/vital_data.dart';
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'ai_provider.dart';
+import 'settings_provider.dart';
 
 final healthDataSourceProvider = Provider<LocalHealthDataSource>((ref) {
   return LocalHealthDataSource();
@@ -64,6 +65,7 @@ final heartRateProvider = FutureProvider<List<double>>((ref) async {
 
 final heartRateInsightProvider = FutureProvider<String>((ref) async {
   final heartRates = await ref.watch(heartRateProvider.future);
+  final settings = await ref.watch(settingsProvider.future);
 
   if (heartRates.isEmpty) {
     return 'Keine Herzfrequenzdaten verfügbar zur Analyse.';
@@ -77,6 +79,8 @@ final heartRateInsightProvider = FutureProvider<String>((ref) async {
 Du bist ein persönlicher KI-Fitness-Coach.
 Die durchschnittliche tägliche Herzfrequenz (Ruhepuls) des Nutzers der letzten Tage war: ${heartRates.map((e) => e.toInt()).join(', ')} bpm.
 Heute liegt der Wert bei $latest bpm. Der Durchschnitt der Woche ist $avg bpm.
+
+Das persönliche Ruhepuls-Ziel des Nutzers liegt bei ${settings.heartRateTarget} bpm.
 
 Bitte gib mir EINEN EINZIGEN, kurzen, motivierenden oder informativen Satz (max. 10 Wörter), der diese Werte analysiert oder kommentiert.
 Keine Begrüßung. Kein Markdown. Nur der Satz.

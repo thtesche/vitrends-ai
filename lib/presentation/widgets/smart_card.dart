@@ -80,12 +80,11 @@ class SmartCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const Spacer(),
 
-                  // AI Insight Snippet (Higher start, up to 4 lines)
+                  // AI Insight Snippet
                   if (aiInsightText.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 8.0),
+                      padding: const EdgeInsets.only(top: 12.0, bottom: 8.0),
                       child: Text(
                         aiInsightText,
                         style: TextStyle(

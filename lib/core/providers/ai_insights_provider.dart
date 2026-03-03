@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'ai_provider.dart';
+import 'settings_provider.dart';
 
 /// Represents a single AI-generated insight card.
 class AiInsight {
@@ -72,10 +73,20 @@ class AiInsightsNotifier extends AsyncNotifier<AiHealthBriefing?> {
     state = const AsyncLoading();
     final aiService = ref.read(aiServiceProvider);
 
+    // Read the settings from the provider
+    final settings = await ref.read(settingsProvider.future);
+
     // Model: gemini-2.5-pro (via AiService)
-    const prompt = '''
+    final prompt =
+        '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
 Analysiere hypothetische Gesundheitsdaten einer Person und gib dir heute 3 Insights.
+
+Berücksichtige dabei die persönlichen Ziele des Nutzers:
+- Ruhepuls-Ziel: ${settings.heartRateTarget} bpm
+- Aktivitäts-Ziel: ${settings.activityTarget} Schritte
+- Schlaf-Ziel: ${settings.sleepTarget} Stunden
+- Ernährungs-Ziel: ${settings.nutritionTarget} kcal
 
 Antworte AUSSCHLIESSLICH in diesem Format (kein Markdown, keine Erklärungen):
 SUMMARY: Kurze Zusammenfassung in einem Satz.

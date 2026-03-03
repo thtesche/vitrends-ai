@@ -4,11 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vitrends_ai/presentation/pages/vitrends_dashboard_page.dart';
 import 'package:vitrends_ai/presentation/widgets/smart_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vitrends_ai/core/providers/heart_rate_provider.dart';
 
 void main() {
   group('ViTrendsDashboardPage Tests', () {
     testWidgets('renders 4 SmartCards in a Grid', (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+
       // Create a test GoRouter
       final testRouter = GoRouter(
         initialLocation: '/',
