@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/datasources/local_health_datasource.dart';
 import '../../domain/entities/vital_data.dart';
 import 'package:health/health.dart';
+import 'ai_provider.dart';
 
 final healthDataSourceProvider = Provider<LocalHealthDataSource>((ref) {
   return LocalHealthDataSource();
@@ -50,4 +51,37 @@ final heartRateProvider = FutureProvider<List<double>>((ref) async {
     // Return mock data for UI testing especially when running on macOS where health connect doesn't work
     return [65, 62, 60, 58, 60, 64, 66];
   }
+});
+
+final heartRateInsightProvider = FutureProvider<String>((ref) async {
+  final heartRates = await ref.watch(heartRateProvider.future);
+  
+  if (heartRates.isEmpty) {
+    return 'Keine Herzfrequenzdaten verfügbar zur Analyse.';
+  }
+
+  final latest = heartRates.last.toInt();
+  final avg = (heartRates.reduce((a, b) => a + b) / heartRates.length).toInt();
+  
+  final prompt = '''
+Du bist ein persönlicher KI-Fitness-Coach.
+Die durchschnittliche tägliche Herzfrequenz (Ruhepuls) des Nutzers der letzten Tage war: ${heartRates.map((e) => e.toInt()).join(', ')} bpm.
+Heute liegt der Wert bei $latest bpm. Der Durchschnitt der Woche ist $avg bpm.
+
+Bitte gib mir EINEN EINZIGEN, kurzen, motivierenden oder informativen Satz (max. 10 Wörter), der diese Werte analysiert oder kommentiert.
+Keine Begrüßung. Kein Markdown. Nur der Satz.
+''';
+
+  final aiService = ref.read(aiServiceProvider);
+  try {
+    final response = await aiService.generateText(prompt);
+    if (response != null && response.trim().isNotEmpty) {
+      return response.trim();
+    }
+  } catch (e) {
+    print("Error fetching heart rate insight: $e");
+  }
+
+  // Fallback
+  return latest < 60 ? 'Dein Ruhepuls ist im optimalen Bereich.' : 'Achte auf ausreichend Erholung.';
 });

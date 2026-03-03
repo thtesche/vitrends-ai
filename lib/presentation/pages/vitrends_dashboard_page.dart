@@ -14,6 +14,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final insightsAsync = ref.watch(aiInsightsProvider);
     final heartRateAsync = ref.watch(heartRateProvider);
+    final hrInsightAsync = ref.watch(heartRateInsightProvider);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -52,6 +53,14 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                     data: (heartRates) {
                       final latestHr = heartRates.isNotEmpty ? heartRates.last.toInt().toString() : '--';
                       final trendData = heartRates.isNotEmpty ? heartRates : const [65.0, 62.0, 60.0, 58.0, 60.0, 64.0, 66.0];
+                      
+                      // Resolve insight text dynamically
+                      final String insightText = hrInsightAsync.when(
+                        data: (text) => text,
+                        loading: () => 'Analysiere Daten...',
+                        error: (_, __) => 'Analyse fehlgeschlagen.',
+                      );
+                      
                       return SmartCard(
                         title: 'Heart',
                         icon: Icons.monitor_heart,
@@ -59,7 +68,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                         secondaryLabel: 'Ø Letzte 7 Tage',
                         trendData: trendData,
                         accentColor: ViTrendsTheme.mintGreen,
-                        aiInsightText: latestHr == '--' ? 'Keine Daten' : 'Dein Ruhepuls ist im optimalen Bereich.',
+                        aiInsightText: latestHr == '--' ? 'Keine Daten' : insightText,
                         onTap: () => context.push('/cardio'),
                       );
                     },
