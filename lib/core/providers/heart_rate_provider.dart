@@ -14,33 +14,73 @@ final heartRateProvider = FutureProvider<List<double>>((ref) async {
   final lastWeek = now.subtract(const Duration(days: 7));
   
   try {
-    // getVitalData fetches STEPS, HEART_RATE, SLEEP_SESSION based on its implementation
-    final allData = await dataSource.getVitalData(lastWeek, now, HealthDataType.HEART_RATE.name);
+    // Fetch both HEART_RATE and SLEEP_SESSION
+    final Object allDataObj = await dataSource.getVitalData(lastWeek, now, '');
+    final allData = allDataObj as List<VitalData>;
     
-    // Filter for heart rate only
+    // Filter out heart rates and sleep sessions
     final heartRates = allData.where((d) => d.type == HealthDataType.HEART_RATE.name).toList();
+    final sleepSessions = allData.where((d) => d.type == HealthDataType.SLEEP_SESSION.name).toList();
     
     if (heartRates.isEmpty) {
        return [65, 62, 60, 58, 60, 64, 66]; // Fallback mock data
     }
     
-    // Group by day and average
-    Map<int, List<double>> dailyValues = {};
-    for (var d in heartRates) {
-       final day = d.timestamp.day;
-       dailyValues.putIfAbsent(day, () => []);
-       dailyValues[day]!.add(d.value);
+    // Process morning resting HR: 20 mins after waking up
+    Map<String, List<double>> dailyWakeUpHRs = {};
+    
+    // Group sleep sessions by day to find the true wake up time (latest sleep end per day)
+    Map<String, DateTime> wakeUpTimes = {};
+    for (var session in sleepSessions) {
+      if (session.endDate != null) {
+        final dateKey = '${session.endDate!.year}-${session.endDate!.month.toString().padLeft(2, '0')}-${session.endDate!.day.toString().padLeft(2, '0')}';
+        if (!wakeUpTimes.containsKey(dateKey) || session.endDate!.isAfter(wakeUpTimes[dateKey]!)) {
+          wakeUpTimes[dateKey] = session.endDate!;
+        }
+      }
+    }
+
+    // Now filter heart rates based on these wake up times
+    for (var hr in heartRates) {
+       final dateKey = '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
+       
+       if (wakeUpTimes.containsKey(dateKey)) {
+         final wakeUpTime = wakeUpTimes[dateKey]!;
+         final twentyMinsPostWake = wakeUpTime.add(const Duration(minutes: 20));
+         
+         if (hr.timestamp.isAfter(wakeUpTime) || hr.timestamp.isAtSameMomentAs(wakeUpTime)) {
+           if (hr.timestamp.isBefore(twentyMinsPostWake)) {
+             dailyWakeUpHRs.putIfAbsent(dateKey, () => []);
+             dailyWakeUpHRs[dateKey]!.add(hr.value);
+           }
+         }
+       } else {
+         // Fallback if no sleep data for this day: average morning HR (e.g. 6AM-9AM)
+         if (hr.timestamp.hour >= 5 && hr.timestamp.hour <= 10) {
+           dailyWakeUpHRs.putIfAbsent(dateKey, () => []);
+           dailyWakeUpHRs[dateKey]!.add(hr.value);
+         }
+       }
+    }
+    
+    // If absolutely no morning/wake data found across all days, use all data
+    if (dailyWakeUpHRs.isEmpty) {
+       for (var hr in heartRates) {
+         final dateKey = '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
+         dailyWakeUpHRs.putIfAbsent(dateKey, () => []);
+         dailyWakeUpHRs[dateKey]!.add(hr.value);
+       }
     }
     
     List<double> dailyAverages = [];
-    final sortedDays = dailyValues.keys.toList()..sort();
+    final sortedDays = dailyWakeUpHRs.keys.toList()..sort();
     for (var day in sortedDays) {
-       final values = dailyValues[day]!;
+       final values = dailyWakeUpHRs[day]!;
        final avg = values.reduce((a, b) => a + b) / values.length;
        dailyAverages.add(avg);
     }
     
-    // If not enough days, pad with previous data to make chart look good or just return as is
+    // If not enough days, pad with previous data to make chart look good
     if (dailyAverages.length < 2) {
        return [65, 62, 60, ...dailyAverages];
     }

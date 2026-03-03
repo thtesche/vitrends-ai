@@ -61,6 +61,7 @@ class LocalHealthDataSource implements HealthRepository {
         value: value,
         unit: data.unit.name,
         timestamp: data.dateFrom,
+        endDate: data.dateTo,
       );
     }).toList();
   }
@@ -127,6 +128,71 @@ class LocalHealthDataSource implements HealthRepository {
       debugPrint("DEBUG: =======================================");
     } catch (e) {
       debugPrint("DEBUG: Fehler beim Abrufen der Herfrequenz: $e");
+    }
+  }
+
+  /// Temporäre Debug-Funktion, um gezielt Schlafdaten abzurufen
+  Future<void> debugPrintSleepData() async {
+    final types = [HealthDataType.SLEEP_SESSION];
+    final permissions = [HealthDataAccess.READ];
+
+    try {
+      // 1. Berechtigungen prüfen
+      bool? hasPermissions = await _health.hasPermissions(
+        types,
+        permissions: permissions,
+      );
+      hasPermissions ??= false;
+
+      // 2. Berechtigung anfordern, falls nicht vorhanden
+      if (!hasPermissions) {
+        debugPrint("DEBUG: Fordere Berechtigung für Schlafdaten an...");
+        bool authorized = await _health.requestAuthorization(
+          types,
+          permissions: permissions,
+        );
+        if (!authorized) {
+          debugPrint("DEBUG: Berechtigung für Schlafdaten abgelehnt!");
+          return;
+        }
+      }
+
+      debugPrint(
+        "DEBUG: Berechtigung erteilt. Hole Schlafdaten der letzten 7 Tage...",
+      );
+
+      // 3. Daten abrufen (Letzte 7 Tage)
+      final now = DateTime.now();
+      final lastWeek = now.subtract(const Duration(days: 7));
+
+      List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
+        types: types,
+        startTime: lastWeek,
+        endTime: now,
+      );
+
+      healthData = Health().removeDuplicates(healthData);
+
+      // 4. Daten ausgeben
+      debugPrint("DEBUG: === Schlafdaten der letzten 7 Tage ===");
+      if (healthData.isEmpty) {
+        debugPrint("DEBUG: Keine Schlafdaten gefunden.");
+      } else {
+        debugPrint("DEBUG: ${healthData.length} Schlaf-Datensätze gefunden.");
+        for (var data in healthData.take(20)) {
+          // Zeige nur die ersten 20 zur Übersicht
+          String valueStr = data.value.toString();
+          if (data.value is NumericHealthValue) {
+             valueStr = (data.value as NumericHealthValue).numericValue.toString();
+          }
+          debugPrint(
+            "DEBUG: Start: ${data.dateFrom.toLocal()} | Ende: ${data.dateTo.toLocal()} | Wert: $valueStr",
+          );
+        }
+      }
+      debugPrint("DEBUG: =======================================");
+    } catch (e) {
+      debugPrint("DEBUG: Fehler beim Abrufen der Schlafdaten: $e");
     }
   }
 }

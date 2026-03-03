@@ -157,10 +157,10 @@ class ViTrendsDashboardPage extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           final healthDataSource = LocalHealthDataSource();
-          healthDataSource.debugPrintHeartRate();
+          healthDataSource.debugPrintSleepData();
         },
         backgroundColor: ViTrendsTheme.electricBlue,
-        child: const Icon(Icons.monitor_heart, color: Colors.black),
+        child: const Icon(Icons.nights_stay, color: Colors.black),
       ),
     );
   }
