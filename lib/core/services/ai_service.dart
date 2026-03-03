@@ -12,7 +12,7 @@ class AiService {
       // Handle missing API key gracefully, or throw an exception if required
     }
 
-    final modelName = dotenv.env['GEMINI_MODEL'] ?? 'gemini-2.5-flash';
+    final modelName = dotenv.env['GEMINI_MODEL'] ?? 'gemma-3-27b-it';
     _model = GenerativeModel(model: modelName, apiKey: apiKey ?? '');
   }
 
