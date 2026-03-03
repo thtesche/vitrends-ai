@@ -5,6 +5,7 @@ import '../../core/providers/ai_insights_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 import '../widgets/smart_card.dart';
 import '../../data/datasources/local_health_datasource.dart';
+import '../../core/providers/heart_rate_provider.dart';
 
 class ViTrendsDashboardPage extends ConsumerWidget {
   const ViTrendsDashboardPage({super.key});
@@ -12,6 +13,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final insightsAsync = ref.watch(aiInsightsProvider);
+    final heartRateAsync = ref.watch(heartRateProvider);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -37,92 +39,6 @@ class ViTrendsDashboardPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header with Logo and Text Overlap
-              const SizedBox(height: 60), // Push down below appbar
-              Center(
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    // Logo Container
-                    Container(
-                      width: 140,
-                      height: 140,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: ViTrendsTheme.electricBlue.withValues(alpha: 0.3),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.asset(
-                              'assets/images/logo.jpg',
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  color: ViTrendsTheme.electricBlue.withValues(alpha: 0.2),
-                                  child: const Icon(
-                                    Icons.psychology, 
-                                    size: 50,
-                                    color: Colors.white,
-                                  ),
-                                );
-                              },
-                            ),
-                            // Optional dark overlay if needed
-                            Container(
-                              color: Colors.black.withValues(alpha: 0.3),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Fancy Text overlapping the logo
-                    Positioned(
-                      bottom: -15, // Extend beyond the bottom of the logo
-                      child: ShaderMask(
-                        shaderCallback: (bounds) => const LinearGradient(
-                          colors: [
-                            ViTrendsTheme.mintGreen,
-                            Colors.white,
-                            ViTrendsTheme.electricBlue,
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ).createShader(bounds),
-                        child: const Text(
-                          'ViTrends AI',
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 2.0,
-                            color: Colors.white, // Required for ShaderMask
-                            shadows: [
-                              Shadow(
-                                color: Colors.black87,
-                                offset: Offset(0, 4),
-                                blurRadius: 8,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 48), // Add space after the overlapping text
-
-              const SizedBox(height: 28),
-
               // 2x2 Dashboard Grid
               GridView.count(
                 crossAxisCount: 2,
@@ -132,15 +48,32 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                 physics: const NeverScrollableScrollPhysics(),
                 childAspectRatio: 0.85,
                 children: [
-                  SmartCard(
-                    title: 'Cardiovascular',
-                    icon: Icons.monitor_heart,
-                    primaryValue: '64 bpm',
-                    secondaryLabel: 'Ruhepuls',
-                    trendData: const [65, 62, 60, 58, 60, 64, 66],
-                    accentColor: ViTrendsTheme.mintGreen,
-                    aiInsightText: 'Dein Ruhepuls ist im optimalen Bereich.',
-                    onTap: () => context.push('/cardio'),
+                  heartRateAsync.when(
+                    data: (heartRates) {
+                      final latestHr = heartRates.isNotEmpty ? heartRates.last.toInt().toString() : '--';
+                      final trendData = heartRates.isNotEmpty ? heartRates : const [65.0, 62.0, 60.0, 58.0, 60.0, 64.0, 66.0];
+                      return SmartCard(
+                        title: 'Heart',
+                        icon: Icons.monitor_heart,
+                        primaryValue: '$latestHr bpm',
+                        secondaryLabel: 'Ø Letzte 7 Tage',
+                        trendData: trendData,
+                        accentColor: ViTrendsTheme.mintGreen,
+                        aiInsightText: latestHr == '--' ? 'Keine Daten' : 'Dein Ruhepuls ist im optimalen Bereich.',
+                        onTap: () => context.push('/cardio'),
+                      );
+                    },
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (e, st) => SmartCard(
+                      title: 'Heart',
+                      icon: Icons.monitor_heart,
+                      primaryValue: 'Fehler',
+                      secondaryLabel: 'Laden fehlgeschlagen',
+                      trendData: const [],
+                      accentColor: Colors.redAccent,
+                      aiInsightText: 'Bitte Berechtigung prüfen.',
+                      onTap: () {},
+                    ),
                   ),
                   SmartCard(
                     title: 'Activity',
