@@ -69,7 +69,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                       final String insightText = hrInsightAsync.when(
                         data: (text) => text,
                         loading: () => 'Analysiere Daten...',
-                        error: (_, __) => 'Analyse fehlgeschlagen.',
+                        error: (e, st) => 'Analyse fehlgeschlagen.',
                       );
 
                       final targetHr = ref
@@ -78,7 +78,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                           ?.heartRateTarget;
 
                       return SmartCard(
-                        title: 'Heart',
+                        title: 'Ruhepuls',
                         icon: Icons.monitor_heart,
                         primaryValue: '$latestHr bpm',
                         secondaryLabel: 'Ø Letzte 7 Tage',
@@ -94,7 +94,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                     loading: () =>
                         const Center(child: CircularProgressIndicator()),
                     error: (e, st) => SmartCard(
-                      title: 'Heart',
+                      title: 'Ruhepuls',
                       icon: Icons.monitor_heart,
                       primaryValue: 'Fehler',
                       secondaryLabel: 'Laden fehlgeschlagen',

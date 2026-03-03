@@ -16,7 +16,7 @@ class LocalHealthDataSource implements HealthRepository {
   ) async {
     final types = [
       HealthDataType.STEPS,
-      HealthDataType.HEART_RATE,
+      HealthDataType.RESTING_HEART_RATE,
       HealthDataType.SLEEP_SESSION,
     ];
 

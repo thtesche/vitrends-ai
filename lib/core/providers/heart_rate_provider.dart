@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/datasources/local_health_datasource.dart';
 import '../../domain/entities/vital_data.dart';
+import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'ai_provider.dart';
 
@@ -14,89 +15,48 @@ final heartRateProvider = FutureProvider<List<double>>((ref) async {
   final lastWeek = now.subtract(const Duration(days: 7));
 
   try {
-    // Fetch both HEART_RATE and SLEEP_SESSION
+    // Fetch RESTING_HEART_RATE
     final Object allDataObj = await dataSource.getVitalData(lastWeek, now, '');
     final allData = allDataObj as List<VitalData>;
 
-    // Filter out heart rates and sleep sessions
-    final heartRates = allData
-        .where((d) => d.type == HealthDataType.HEART_RATE.name)
-        .toList();
-    final sleepSessions = allData
-        .where((d) => d.type == HealthDataType.SLEEP_SESSION.name)
+    // Filter out resting heart rates
+    final restingHeartRates = allData
+        .where((d) => d.type == HealthDataType.RESTING_HEART_RATE.name)
         .toList();
 
-    if (heartRates.isEmpty) {
+    if (restingHeartRates.isEmpty) {
       return [65, 62, 60, 58, 60, 64, 66]; // Fallback mock data
     }
 
-    // Process morning resting HR: 20 mins after waking up
-    Map<String, List<double>> dailyWakeUpHRs = {};
+    // Get the latest resting heart rate per day
+    Map<String, double> dailyRestingHRs = {};
 
-    // Group sleep sessions by day to find the true wake up time (latest sleep end per day)
-    Map<String, DateTime> wakeUpTimes = {};
-    for (var session in sleepSessions) {
-      if (session.endDate != null) {
-        final dateKey =
-            '${session.endDate!.year}-${session.endDate!.month.toString().padLeft(2, '0')}-${session.endDate!.day.toString().padLeft(2, '0')}';
-        if (!wakeUpTimes.containsKey(dateKey) ||
-            session.endDate!.isAfter(wakeUpTimes[dateKey]!)) {
-          wakeUpTimes[dateKey] = session.endDate!;
-        }
-      }
-    }
-
-    // Now filter heart rates based on these wake up times
-    for (var hr in heartRates) {
+    for (var hr in restingHeartRates) {
       final dateKey =
           '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
 
-      if (wakeUpTimes.containsKey(dateKey)) {
-        final wakeUpTime = wakeUpTimes[dateKey]!;
-        final twentyMinsPostWake = wakeUpTime.add(const Duration(minutes: 20));
-
-        if (hr.timestamp.isAfter(wakeUpTime) ||
-            hr.timestamp.isAtSameMomentAs(wakeUpTime)) {
-          if (hr.timestamp.isBefore(twentyMinsPostWake)) {
-            dailyWakeUpHRs.putIfAbsent(dateKey, () => []);
-            dailyWakeUpHRs[dateKey]!.add(hr.value);
-          }
-        }
-      } else {
-        // Fallback if no sleep data for this day: average morning HR (e.g. 6AM-9AM)
-        if (hr.timestamp.hour >= 5 && hr.timestamp.hour <= 10) {
-          dailyWakeUpHRs.putIfAbsent(dateKey, () => []);
-          dailyWakeUpHRs[dateKey]!.add(hr.value);
-        }
+      // Health Connect / Apple Health usually return 1 value per day for Resting HR,
+      // but just in case, we'll keep the latest one we find for that day.
+      if (!dailyRestingHRs.containsKey(dateKey) ||
+          hr.timestamp.isAfter(DateTime.parse(dateKey))) {
+        dailyRestingHRs[dateKey] = hr.value;
       }
     }
 
-    // If absolutely no morning/wake data found across all days, use all data
-    if (dailyWakeUpHRs.isEmpty) {
-      for (var hr in heartRates) {
-        final dateKey =
-            '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
-        dailyWakeUpHRs.putIfAbsent(dateKey, () => []);
-        dailyWakeUpHRs[dateKey]!.add(hr.value);
-      }
-    }
-
-    List<double> dailyAverages = [];
-    final sortedDays = dailyWakeUpHRs.keys.toList()..sort();
+    List<double> finalDailyHRs = [];
+    final sortedDays = dailyRestingHRs.keys.toList()..sort();
     for (var day in sortedDays) {
-      final values = dailyWakeUpHRs[day]!;
-      final avg = values.reduce((a, b) => a + b) / values.length;
-      dailyAverages.add(avg);
+      finalDailyHRs.add(dailyRestingHRs[day]!);
     }
 
     // If not enough days, pad with previous data to make chart look good
-    if (dailyAverages.length < 2) {
-      return [65, 62, 60, ...dailyAverages];
+    if (finalDailyHRs.length < 2) {
+      return [65, 62, 60, ...finalDailyHRs];
     }
 
-    return dailyAverages;
+    return finalDailyHRs;
   } catch (e) {
-    print("Error fetching heart rate: $e");
+    debugPrint("Error fetching heart rate: $e");
     // Return mock data for UI testing especially when running on macOS where health connect doesn't work
     return [65, 62, 60, 58, 60, 64, 66];
   }
@@ -129,7 +89,7 @@ Keine Begrüßung. Kein Markdown. Nur der Satz.
       return response.trim();
     }
   } catch (e) {
-    print("Error fetching heart rate insight: $e");
+    debugPrint("Error fetching heart rate insight: $e");
   }
 
   // Fallback
