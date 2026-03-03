@@ -1,0 +1,4 @@
+
+  assets:
+    - assets/.env
+    - assets/images/logo.jpg

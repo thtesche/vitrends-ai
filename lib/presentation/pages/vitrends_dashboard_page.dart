@@ -1,9 +1,9 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/providers/ai_insights_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
-import '../widgets/vitrends_trend_chart.dart';
+import '../widgets/smart_card.dart';
 import '../../data/datasources/local_health_datasource.dart';
 
 class ViTrendsDashboardPage extends ConsumerWidget {
@@ -13,23 +13,11 @@ class ViTrendsDashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final insightsAsync = ref.watch(aiInsightsProvider);
 
-    // Mock-Daten für das Chart
-    final mockSpots = [
-      const FlSpot(1, 60),
-      const FlSpot(2, 65),
-      const FlSpot(3, 62),
-      const FlSpot(4, 58),
-      const FlSpot(5, 60),
-      const FlSpot(6, 68),
-      const FlSpot(7, 65),
-    ];
-
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text(
-          'ViTrends AI',
-          style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2),
-        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         actions: [
           if (insightsAsync.hasValue && insightsAsync.value != null)
             IconButton(
@@ -45,31 +33,146 @@ class ViTrendsDashboardPage extends ConsumerWidget {
         color: ViTrendsTheme.electricBlue,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header
-              const Text(
-                'Hallo, Thomas! 👋',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Dein persönlicher KI-Gesundheits­interpreter',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  fontSize: 15,
+              // Header with Logo and Text Overlap
+              const SizedBox(height: 60), // Push down below appbar
+              Center(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    // Logo Container
+                    Container(
+                      width: 140,
+                      height: 140,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: ViTrendsTheme.electricBlue.withValues(alpha: 0.3),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              'assets/images/logo.jpg',
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  color: ViTrendsTheme.electricBlue.withValues(alpha: 0.2),
+                                  child: const Icon(
+                                    Icons.psychology, 
+                                    size: 50,
+                                    color: Colors.white,
+                                  ),
+                                );
+                              },
+                            ),
+                            // Optional dark overlay if needed
+                            Container(
+                              color: Colors.black.withValues(alpha: 0.3),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Fancy Text overlapping the logo
+                    Positioned(
+                      bottom: -15, // Extend beyond the bottom of the logo
+                      child: ShaderMask(
+                        shaderCallback: (bounds) => const LinearGradient(
+                          colors: [
+                            ViTrendsTheme.mintGreen,
+                            Colors.white,
+                            ViTrendsTheme.electricBlue,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ).createShader(bounds),
+                        child: const Text(
+                          'ViTrends AI',
+                          style: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 2.0,
+                            color: Colors.white, // Required for ShaderMask
+                            shadows: [
+                              Shadow(
+                                color: Colors.black87,
+                                offset: Offset(0, 4),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(height: 48), // Add space after the overlapping text
 
               const SizedBox(height: 28),
 
-              // Trend-Chart
-              ViTrendsTrendChart(
-                title: 'Ruhepuls · letzte 7 Tage',
-                spots: mockSpots,
-                unit: 'bpm',
+              // 2x2 Dashboard Grid
+              GridView.count(
+                crossAxisCount: 2,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                childAspectRatio: 0.85,
+                children: [
+                  SmartCard(
+                    title: 'Cardiovascular',
+                    icon: Icons.monitor_heart,
+                    primaryValue: '64 bpm',
+                    secondaryLabel: 'Ruhepuls',
+                    trendData: const [65, 62, 60, 58, 60, 64, 66],
+                    accentColor: ViTrendsTheme.mintGreen,
+                    aiInsightText: 'Dein Ruhepuls ist im optimalen Bereich.',
+                    onTap: () => context.push('/cardio'),
+                  ),
+                  SmartCard(
+                    title: 'Activity',
+                    icon: Icons.directions_run,
+                    primaryValue: '9,543',
+                    secondaryLabel: 'Schritte',
+                    trendData: const [8000, 9000, 7500, 10000, 9543],
+                    accentColor: ViTrendsTheme.electricBlue,
+                    aiInsightText: 'Fast am heutigen Ziel!',
+                    onTap: () => context.push('/activity'),
+                  ),
+                  SmartCard(
+                    title: 'Sleep',
+                    icon: Icons.nights_stay,
+                    primaryValue: '7h 20m',
+                    secondaryLabel: 'Schlafdauer',
+                    trendData: const [7.5, 6.8, 7.2, 8.0, 7.3],
+                    accentColor: Colors.deepPurpleAccent,
+                    aiInsightText: '+15% mehr Tiefschlaf heute.',
+                    onTap: () => context.push('/sleep'),
+                  ),
+                  SmartCard(
+                    title: 'Nutrition',
+                    icon: Icons.restaurant,
+                    primaryValue: '1,850',
+                    secondaryLabel: 'kcal',
+                    trendData: const [2000, 1900, 2100, 1850],
+                    accentColor: Colors.orangeAccent,
+                    aiInsightText: 'Gute Proteinabdeckung.',
+                    onTap: () => context.push('/nutrition'),
+                  ),
+                ],
               ),
 
               const SizedBox(height: 24),

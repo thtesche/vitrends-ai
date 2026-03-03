@@ -1,0 +1,33 @@
+import 'package:go_router/go_router.dart';
+
+import '../../presentation/pages/vitrends_dashboard_page.dart';
+import '../../presentation/pages/details/cardio_details_page.dart';
+import '../../presentation/pages/details/activity_details_page.dart';
+import '../../presentation/pages/details/sleep_details_page.dart';
+import '../../presentation/pages/details/nutrition_details_page.dart';
+
+final appRouter = GoRouter(
+  initialLocation: '/',
+  routes: [
+    GoRoute(
+      path: '/',
+      builder: (context, state) => const ViTrendsDashboardPage(),
+    ),
+    GoRoute(
+      path: '/cardio',
+      builder: (context, state) => const CardioDetailsPage(),
+    ),
+    GoRoute(
+      path: '/activity',
+      builder: (context, state) => const ActivityDetailsPage(),
+    ),
+    GoRoute(
+      path: '/sleep',
+      builder: (context, state) => const SleepDetailsPage(),
+    ),
+    GoRoute(
+      path: '/nutrition',
+      builder: (context, state) => const NutritionDetailsPage(),
+    ),
+  ],
+);
