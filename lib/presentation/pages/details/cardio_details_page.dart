@@ -125,6 +125,28 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
             final minVal = data.fold(data.first, math.min) - 5;
             final maxVal = data.fold(data.first, math.max) + 5;
 
+            // Calculate linear regression for the trend line
+            final n = data.length;
+            double sumX = 0;
+            double sumY = 0;
+            double sumXY = 0;
+            double sumX2 = 0;
+
+            for (int i = 0; i < n; i++) {
+              sumX += i;
+              sumY += data[i];
+              sumXY += i * data[i];
+              sumX2 += i * i;
+            }
+
+            final slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            final intercept = (sumY - slope * sumX) / n;
+
+            final trendSpots = <FlSpot>[];
+            for (int i = 0; i < n; i++) {
+              trendSpots.add(FlSpot(i.toDouble(), slope * i + intercept));
+            }
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -186,6 +208,17 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                       ),
                       borderData: FlBorderData(show: false),
                       lineBarsData: [
+                        // Trend Line
+                        LineChartBarData(
+                          spots: trendSpots,
+                          isCurved: false,
+                          color: Colors.white38,
+                          barWidth: 2,
+                          isStrokeCapRound: true,
+                          dashArray: [5, 5],
+                          dotData: const FlDotData(show: false),
+                        ),
+                        // Actual Data Line
                         LineChartBarData(
                           spots: spots,
                           isCurved: true,
