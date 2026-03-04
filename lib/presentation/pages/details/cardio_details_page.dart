@@ -261,6 +261,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
       ),
     );
   }
+
   Widget _buildBloodPressureChart({required Key key}) {
     final bpDataAsync = ref.watch(bloodPressureDetailProvider);
 
@@ -295,13 +296,23 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
             final sysSpots = data.asMap().entries.map((e) {
               return FlSpot(e.key.toDouble(), e.value.systolic);
             }).toList();
-            
+
             final diaSpots = data.asMap().entries.map((e) {
               return FlSpot(e.key.toDouble(), e.value.diastolic);
             }).toList();
 
-            final minVal = data.fold(data.first.diastolic, (prev, e) => math.min(prev, e.diastolic)) - 10;
-            final maxVal = data.fold(data.first.systolic, (prev, e) => math.max(prev, e.systolic)) + 10;
+            final minVal =
+                data.fold(
+                  data.first.diastolic,
+                  (prev, e) => math.min(prev, e.diastolic),
+                ) -
+                10;
+            final maxVal =
+                data.fold(
+                  data.first.systolic,
+                  (prev, e) => math.max(prev, e.systolic),
+                ) +
+                10;
 
             // Calculate linear regression for Systolic trend line
             final n = data.length;
@@ -315,25 +326,31 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
             for (int i = 0; i < n; i++) {
               sumX += i;
               sumX2 += i * i;
-              
+
               sumSys += data[i].systolic;
               sumSysXY += i * data[i].systolic;
-              
+
               sumDia += data[i].diastolic;
               sumDiaXY += i * data[i].diastolic;
             }
 
-            final sysSlope = (n * sumSysXY - sumX * sumSys) / (n * sumX2 - sumX * sumX);
+            final sysSlope =
+                (n * sumSysXY - sumX * sumSys) / (n * sumX2 - sumX * sumX);
             final sysIntercept = (sumSys - sysSlope * sumX) / n;
-            
-            final diaSlope = (n * sumDiaXY - sumX * sumDia) / (n * sumX2 - sumX * sumX);
+
+            final diaSlope =
+                (n * sumDiaXY - sumX * sumDia) / (n * sumX2 - sumX * sumX);
             final diaIntercept = (sumDia - diaSlope * sumX) / n;
 
             final sysTrendSpots = <FlSpot>[];
             final diaTrendSpots = <FlSpot>[];
             for (int i = 0; i < n; i++) {
-              sysTrendSpots.add(FlSpot(i.toDouble(), sysSlope * i + sysIntercept));
-              diaTrendSpots.add(FlSpot(i.toDouble(), diaSlope * i + diaIntercept));
+              sysTrendSpots.add(
+                FlSpot(i.toDouble(), sysSlope * i + sysIntercept),
+              );
+              diaTrendSpots.add(
+                FlSpot(i.toDouble(), diaSlope * i + diaIntercept),
+              );
             }
 
             return Column(
@@ -341,11 +358,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
               children: [
                 const Row(
                   children: [
-                    Icon(
-                      Icons.bloodtype,
-                      color: Colors.orangeAccent,
-                      size: 20,
-                    ),
+                    Icon(Icons.bloodtype, color: Colors.orangeAccent, size: 20),
                     SizedBox(width: 8),
                     Text(
                       'Blutdruck der letzten 30 Tage',
