@@ -25,22 +25,39 @@ final heartRateProvider = FutureProvider<List<double>>((ref) async {
         .where((d) => d.type == HealthDataType.RESTING_HEART_RATE.name)
         .toList();
 
-    if (restingHeartRates.isEmpty) {
-      return [65, 62, 60, 58, 60, 64, 66]; // Fallback mock data
-    }
-
-    // Get the latest resting heart rate per day
+    // Get the resting heart rate per day
     Map<String, double> dailyRestingHRs = {};
 
-    for (var hr in restingHeartRates) {
-      final dateKey =
-          '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
+    if (restingHeartRates.isNotEmpty) {
+      for (var hr in restingHeartRates) {
+        final dateKey =
+            '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
 
-      // Health Connect / Apple Health usually return 1 value per day for Resting HR,
-      // but just in case, we'll keep the latest one we find for that day.
-      if (!dailyRestingHRs.containsKey(dateKey) ||
-          hr.timestamp.isAfter(DateTime.parse(dateKey))) {
-        dailyRestingHRs[dateKey] = hr.value;
+        // Health Connect / Apple Health usually return 1 value per day for Resting HR,
+        // but just in case, we'll keep the latest one we find for that day.
+        if (!dailyRestingHRs.containsKey(dateKey) ||
+            hr.timestamp.isAfter(DateTime.parse(dateKey))) {
+          dailyRestingHRs[dateKey] = hr.value;
+        }
+      }
+    } else {
+      // Fallback: If no RESTING_HEART_RATE, use the minimum of general HEART_RATE per day
+      final generalHeartRates = allData
+          .where((d) => d.type == HealthDataType.HEART_RATE.name)
+          .toList();
+
+      if (generalHeartRates.isEmpty) {
+        return [65, 62, 60, 58, 60, 64, 66]; // Fallback mock data
+      }
+
+      for (var hr in generalHeartRates) {
+        final dateKey =
+            '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
+        // As a rough estimate for resting HR, we take the minimum HR of the day
+        if (!dailyRestingHRs.containsKey(dateKey) ||
+            hr.value < dailyRestingHRs[dateKey]!) {
+          dailyRestingHRs[dateKey] = hr.value;
+        }
       }
     }
 
