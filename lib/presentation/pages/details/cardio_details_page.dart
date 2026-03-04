@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../core/providers/heart_rate_provider.dart';
+import '../../../core/theme/vitrends_theme.dart';
 import 'dart:math' as math;
 
 class CardioDetailsPage extends ConsumerStatefulWidget {
@@ -97,7 +98,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: Colors.redAccent.withValues(alpha: 0.3),
+          color: ViTrendsTheme.mintGreen.withValues(alpha: 0.3),
           width: 1,
         ),
       ),
@@ -152,7 +153,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.favorite, color: Colors.redAccent, size: 20),
+                    Icon(Icons.favorite, color: ViTrendsTheme.mintGreen, size: 20),
                     SizedBox(width: 8),
                     Text(
                       'Ruhepuls der letzten 30 Tage',
@@ -224,7 +225,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                           isCurved: true,
                           curveSmoothness:
                               0.35, // Added curve smoothness for better interpolation
-                          color: Colors.redAccent,
+                          color: ViTrendsTheme.mintGreen,
                           barWidth: 3,
                           isStrokeCapRound: true,
                           dotData: const FlDotData(show: false),
@@ -232,8 +233,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                             show: true,
                             gradient: LinearGradient(
                               colors: [
-                                Colors.redAccent.withValues(alpha: 0.3),
-                                Colors.redAccent.withValues(alpha: 0.0),
+                                ViTrendsTheme.mintGreen.withValues(alpha: 0.3),
+                                ViTrendsTheme.mintGreen.withValues(alpha: 0.0),
                               ],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
