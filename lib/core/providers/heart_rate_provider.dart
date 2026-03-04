@@ -130,7 +130,7 @@ Future<List<double>> _fetchHeartRateData(Ref ref, int days) async {
     List<double> finalDailyHRs = [];
     final sortedDays = dailyRestingHRs.keys.toList()..sort();
     for (var day in sortedDays) {
-      finalDailyHRs.add(dailyRestingHRs[day]!);
+      finalDailyHRs.add(dailyRestingHRs[day]!.roundToDouble());
     }
 
     // If not enough days, pad with previous data to make chart look good

@@ -67,7 +67,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                   heartRateAsync.when(
                     data: (heartRates) {
                       final latestHr = heartRates.isNotEmpty
-                          ? heartRates.last.toStringAsFixed(1)
+                          ? heartRates.last.toInt().toString()
                           : '--';
                       final trendData = heartRates.isNotEmpty
                           ? heartRates
