@@ -6,6 +6,7 @@ import '../../presentation/pages/details/activity_details_page.dart';
 import '../../presentation/pages/details/sleep_details_page.dart';
 import '../../presentation/pages/details/nutrition_details_page.dart';
 import '../../presentation/pages/settings_page.dart';
+import '../../presentation/pages/food_scanner_page.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/',
@@ -33,6 +34,13 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/settings',
       builder: (context, state) => const SettingsPage(),
+    ),
+    GoRoute(
+      path: '/food-scanner',
+      builder: (context, state) {
+        final imagePath = state.extra as String?;
+        return FoodScannerPage(imagePath: imagePath);
+      },
     ),
   ],
 );

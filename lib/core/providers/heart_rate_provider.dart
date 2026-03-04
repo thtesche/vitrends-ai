@@ -118,13 +118,26 @@ Future<List<double>> _fetchHeartRateData(Ref ref, int days) async {
           }
         }
       }
+    }
 
-      // Ultimate Fallback: No general HR data at all
-      if (dailyRestingHRs.isEmpty) {
+    // 4. Ultimate Fallback: If still empty after all tiers,
+    // try to get the minimum HR of the LAST 24 HOURS specifically as a surrogate for "today's" resting heart rate.
+    if (dailyRestingHRs.isEmpty) {
+      final last24h = now.subtract(const Duration(hours: 24));
+      final recentHRs = await dataSource.getVitalData(
+        last24h,
+        now,
+        '',
+        types: [HealthDataType.HEART_RATE],
+      );
+      if (recentHRs.isNotEmpty) {
+        final minRecent = recentHRs
+            .map((e) => e.value)
+            .reduce((a, b) => a < b ? a : b);
         debugPrint(
-          "DEBUG CHART DATA: No heart rate data found at all. Returning mock data.",
+          "DEBUG CHART DATA: Using last 24h minimum ($minRecent bpm) as proxy.",
         );
-        return [65, 62, 60, 58, 60, 64, 66];
+        return [62, 60, minRecent.roundToDouble()];
       }
     }
 
@@ -136,6 +149,12 @@ Future<List<double>> _fetchHeartRateData(Ref ref, int days) async {
 
     // If not enough days, pad with previous data to make chart look good
     if (finalDailyHRs.length < 2) {
+      if (finalDailyHRs.isEmpty) {
+        debugPrint(
+          "DEBUG CHART DATA: No heart rate data at all. Returning mock data.",
+        );
+        return [65, 62, 60, 58, 60, 64, 66];
+      }
       return [65, 62, 60, ...finalDailyHRs];
     }
 

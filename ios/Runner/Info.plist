@@ -66,5 +66,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Wir benötigen Zugriff auf deine Kamera, um dein Essen zu scannen.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Wir benötigen Zugriff auf deine Fotoschleife, um Essensbilder zu analysieren.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Wir benötigen Zugriff auf deine Gesundheitsdaten, um dir personalisierte Insights zu geben.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Wir benötigen Zugriff auf deine Gesundheitsdaten, um dir personalisierte Insights zu geben.</string>
 </dict>
 </plist>

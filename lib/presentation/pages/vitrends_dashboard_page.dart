@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/providers/ai_insights_provider.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/theme/vitrends_theme.dart';
 import '../widgets/smart_card.dart';
 import '../../data/datasources/local_health_datasource.dart';
@@ -13,7 +13,6 @@ class ViTrendsDashboardPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final insightsAsync = ref.watch(aiInsightsProvider);
     final heartRateAsync = ref.watch(heartRateProvider);
     final hrInsightAsync = ref.watch(heartRateInsightProvider);
 
@@ -29,13 +28,6 @@ class ViTrendsDashboardPage extends ConsumerWidget {
             color: Colors.white,
             onPressed: () => context.push('/settings'),
           ),
-          if (insightsAsync.hasValue && insightsAsync.value != null)
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              tooltip: 'Insights neu laden',
-              onPressed: () =>
-                  ref.read(aiInsightsProvider.notifier).fetchInsights(),
-            ),
         ],
       ),
       body: RefreshIndicator(
@@ -43,7 +35,6 @@ class ViTrendsDashboardPage extends ConsumerWidget {
           ref.invalidate(heartRateProvider);
           ref.invalidate(heartRateDetailProvider);
           ref.invalidate(heartRateInsightProvider);
-          ref.read(aiInsightsProvider.notifier).fetchInsights();
 
           // Wait briefly to show the spinner, as providers refresh asynchronously
           await Future.delayed(const Duration(milliseconds: 500));
@@ -166,7 +157,7 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Gemini Insights',
+                    'KI Food Scanner',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: ViTrendsTheme.electricBlue,
                       fontWeight: FontWeight.bold,
@@ -177,13 +168,84 @@ class ViTrendsDashboardPage extends ConsumerWidget {
 
               const SizedBox(height: 12),
 
-              // AI content area
-              insightsAsync.when(
-                loading: _buildLoading,
-                error: (e, _) => _buildError(e, ref),
-                data: (briefing) => briefing == null
-                    ? _buildPromptCard(ref)
-                    : _buildInsightsColumn(briefing, ref),
+              // AI Food Scanner Card
+              Card(
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: InkWell(
+                  onTap: () async {
+                    final picker = ImagePicker();
+                    final XFile? image = await picker.pickImage(
+                      source: ImageSource.camera,
+                      maxWidth: 1024,
+                      maxHeight: 1024,
+                      imageQuality: 85,
+                    );
+                    if (image != null && context.mounted) {
+                      context.push('/food-scanner', extra: image.path);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          ViTrendsTheme.electricBlue.withValues(alpha: 0.8),
+                          ViTrendsTheme.mintGreen.withValues(alpha: 0.8),
+                        ],
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt,
+                            color: Colors.white,
+                            size: 32,
+                          ),
+                        ),
+                        const SizedBox(width: 20),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Was isst du gerade?',
+                                style: TextStyle(
+                                  color: Colors.black,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Scanne dein Essen für kcal & mehr',
+                                style: TextStyle(
+                                  color: Colors.black.withValues(alpha: 0.7),
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.arrow_forward_ios,
+                          color: Colors.black,
+                          size: 16,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
 
               const SizedBox(height: 40),
@@ -198,251 +260,6 @@ class ViTrendsDashboardPage extends ConsumerWidget {
         },
         backgroundColor: ViTrendsTheme.electricBlue,
         child: const Icon(Icons.nights_stay, color: Colors.black),
-      ),
-    );
-  }
-
-  // ─────────────────────────────────────────
-  // Widgets
-  // ─────────────────────────────────────────
-
-  Widget _buildLoading() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-        child: Column(
-          children: [
-            const CircularProgressIndicator(color: ViTrendsTheme.electricBlue),
-            const SizedBox(height: 16),
-            Text(
-              'Gemini analysiert deine Gesundheits­daten …',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildError(Object error, WidgetRef ref) {
-    return Card(
-      color: Colors.red.shade900.withValues(alpha: 0.4),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            const Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.redAccent,
-              size: 36,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Fehler beim Laden der Insights:\n$error',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.redAccent),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () =>
-                  ref.read(aiInsightsProvider.notifier).fetchInsights(),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Erneut versuchen'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ViTrendsTheme.electricBlue,
-                foregroundColor: Colors.black,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPromptCard(WidgetRef ref) {
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => ref.read(aiInsightsProvider.notifier).fetchInsights(),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  colors: [ViTrendsTheme.electricBlue, ViTrendsTheme.mintGreen],
-                ).createShader(bounds),
-                child: const Icon(
-                  Icons.psychology,
-                  size: 56,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'AI Insights anfordern',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Tippe hier, um Gemini deine Gesundheits­daten analysieren zu lassen.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      ViTrendsTheme.electricBlue,
-                      ViTrendsTheme.mintGreen,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.auto_awesome, color: Colors.black, size: 18),
-                    SizedBox(width: 8),
-                    Text(
-                      'Analysieren',
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInsightsColumn(AiHealthBriefing briefing, WidgetRef ref) {
-    final colors = [
-      ViTrendsTheme.electricBlue,
-      ViTrendsTheme.mintGreen,
-      const Color(0xFFFF6B9D),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Summary banner
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                ViTrendsTheme.electricBlue.withValues(alpha: 0.15),
-                ViTrendsTheme.mintGreen.withValues(alpha: 0.1),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: ViTrendsTheme.electricBlue.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('🤖 ', style: TextStyle(fontSize: 20)),
-              Expanded(
-                child: Text(
-                  briefing.summary,
-                  style: const TextStyle(color: Colors.white70, height: 1.5),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        // Individual insight cards
-        ...briefing.insights.asMap().entries.map((entry) {
-          final i = entry.key;
-          final insight = entry.value;
-          final color = colors[i % colors.length];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _AiInsightCard(insight: insight, accentColor: color),
-          );
-        }),
-      ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────
-// Sub-widgets
-// ─────────────────────────────────────────
-
-class _AiInsightCard extends StatelessWidget {
-  final AiInsight insight;
-  final Color accentColor;
-
-  const _AiInsightCard({required this.insight, required this.accentColor});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: Text(
-                  insight.emoji,
-                  style: const TextStyle(fontSize: 22),
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    insight.title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: accentColor,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    insight.content,
-                    style: const TextStyle(color: Colors.white70, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
