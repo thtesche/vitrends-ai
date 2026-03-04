@@ -28,6 +28,7 @@ Future<List<double>> _fetchHeartRateData(Ref ref, int days) async {
     // Get the resting heart rate per day
     Map<String, double> dailyRestingHRs = {};
 
+    // 1. First Tier: Pure RESTING_HEART_RATE
     if (restingHeartRates.isNotEmpty) {
       debugPrint(
         "DEBUG CHART DATA: Using pure RESTING_HEART_RATE data for $days days.",
@@ -43,30 +44,76 @@ Future<List<double>> _fetchHeartRateData(Ref ref, int days) async {
           dailyRestingHRs[dateKey] = hr.value;
         }
       }
-    } else {
-      debugPrint(
-        "DEBUG CHART DATA: Fallback to general HEART_RATE minimum for $days days.",
-      );
-      // Fallback: If no RESTING_HEART_RATE, use the minimum of general HEART_RATE per day
+    } 
+    
+    // 2. Second Tier: Calculate from Sleep Sessions & General Heart Rate
+    if (dailyRestingHRs.isEmpty) {
+      final sleepSessions = allData
+          .where((d) => d.type == HealthDataType.SLEEP_SESSION.name)
+          .toList();
       final generalHeartRates = allData
           .where((d) => d.type == HealthDataType.HEART_RATE.name)
           .toList();
 
-      if (generalHeartRates.isEmpty) {
+      if (sleepSessions.isNotEmpty && generalHeartRates.isNotEmpty) {
+        debugPrint("DEBUG CHART DATA: Fallback to Sleep Session (last 10m sleep + first 10m awake) for $days days.");
+        
+        // Group sleep sessions by day (using the end time of the sleep as the "day" it counts for)
+        for (var sleep in sleepSessions) {
+           final endTime = sleep.endDate;
+           // If endDate is somehow null, use timestamp (start)
+           final awakeTime = endTime ?? sleep.timestamp;
+           
+           final dateKey = '${awakeTime.year}-${awakeTime.month.toString().padLeft(2, '0')}-${awakeTime.day.toString().padLeft(2, '0')}';
+           
+           // We only want the *last* sleep session of the day if there are multiple naps
+           if (dailyRestingHRs.containsKey(dateKey)) continue;
+
+           // Time windows:
+           // - 10 minutes before waking up (end of sleep)
+           // - 10 minutes after waking up
+           final tenMinsBeforeWake = awakeTime.subtract(const Duration(minutes: 10));
+           final tenMinsAfterWake = awakeTime.add(const Duration(minutes: 10));
+
+           // Find heart rates in this 20 minute window
+           final hrInWindow = generalHeartRates.where((hr) {
+              return hr.timestamp.isAfter(tenMinsBeforeWake) && 
+                     hr.timestamp.isBefore(tenMinsAfterWake);
+           }).toList();
+
+           if (hrInWindow.isNotEmpty) {
+             // Calculate the average
+             final sum = hrInWindow.fold(0.0, (prev, element) => prev + element.value);
+             final avg = sum / hrInWindow.length;
+             dailyRestingHRs[dateKey] = avg;
+             debugPrint("DEBUG CHART DATA: Calculated Resting HR for $dateKey: $avg bpm from ${hrInWindow.length} measurements.");
+           }
+        }
+      }
+      
+      // 3. Third Tier: Fallback to Daily Minimum of general HEART_RATE
+      if (dailyRestingHRs.isEmpty && generalHeartRates.isNotEmpty) {
+        debugPrint(
+          "DEBUG CHART DATA: Fallback to general HEART_RATE minimum for $days days.",
+        );
+
+        for (var hr in generalHeartRates) {
+          final dateKey =
+              '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
+              
+          if (!dailyRestingHRs.containsKey(dateKey) ||
+              hr.value < dailyRestingHRs[dateKey]!) {
+            dailyRestingHRs[dateKey] = hr.value;
+          }
+        }
+      }
+      
+      // Ultimate Fallback: No general HR data at all
+      if (dailyRestingHRs.isEmpty) {
         debugPrint(
           "DEBUG CHART DATA: No heart rate data found at all. Returning mock data.",
         );
-        return [65, 62, 60, 58, 60, 64, 66]; // Fallback mock data
-      }
-
-      for (var hr in generalHeartRates) {
-        final dateKey =
-            '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
-        // As a rough estimate for resting HR, we take the minimum HR of the day
-        if (!dailyRestingHRs.containsKey(dateKey) ||
-            hr.value < dailyRestingHRs[dateKey]!) {
-          dailyRestingHRs[dateKey] = hr.value;
-        }
+        return [65, 62, 60, 58, 60, 64, 66];
       }
     }
 

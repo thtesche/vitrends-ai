@@ -14,7 +14,7 @@ class CardioDetailsPage extends ConsumerStatefulWidget {
 
 class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
   // Liste der angezeigten Kacheln/Diagramme
-  List<String> _cards = [
+  final List<String> _cards = [
     'resting_heart_rate',
     'placeholder_1',
     'placeholder_2',
@@ -189,6 +189,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         LineChartBarData(
                           spots: spots,
                           isCurved: true,
+                          curveSmoothness: 0.35, // Added curve smoothness for better interpolation
+                          preventCurveOverShooting: true, // Prevents the curve from going wild
                           color: Colors.redAccent,
                           barWidth: 3,
                           isStrokeCapRound: true,
