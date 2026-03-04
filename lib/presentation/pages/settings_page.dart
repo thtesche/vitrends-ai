@@ -88,6 +88,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     });
 
     if (!silent) {
+      if (!mounted) return;
       if (result.height != null || result.weight != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Daten erfolgreich synchronisiert.')),
