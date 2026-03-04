@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 import '../../domain/entities/vital_data.dart';
 import 'package:flutter/foundation.dart';
-import '../../data/datasources/local_health_datasource.dart';
 
 // Reuse the existing data source provider if it's already defined elsewhere,
 // or we define it here, but usually best to import it from e.g. heart_rate_provider

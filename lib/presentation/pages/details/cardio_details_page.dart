@@ -26,7 +26,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ruhepuls Details'),
+        title: const Text('Herz & Kreislauf'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
@@ -272,7 +272,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
-          color: Colors.orangeAccent.withValues(alpha: 0.3),
+          color: ViTrendsTheme.mintGreen.withValues(alpha: 0.3),
           width: 1,
         ),
       ),
@@ -358,7 +358,11 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.bloodtype, color: Colors.orangeAccent, size: 20),
+                    Icon(
+                      Icons.bloodtype,
+                      color: ViTrendsTheme.mintGreen,
+                      size: 20,
+                    ),
                     SizedBox(width: 8),
                     Text(
                       'Blutdruck der letzten 30 Tage',
@@ -438,7 +442,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                           spots: sysSpots,
                           isCurved: true,
                           curveSmoothness: 0.35,
-                          color: Colors.orangeAccent,
+                          color: ViTrendsTheme.mintGreen,
                           barWidth: 3,
                           isStrokeCapRound: true,
                           dotData: const FlDotData(show: false),
@@ -446,8 +450,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                             show: true,
                             gradient: LinearGradient(
                               colors: [
-                                Colors.orangeAccent.withValues(alpha: 0.3),
-                                Colors.orangeAccent.withValues(alpha: 0.0),
+                                ViTrendsTheme.mintGreen.withValues(alpha: 0.3),
+                                ViTrendsTheme.mintGreen.withValues(alpha: 0.0),
                               ],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
@@ -459,7 +463,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                           spots: diaSpots,
                           isCurved: true,
                           curveSmoothness: 0.35,
-                          color: Colors.deepOrangeAccent,
+                          color: Colors.tealAccent,
                           barWidth: 3,
                           isStrokeCapRound: true,
                           dotData: const FlDotData(show: false),
@@ -467,8 +471,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                             show: true,
                             gradient: LinearGradient(
                               colors: [
-                                Colors.deepOrangeAccent.withValues(alpha: 0.3),
-                                Colors.deepOrangeAccent.withValues(alpha: 0.0),
+                                Colors.tealAccent.withValues(alpha: 0.3),
+                                Colors.tealAccent.withValues(alpha: 0.0),
                               ],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
