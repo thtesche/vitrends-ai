@@ -1,6 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+enum DietaryPreference {
+  vegan('Vegan'),
+  vegetarian('Vegetarisch'),
+  flexitarian('Flexitarisch'),
+  omnivore('Omnivor (Allesesser)');
+
+  final String label;
+  const DietaryPreference(this.label);
+}
+
 class UserSettings {
   final double heartRateTarget;
   final double activityTarget;
@@ -9,6 +19,7 @@ class UserSettings {
   final int birthYear;
   final double height;
   final double weight;
+  final DietaryPreference dietaryPreference;
 
   UserSettings({
     this.heartRateTarget = 60.0,
@@ -18,6 +29,7 @@ class UserSettings {
     this.birthYear = 1990,
     this.height = 1.75,
     this.weight = 75.0,
+    this.dietaryPreference = DietaryPreference.omnivore,
   });
 
   UserSettings copyWith({
@@ -28,6 +40,7 @@ class UserSettings {
     int? birthYear,
     double? height,
     double? weight,
+    DietaryPreference? dietaryPreference,
   }) {
     return UserSettings(
       heartRateTarget: heartRateTarget ?? this.heartRateTarget,
@@ -37,6 +50,7 @@ class UserSettings {
       birthYear: birthYear ?? this.birthYear,
       height: height ?? this.height,
       weight: weight ?? this.weight,
+      dietaryPreference: dietaryPreference ?? this.dietaryPreference,
     );
   }
 }
@@ -49,10 +63,17 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
   static const _keyBirthYear = 'user_birth_year';
   static const _keyHeight = 'user_height';
   static const _keyWeight = 'user_weight';
+  static const _keyDiet = 'user_diet';
 
   @override
   Future<UserSettings> build() async {
     final prefs = await SharedPreferences.getInstance();
+
+    final dietString = prefs.getString(_keyDiet);
+    final dietPref = DietaryPreference.values.firstWhere(
+      (e) => e.name == dietString,
+      orElse: () => DietaryPreference.omnivore,
+    );
 
     return UserSettings(
       heartRateTarget: prefs.getDouble(_keyHeart) ?? 60.0,
@@ -62,6 +83,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
       birthYear: prefs.getInt(_keyBirthYear) ?? 1990,
       height: prefs.getDouble(_keyHeight) ?? 1.75,
       weight: prefs.getDouble(_keyWeight) ?? 75.0,
+      dietaryPreference: dietPref,
     );
   }
 
@@ -73,6 +95,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     int? birthYear,
     double? height,
     double? weight,
+    DietaryPreference? dietaryPreference,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -83,6 +106,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     if (birthYear != null) await prefs.setInt(_keyBirthYear, birthYear);
     if (height != null) await prefs.setDouble(_keyHeight, height);
     if (weight != null) await prefs.setDouble(_keyWeight, weight);
+    if (dietaryPreference != null) {
+      await prefs.setString(_keyDiet, dietaryPreference.name);
+    }
 
     // Update state
     if (state.value != null) {
@@ -95,6 +121,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
           birthYear: birthYear,
           height: height,
           weight: weight,
+          dietaryPreference: dietaryPreference,
         ),
       );
     }

@@ -23,6 +23,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _heightController = TextEditingController();
   final _weightController = TextEditingController();
 
+  DietaryPreference _dietaryPreference = DietaryPreference.omnivore;
+
   bool _isSyncing = false;
 
   @override
@@ -43,6 +45,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _birthYearController.text = settingsAsync.value!.birthYear.toString();
         _heightController.text = settingsAsync.value!.height.toStringAsFixed(2);
         _weightController.text = settingsAsync.value!.weight.toString();
+        _dietaryPreference = settingsAsync.value!.dietaryPreference;
 
         // Automatically sync from health when entering the page
         _syncFromHealth(silent: true);
@@ -121,6 +124,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           birthYear: birthYear,
           height: height,
           weight: weight,
+          dietaryPreference: _dietaryPreference,
         );
   }
 
@@ -183,6 +187,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             icon: Icons.scale,
                             color: ViTrendsTheme.electricBlue,
                           ),
+                          const SizedBox(height: 16),
+                          _buildDietaryPreferenceDropdown(),
                         ],
                       ),
                       if (_isSyncing)
@@ -282,6 +288,45 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           borderRadius: BorderRadius.circular(12),
         ),
       ),
+    );
+  }
+
+  Widget _buildDietaryPreferenceDropdown() {
+    return DropdownButtonFormField<DietaryPreference>(
+      initialValue: _dietaryPreference,
+      dropdownColor: ViTrendsTheme.darkBackground,
+      style: const TextStyle(color: Colors.white),
+      decoration: InputDecoration(
+        labelText: 'Ernährungsweise',
+        labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+        prefixIcon: const Icon(
+          Icons.restaurant_menu,
+          color: ViTrendsTheme.mintGreen,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(
+            color: ViTrendsTheme.mintGreen.withValues(alpha: 0.3),
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: ViTrendsTheme.mintGreen),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      items: DietaryPreference.values.map((pref) {
+        return DropdownMenuItem<DietaryPreference>(
+          value: pref,
+          child: Text(pref.label),
+        );
+      }).toList(),
+      onChanged: (value) {
+        if (value != null) {
+          setState(() {
+            _dietaryPreference = value;
+          });
+        }
+      },
     );
   }
 }

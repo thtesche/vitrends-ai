@@ -21,7 +21,10 @@ class MockAiService implements AiService {
   Future<String?> generateContent(List<Content> contents) async => null;
 
   @override
-  Future<NutritionResult?> analyzeFoodImage(String imagePath) async => null;
+  Future<NutritionResult?> analyzeFoodImage(
+    String imagePath, {
+    DietaryPreference? dietaryPreference,
+  }) async => null;
 }
 
 class MockSettingsNotifier extends SettingsNotifier {

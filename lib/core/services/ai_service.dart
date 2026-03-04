@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'dart:io';
 import '../../domain/models/nutrition_result.dart';
+import '../providers/settings_provider.dart';
 
 class AiService {
   late final GenerativeModel _model;
@@ -43,12 +44,23 @@ class AiService {
   }
 
   /// Analyzes a food image and returns nutritional information.
-  Future<NutritionResult?> analyzeFoodImage(String imagePath) async {
+  Future<NutritionResult?> analyzeFoodImage(
+    String imagePath, {
+    DietaryPreference? dietaryPreference,
+  }) async {
     try {
       final bytes = await File(imagePath).readAsBytes();
 
-      final prompt = '''
+      final preferenceText = dietaryPreference != null
+          ? 'The user has a ${dietaryPreference.label} dietary preference. Please take this into consideration if the food is ambiguous.'
+          : '';
+
+      final prompt =
+          '''
       Analyze this image of food. Identify the food and estimate its nutritional value per serving.
+      If the image shows a portion or pieces of a larger item (e.g., specific pieces of a chocolate bar), calculate the nutritional value ONLY for the specific portion/pieces shown in the image, NOT for the entire item.
+      $preferenceText
+      
       Return the result STRICTLY as a JSON object with the following keys and types.
       Use null if you cannot reasonably estimate a micronutrient.
       - "name": String (the name of the recognized food or meal)

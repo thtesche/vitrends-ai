@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/theme/vitrends_theme.dart';
 import '../../core/providers/ai_provider.dart';
+import '../../core/providers/settings_provider.dart';
+import '../../core/theme/vitrends_theme.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -46,8 +47,14 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       _isAnalyzing = true;
     });
 
+    final settingsAsync = ref.read(settingsProvider);
+    final dietaryPref = settingsAsync.value?.dietaryPreference;
+
     final aiService = ref.read(aiServiceProvider);
-    final result = await aiService.analyzeFoodImage(_currentImagePath!);
+    final result = await aiService.analyzeFoodImage(
+      _currentImagePath!,
+      dietaryPreference: dietaryPref,
+    );
 
     setState(() {
       _isAnalyzing = false;
@@ -60,27 +67,51 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       debugPrint('Protein: ${result.protein}g');
       debugPrint('Fat (Total): ${result.fat}g');
       debugPrint('Carbs (Total): ${result.carbs}g');
-      if (result.calcium != null) debugPrint('Calcium: ${result.calcium}g');
-      if (result.cholesterol != null)
+      if (result.calcium != null) {
+        debugPrint('Calcium: ${result.calcium}g');
+      }
+      if (result.cholesterol != null) {
         debugPrint('Cholesterol: ${result.cholesterol}g');
-      if (result.dietaryFiber != null)
+      }
+      if (result.dietaryFiber != null) {
         debugPrint('Dietary Fiber: ${result.dietaryFiber}g');
-      if (result.iron != null) debugPrint('Iron: ${result.iron}g');
-      if (result.potassium != null)
+      }
+      if (result.iron != null) {
+        debugPrint('Iron: ${result.iron}g');
+      }
+      if (result.potassium != null) {
         debugPrint('Potassium: ${result.potassium}g');
-      if (result.saturatedFat != null)
+      }
+      if (result.saturatedFat != null) {
         debugPrint('Saturated Fat: ${result.saturatedFat}g');
-      if (result.sugar != null) debugPrint('Sugar: ${result.sugar}g');
-      if (result.vitaminA != null) debugPrint('Vitamin A: ${result.vitaminA}g');
-      if (result.vitaminC != null) debugPrint('Vitamin C: ${result.vitaminC}g');
-      if (result.vitaminD != null) debugPrint('Vitamin D: ${result.vitaminD}g');
-      if (result.vitaminE != null) debugPrint('Vitamin E: ${result.vitaminE}g');
-      if (result.vitaminB12 != null)
+      }
+      if (result.sugar != null) {
+        debugPrint('Sugar: ${result.sugar}g');
+      }
+      if (result.vitaminA != null) {
+        debugPrint('Vitamin A: ${result.vitaminA}g');
+      }
+      if (result.vitaminC != null) {
+        debugPrint('Vitamin C: ${result.vitaminC}g');
+      }
+      if (result.vitaminD != null) {
+        debugPrint('Vitamin D: ${result.vitaminD}g');
+      }
+      if (result.vitaminE != null) {
+        debugPrint('Vitamin E: ${result.vitaminE}g');
+      }
+      if (result.vitaminB12 != null) {
         debugPrint('Vitamin B12: ${result.vitaminB12}g');
-      if (result.vitaminB6 != null)
+      }
+      if (result.vitaminB6 != null) {
         debugPrint('Vitamin B6: ${result.vitaminB6}g');
-      if (result.vitaminK != null) debugPrint('Vitamin K: ${result.vitaminK}g');
-      if (result.zinc != null) debugPrint('Zinc: ${result.zinc}g');
+      }
+      if (result.vitaminK != null) {
+        debugPrint('Vitamin K: ${result.vitaminK}g');
+      }
+      if (result.zinc != null) {
+        debugPrint('Zinc: ${result.zinc}g');
+      }
       debugPrint('------------------------------');
 
       if (mounted) {
