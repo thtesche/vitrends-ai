@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'ai_provider.dart';
 import 'settings_provider.dart';
+import 'heart_rate_provider.dart';
+import 'blood_pressure_provider.dart';
+import 'package:flutter/foundation.dart';
 
 /// Represents a single AI-generated insight card.
 class AiInsight {
@@ -113,3 +116,64 @@ final aiInsightsProvider =
     AsyncNotifierProvider<AiInsightsNotifier, AiHealthBriefing?>(
       AiInsightsNotifier.new,
     );
+
+final cardioAiInsightProvider = FutureProvider<String?>((ref) async {
+  final heartRates = await ref.watch(heartRateDetailProvider.future);
+  final bpData = await ref.watch(bloodPressureDetailProvider.future);
+  final settings = await ref.watch(settingsProvider.future);
+
+  if (heartRates.isEmpty && bpData.isEmpty) {
+    return null;
+  }
+
+  // Calculate Age
+  final currentYear = DateTime.now().year;
+  final age = currentYear - settings.birthYear;
+
+  // Calculate BMI: weight (kg) / (height (m) * height (m))
+  final bmi = settings.height > 0
+      ? settings.weight / (settings.height * settings.height)
+      : 0.0;
+
+  final avgHR = heartRates.isEmpty
+      ? 0
+      : (heartRates.reduce((a, b) => a + b) / heartRates.length).toInt();
+  final minHR = heartRates.isEmpty
+      ? 0
+      : heartRates.reduce((a, b) => a < b ? a : b).toInt();
+  final maxHR = heartRates.isEmpty
+      ? 0
+      : heartRates.reduce((a, b) => a > b ? a : b).toInt();
+
+  final lastBP = bpData.isNotEmpty
+      ? "${bpData.last.systolic.toInt()}/${bpData.last.diastolic.toInt()}"
+      : "unbekannt";
+
+  final prompt =
+      '''
+Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
+Analysiere die Herz-Kreislauf-Daten (letzte 30 Tage) eines Nutzers und gib einen prägnanten Insight.
+
+Nutzer-Kontext:
+- Alter: $age Jahre
+- BMI: ${bmi.toStringAsFixed(1)}
+- Ruhepuls (30 Tage): Durchschnitt $avgHR bpm, Bereich $minHR-$maxHR bpm
+- Letzter Blutdruck: $lastBP mmHg
+- Ruhepuls-Ziel: ${settings.heartRateTarget} bpm
+
+Aufgabe:
+Gib einen professionellen, motivierenden Insight in 2-3 Sätzen. Beziehe dich auf die Trends oder das Erreichen von Zielen. 
+Berücksichtige das Alter und den BMI für eine personalisierte Einschätzung.
+
+Antworte NUR mit dem Text des Insights (kein Markdown, keine Formatierung).
+''';
+
+  final aiService = ref.read(aiServiceProvider);
+  try {
+    final response = await aiService.generateText(prompt);
+    return response?.trim();
+  } catch (e) {
+    debugPrint("Error fetching cardio AI insight: $e");
+    return null;
+  }
+});

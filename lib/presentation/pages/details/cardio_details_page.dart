@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../core/providers/heart_rate_provider.dart';
 import '../../../core/providers/blood_pressure_provider.dart';
+import '../../../core/providers/ai_insights_provider.dart';
 import '../../../core/theme/vitrends_theme.dart';
 import 'dart:math' as math;
 
@@ -17,9 +18,9 @@ class CardioDetailsPage extends ConsumerStatefulWidget {
 class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
   // Liste der angezeigten Kacheln/Diagramme
   final List<String> _cards = [
+    'ai_insight',
     'resting_heart_rate',
     'blood_pressure',
-    'placeholder_1',
   ];
 
   @override
@@ -33,7 +34,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
         ),
       ),
       body: ReorderableListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
         onReorder: (int oldIndex, int newIndex) {
           setState(() {
             if (oldIndex < newIndex) {
@@ -52,43 +53,82 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
   }
 
   Widget _buildCard(String id, int index) {
-    if (id == 'resting_heart_rate') {
+    if (id == 'ai_insight') {
+      return _buildAiInsightCard(key: ValueKey(id));
+    } else if (id == 'resting_heart_rate') {
       return _buildRestingHeartRateChart(key: ValueKey(id));
     } else if (id == 'blood_pressure') {
       return _buildBloodPressureChart(key: ValueKey(id));
-    } else {
-      // Platzhalter für weitere Kacheln
-      return Card(
-        key: ValueKey(id),
-        margin: const EdgeInsets.only(bottom: 16),
-        color: Colors.white.withValues(alpha: 0.05),
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Weiteres Diagramm $id',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+    }
+    return SizedBox(key: ValueKey(id));
+  }
+
+  Widget _buildAiInsightCard({required Key key}) {
+    final aiInsight = ref.watch(cardioAiInsightProvider);
+
+    return aiInsight.when(
+      data: (insight) {
+        if (insight == null) return const SizedBox.shrink();
+        return Card(
+          key: key,
+          margin: const EdgeInsets.only(bottom: 16),
+          color: ViTrendsTheme.electricBlue.withValues(alpha: 0.1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color: ViTrendsTheme.electricBlue.withValues(alpha: 0.3),
+              width: 1,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.auto_awesome,
+                  color: ViTrendsTheme.electricBlue,
                 ),
-              ),
-              const SizedBox(height: 16),
-              const SizedBox(
-                height: 150,
-                child: Center(
-                  child: Text(
-                    'Hier könnte dein Diagramm stehen...',
-                    style: TextStyle(color: Colors.white54),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'KI-Analyse',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: ViTrendsTheme.electricBlue,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        insight,
+                        style: const TextStyle(fontSize: 16, height: 1.4),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+        );
+      },
+      loading: () => Card(
+        key: key,
+        margin: const EdgeInsets.only(bottom: 16),
+        color: Colors.white.withValues(alpha: 0.05),
+        child: const Padding(
+          padding: EdgeInsets.all(24.0),
+          child: Center(child: CircularProgressIndicator()),
         ),
-      );
-    }
+      ),
+      error: (e, st) {
+        debugPrint("Error in Cardio AI Insight: $e");
+        return const SizedBox.shrink();
+      },
+    );
   }
 
   Widget _buildRestingHeartRateChart({required Key key}) {

@@ -1,0 +1,83 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vitrends_ai/core/providers/ai_insights_provider.dart';
+import 'package:vitrends_ai/core/providers/heart_rate_provider.dart';
+import 'package:vitrends_ai/core/providers/blood_pressure_provider.dart';
+import 'package:vitrends_ai/core/providers/settings_provider.dart';
+import 'package:vitrends_ai/core/providers/ai_provider.dart';
+import 'package:vitrends_ai/core/services/ai_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
+
+class MockAiService implements AiService {
+  String? lastPrompt;
+  @override
+  Future<String?> generateText(String prompt) async {
+    lastPrompt = prompt;
+    return "Analysierter Cardio-Insight.";
+  }
+
+  @override
+  Future<String?> generateContent(List<Content> contents) async => null;
+}
+
+class MockSettingsNotifier extends SettingsNotifier {
+  @override
+  Future<UserSettings> build() async {
+    return UserSettings(
+      birthYear: 1990,
+      height: 1.75,
+      weight: 75.0,
+      heartRateTarget: 60.0,
+      activityTarget: 10000,
+      sleepTarget: 8.0,
+      nutritionTarget: 2000,
+    );
+  }
+}
+
+void main() {
+  group('CardioAiInsightProvider Tests', () {
+    test('calculates age and BMI correctly and calls AI service', () async {
+      final mockAiService = MockAiService();
+
+      final container = ProviderContainer(
+        overrides: [
+          aiServiceProvider.overrideWithValue(mockAiService),
+          settingsProvider.overrideWith(() => MockSettingsNotifier()),
+          heartRateDetailProvider.overrideWith((ref) async => [60, 65, 58]),
+          bloodPressureDetailProvider.overrideWith(
+            (ref) async => [BloodPressureData(120, 80)],
+          ),
+        ],
+      );
+
+      final insight = await container.read(cardioAiInsightProvider.future);
+
+      expect(insight, "Analysierter Cardio-Insight.");
+      // In 2026, birth year 1990 means 36 years old
+      expect(mockAiService.lastPrompt, contains("Alter: 36 Jahre"));
+      // BMI: 75 / (1.75 * 1.75) = 75 / 3.0625 = 24.489... -> 24.5
+      expect(mockAiService.lastPrompt, contains("BMI: 24.5"));
+      expect(mockAiService.lastPrompt, contains("Durchschnitt 61 bpm"));
+      expect(mockAiService.lastPrompt, contains("Bereich 58-65 bpm"));
+      expect(mockAiService.lastPrompt, contains("Blutdruck: 120/80 mmHg"));
+    });
+
+    test('returns null if no data is available', () async {
+      final mockAiService = MockAiService();
+
+      final container = ProviderContainer(
+        overrides: [
+          aiServiceProvider.overrideWithValue(mockAiService),
+          settingsProvider.overrideWith(() => MockSettingsNotifier()),
+          heartRateDetailProvider.overrideWith((ref) async => []),
+          bloodPressureDetailProvider.overrideWith((ref) async => []),
+        ],
+      );
+
+      final insight = await container.read(cardioAiInsightProvider.future);
+
+      expect(insight, isNull);
+    });
+  });
+}
