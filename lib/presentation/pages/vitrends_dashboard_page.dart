@@ -39,7 +39,15 @@ class ViTrendsDashboardPage extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.read(aiInsightsProvider.notifier).fetchInsights(),
+        onRefresh: () async {
+          ref.invalidate(heartRateProvider);
+          ref.invalidate(heartRateDetailProvider);
+          ref.invalidate(heartRateInsightProvider);
+          ref.read(aiInsightsProvider.notifier).fetchInsights();
+
+          // Wait briefly to show the spinner, as providers refresh asynchronously
+          await Future.delayed(const Duration(milliseconds: 500));
+        },
         color: ViTrendsTheme.electricBlue,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

@@ -14,7 +14,11 @@ class CardioDetailsPage extends ConsumerStatefulWidget {
 
 class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
   // Liste der angezeigten Kacheln/Diagramme
-  List<String> _cards = ['resting_heart_rate', 'placeholder_1', 'placeholder_2'];
+  List<String> _cards = [
+    'resting_heart_rate',
+    'placeholder_1',
+    'placeholder_2',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -47,9 +51,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
 
   Widget _buildCard(String id, int index) {
     if (id == 'resting_heart_rate') {
-      return _buildRestingHeartRateChart(
-        key: ValueKey(id),
-      );
+      return _buildRestingHeartRateChart(key: ValueKey(id));
     } else {
       // Platzhalter für weitere Kacheln
       return Card(
@@ -94,7 +96,10 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
       color: Colors.white.withValues(alpha: 0.05),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.3), width: 1),
+        side: BorderSide(
+          color: Colors.redAccent.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -103,10 +108,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
             height: 200,
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (err, stack) => SizedBox(
-            height: 200,
-            child: Center(child: Text('Fehler: $err')),
-          ),
+          error: (err, stack) =>
+              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
           data: (data) {
             if (data.isEmpty) {
               return const SizedBox(
@@ -140,7 +143,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                 ),
                 const SizedBox(height: 24),
                 SizedBox(
-                  height: 200, // Feste Höhe, damit die Kachel nicht unendlich wächst
+                  height:
+                      200, // Feste Höhe, damit die Kachel nicht unendlich wächst
                   child: LineChart(
                     LineChartData(
                       gridData: FlGridData(
