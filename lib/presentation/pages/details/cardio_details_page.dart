@@ -189,8 +189,10 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         LineChartBarData(
                           spots: spots,
                           isCurved: true,
-                          curveSmoothness: 0.35, // Added curve smoothness for better interpolation
-                          preventCurveOverShooting: true, // Prevents the curve from going wild
+                          curveSmoothness:
+                              0.35, // Added curve smoothness for better interpolation
+                          preventCurveOverShooting:
+                              true, // Prevents the curve from going wild
                           color: Colors.redAccent,
                           barWidth: 3,
                           isStrokeCapRound: true,
