@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../core/providers/heart_rate_provider.dart';
+import '../../../core/providers/blood_pressure_provider.dart';
 import '../../../core/theme/vitrends_theme.dart';
 import 'dart:math' as math;
 
@@ -17,8 +18,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
   // Liste der angezeigten Kacheln/Diagramme
   final List<String> _cards = [
     'resting_heart_rate',
+    'blood_pressure',
     'placeholder_1',
-    'placeholder_2',
   ];
 
   @override
@@ -53,6 +54,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
   Widget _buildCard(String id, int index) {
     if (id == 'resting_heart_rate') {
       return _buildRestingHeartRateChart(key: ValueKey(id));
+    } else if (id == 'blood_pressure') {
+      return _buildBloodPressureChart(key: ValueKey(id));
     } else {
       // Platzhalter für weitere Kacheln
       return Card(
@@ -153,7 +156,11 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.favorite, color: ViTrendsTheme.mintGreen, size: 20),
+                    Icon(
+                      Icons.favorite,
+                      color: ViTrendsTheme.mintGreen,
+                      size: 20,
+                    ),
                     SizedBox(width: 8),
                     Text(
                       'Ruhepuls der letzten 30 Tage',
@@ -235,6 +242,220 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                               colors: [
                                 ViTrendsTheme.mintGreen.withValues(alpha: 0.3),
                                 ViTrendsTheme.mintGreen.withValues(alpha: 0.0),
+                              ],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                          ),
+                        ),
+                      ],
+                      minY: minVal < 40 ? 40 : minVal,
+                      maxY: maxVal,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+  Widget _buildBloodPressureChart({required Key key}) {
+    final bpDataAsync = ref.watch(bloodPressureDetailProvider);
+
+    return Card(
+      key: key,
+      margin: const EdgeInsets.only(bottom: 16),
+      color: Colors.white.withValues(alpha: 0.05),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: Colors.orangeAccent.withValues(alpha: 0.3),
+          width: 1,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: bpDataAsync.when(
+          loading: () => const SizedBox(
+            height: 200,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (err, stack) =>
+              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          data: (data) {
+            if (data.isEmpty) {
+              return const SizedBox(
+                height: 200,
+                child: Center(child: Text('Keine Daten verfügbar.')),
+              );
+            }
+
+            final sysSpots = data.asMap().entries.map((e) {
+              return FlSpot(e.key.toDouble(), e.value.systolic);
+            }).toList();
+            
+            final diaSpots = data.asMap().entries.map((e) {
+              return FlSpot(e.key.toDouble(), e.value.diastolic);
+            }).toList();
+
+            final minVal = data.fold(data.first.diastolic, (prev, e) => math.min(prev, e.diastolic)) - 10;
+            final maxVal = data.fold(data.first.systolic, (prev, e) => math.max(prev, e.systolic)) + 10;
+
+            // Calculate linear regression for Systolic trend line
+            final n = data.length;
+            double sumX = 0;
+            double sumSys = 0;
+            double sumSysXY = 0;
+            double sumX2 = 0;
+            double sumDia = 0;
+            double sumDiaXY = 0;
+
+            for (int i = 0; i < n; i++) {
+              sumX += i;
+              sumX2 += i * i;
+              
+              sumSys += data[i].systolic;
+              sumSysXY += i * data[i].systolic;
+              
+              sumDia += data[i].diastolic;
+              sumDiaXY += i * data[i].diastolic;
+            }
+
+            final sysSlope = (n * sumSysXY - sumX * sumSys) / (n * sumX2 - sumX * sumX);
+            final sysIntercept = (sumSys - sysSlope * sumX) / n;
+            
+            final diaSlope = (n * sumDiaXY - sumX * sumDia) / (n * sumX2 - sumX * sumX);
+            final diaIntercept = (sumDia - diaSlope * sumX) / n;
+
+            final sysTrendSpots = <FlSpot>[];
+            final diaTrendSpots = <FlSpot>[];
+            for (int i = 0; i < n; i++) {
+              sysTrendSpots.add(FlSpot(i.toDouble(), sysSlope * i + sysIntercept));
+              diaTrendSpots.add(FlSpot(i.toDouble(), diaSlope * i + diaIntercept));
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.bloodtype,
+                      color: Colors.orangeAccent,
+                      size: 20,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Blutdruck der letzten 30 Tage',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 200,
+                  child: LineChart(
+                    LineChartData(
+                      gridData: FlGridData(
+                        show: true,
+                        drawVerticalLine: false,
+                        getDrawingHorizontalLine: (value) {
+                          return const FlLine(
+                            color: Colors.white24,
+                            strokeWidth: 1,
+                          );
+                        },
+                      ),
+                      titlesData: FlTitlesData(
+                        show: true,
+                        rightTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        topTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        bottomTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        leftTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 42,
+                            getTitlesWidget: (value, meta) {
+                              return SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  '${value.toInt()}',
+                                  style: const TextStyle(fontSize: 10),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      borderData: FlBorderData(show: false),
+                      lineBarsData: [
+                        // System Trend Line
+                        LineChartBarData(
+                          spots: sysTrendSpots,
+                          isCurved: false,
+                          color: Colors.white38,
+                          barWidth: 2,
+                          isStrokeCapRound: true,
+                          dashArray: [5, 5],
+                          dotData: const FlDotData(show: false),
+                        ),
+                        // Dia Trend Line
+                        LineChartBarData(
+                          spots: diaTrendSpots,
+                          isCurved: false,
+                          color: Colors.white38,
+                          barWidth: 2,
+                          isStrokeCapRound: true,
+                          dashArray: [5, 5],
+                          dotData: const FlDotData(show: false),
+                        ),
+                        // Systolic Line
+                        LineChartBarData(
+                          spots: sysSpots,
+                          isCurved: true,
+                          curveSmoothness: 0.35,
+                          color: Colors.orangeAccent,
+                          barWidth: 3,
+                          isStrokeCapRound: true,
+                          dotData: const FlDotData(show: false),
+                          belowBarData: BarAreaData(
+                            show: true,
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.orangeAccent.withValues(alpha: 0.3),
+                                Colors.orangeAccent.withValues(alpha: 0.0),
+                              ],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                          ),
+                        ),
+                        // Diastolic Line
+                        LineChartBarData(
+                          spots: diaSpots,
+                          isCurved: true,
+                          curveSmoothness: 0.35,
+                          color: Colors.deepOrangeAccent,
+                          barWidth: 3,
+                          isStrokeCapRound: true,
+                          dotData: const FlDotData(show: false),
+                          belowBarData: BarAreaData(
+                            show: true,
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.deepOrangeAccent.withValues(alpha: 0.3),
+                                Colors.deepOrangeAccent.withValues(alpha: 0.0),
                               ],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,

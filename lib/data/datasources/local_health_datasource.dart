@@ -19,9 +19,13 @@ class LocalHealthDataSource implements HealthRepository {
       HealthDataType.HEART_RATE,
       HealthDataType.RESTING_HEART_RATE,
       HealthDataType.SLEEP_SESSION,
+      HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
+      HealthDataType.BLOOD_PRESSURE_DIASTOLIC,
     ];
 
     final permissions = [
+      HealthDataAccess.READ,
+      HealthDataAccess.READ,
       HealthDataAccess.READ,
       HealthDataAccess.READ,
       HealthDataAccess.READ,
