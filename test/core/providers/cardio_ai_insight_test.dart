@@ -7,6 +7,7 @@ import 'package:vitrends_ai/core/providers/ai_provider.dart';
 import 'package:vitrends_ai/core/services/ai_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:vitrends_ai/domain/models/nutrition_result.dart';
 
 class MockAiService implements AiService {
   String? lastPrompt;
@@ -18,6 +19,9 @@ class MockAiService implements AiService {
 
   @override
   Future<String?> generateContent(List<Content> contents) async => null;
+
+  @override
+  Future<NutritionResult?> analyzeFoodImage(String imagePath) async => null;
 }
 
 class MockSettingsNotifier extends SettingsNotifier {

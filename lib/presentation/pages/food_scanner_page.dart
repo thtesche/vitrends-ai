@@ -2,18 +2,21 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/vitrends_theme.dart';
+import '../../core/providers/ai_provider.dart';
 
-class FoodScannerPage extends StatefulWidget {
+class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
   const FoodScannerPage({super.key, this.imagePath});
 
   @override
-  State<FoodScannerPage> createState() => _FoodScannerPageState();
+  ConsumerState<FoodScannerPage> createState() => _FoodScannerPageState();
 }
 
-class _FoodScannerPageState extends State<FoodScannerPage> {
+class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   String? _currentImagePath;
+  bool _isAnalyzing = false;
 
   @override
   void initState() {
@@ -33,6 +36,101 @@ class _FoodScannerPageState extends State<FoodScannerPage> {
       setState(() {
         _currentImagePath = image.path;
       });
+    }
+  }
+
+  Future<void> _analyzeImage() async {
+    if (_currentImagePath == null) return;
+
+    setState(() {
+      _isAnalyzing = true;
+    });
+
+    final aiService = ref.read(aiServiceProvider);
+    final result = await aiService.analyzeFoodImage(_currentImagePath!);
+
+    setState(() {
+      _isAnalyzing = false;
+    });
+
+    if (result != null) {
+      debugPrint('--- AI Food Scanner Result ---');
+      debugPrint('Name: ${result.name}');
+      debugPrint('Kcal (Energy): ${result.kcal}');
+      debugPrint('Protein: ${result.protein}g');
+      debugPrint('Fat (Total): ${result.fat}g');
+      debugPrint('Carbs (Total): ${result.carbs}g');
+      if (result.calcium != null) debugPrint('Calcium: ${result.calcium}g');
+      if (result.cholesterol != null)
+        debugPrint('Cholesterol: ${result.cholesterol}g');
+      if (result.dietaryFiber != null)
+        debugPrint('Dietary Fiber: ${result.dietaryFiber}g');
+      if (result.iron != null) debugPrint('Iron: ${result.iron}g');
+      if (result.potassium != null)
+        debugPrint('Potassium: ${result.potassium}g');
+      if (result.saturatedFat != null)
+        debugPrint('Saturated Fat: ${result.saturatedFat}g');
+      if (result.sugar != null) debugPrint('Sugar: ${result.sugar}g');
+      if (result.vitaminA != null) debugPrint('Vitamin A: ${result.vitaminA}g');
+      if (result.vitaminC != null) debugPrint('Vitamin C: ${result.vitaminC}g');
+      if (result.vitaminD != null) debugPrint('Vitamin D: ${result.vitaminD}g');
+      if (result.vitaminE != null) debugPrint('Vitamin E: ${result.vitaminE}g');
+      if (result.vitaminB12 != null)
+        debugPrint('Vitamin B12: ${result.vitaminB12}g');
+      if (result.vitaminB6 != null)
+        debugPrint('Vitamin B6: ${result.vitaminB6}g');
+      if (result.vitaminK != null) debugPrint('Vitamin K: ${result.vitaminK}g');
+      if (result.zinc != null) debugPrint('Zinc: ${result.zinc}g');
+      debugPrint('------------------------------');
+
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(result.name),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Kalorien: ${result.kcal} kcal'),
+                Text('Protein: ${result.protein} g'),
+                Text('Fett gesamt: ${result.fat} g'),
+                Text('Kohlenhydrate gesamt: ${result.carbs} g'),
+                if (result.sugar != null)
+                  Text('  davon Zucker: ${result.sugar} g'),
+                if (result.dietaryFiber != null)
+                  Text('Ballaststoffe: ${result.dietaryFiber} g'),
+                const SizedBox(height: 8),
+                const Text(
+                  'Mikronährstoffe:',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                if (result.calcium != null)
+                  Text('Kalzium: ${result.calcium} g'),
+                if (result.iron != null) Text('Eisen: ${result.iron} g'),
+                if (result.potassium != null)
+                  Text('Kalium: ${result.potassium} g'),
+                if (result.zinc != null) Text('Zink: ${result.zinc} g'),
+                if (result.vitaminC != null)
+                  Text('Vitamin C: ${result.vitaminC} g'),
+                // Only showing a subset in the dialog to save space, but all are requested.
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => context.pop(),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Konnte Bild nicht analysieren.')),
+        );
+      }
     }
   }
 
@@ -97,36 +195,41 @@ class _FoodScannerPageState extends State<FoodScannerPage> {
                       style: TextStyle(color: ViTrendsTheme.mintGreen),
                     ),
                     const SizedBox(height: 32),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: _takePhoto,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Neu aufnehmen'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.grey.withValues(alpha: 0.3),
-                            foregroundColor: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            // Proceed with AI analysis
-                          },
-                          icon: const Icon(Icons.auto_awesome),
-                          label: const Text('Analysieren'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ViTrendsTheme.electricBlue,
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 12,
+                    if (_isAnalyzing)
+                      const CircularProgressIndicator(
+                        color: ViTrendsTheme.electricBlue,
+                      )
+                    else
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: _takePhoto,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Neu'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.grey.withValues(
+                                alpha: 0.3,
+                              ),
+                              foregroundColor: Colors.white,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 16),
+                          ElevatedButton.icon(
+                            onPressed: _analyzeImage,
+                            icon: const Icon(Icons.auto_awesome),
+                            label: const Text('Analysieren'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: ViTrendsTheme.electricBlue,
+                              foregroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               )

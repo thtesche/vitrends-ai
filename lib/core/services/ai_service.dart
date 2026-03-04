@@ -2,6 +2,10 @@ import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart';
 
+import 'dart:convert';
+import 'dart:io';
+import '../../domain/models/nutrition_result.dart';
+
 class AiService {
   late final GenerativeModel _model;
 
@@ -22,7 +26,7 @@ class AiService {
       final response = await _model.generateContent([Content.text(prompt)]);
       return response.text;
     } catch (e) {
-      debugPrint('Error generating text with Gemini: $e');
+      debugPrint('Error generating text with Gemini: \$e');
       return null;
     }
   }
@@ -33,7 +37,90 @@ class AiService {
       final response = await _model.generateContent(contents);
       return response.text;
     } catch (e) {
-      debugPrint('Error generating content with Gemini: $e');
+      debugPrint('Error generating content with Gemini: \$e');
+      return null;
+    }
+  }
+
+  /// Analyzes a food image and returns nutritional information.
+  Future<NutritionResult?> analyzeFoodImage(String imagePath) async {
+    try {
+      final bytes = await File(imagePath).readAsBytes();
+
+      final prompt = '''
+      Analyze this image of food. Identify the food and estimate its nutritional value per serving.
+      Return the result STRICTLY as a JSON object with the following keys and types.
+      Use null if you cannot reasonably estimate a micronutrient.
+      - "name": String (the name of the recognized food or meal)
+      - "kcal": double (estimated kilocalories / Energie)
+      - "protein": double (estimated protein in grams / Eiweiß)
+      - "fat": double (estimated total fat in grams / Gesamt Fett)
+      - "carbs": double (estimated total carbohydrates in grams / Gesamt Kohlenhydrate)
+      - "calcium": double or null (estimated calcium in grams / Kalzium)
+      - "cholesterol": double or null (estimated cholesterol in grams / Cholesterin)
+      - "dietaryFiber": double or null (estimated dietary fiber in grams / Ballaststoffe)
+      - "iron": double or null (estimated iron in mg / Eisen)
+      - "potassium": double or null (estimated potassium in grams / Kalium)
+      - "saturatedFat": double or null (estimated saturated fat in grams / Gesättigte Fette)
+      - "sugar": double or null (estimated sugar in grams / Zucker)
+      - "vitaminA": double or null (estimated Vitamin A in mg)
+      - "vitaminC": double or null (estimated Vitamin C in mg)
+      - "vitaminD": double or null (estimated Vitamin D in mg)
+      - "vitaminE": double or null (estimated Vitamin E in mg)
+      - "vitaminB12": double or null (estimated Vitamin B12 in mg)
+      - "vitaminB6": double or null (estimated Vitamin B6 in mg)
+      - "vitaminK": double or null (estimated Vitamin K in mg)
+      - "zinc": double or null (estimated zinc in mg / Zink)
+      
+      Do not include any other text, markdown formatting, or explanations. Just the raw JSON object.
+      ''';
+
+      final response = await _model.generateContent([
+        Content.text(prompt),
+        Content.data('image/jpeg', bytes),
+      ]);
+
+      final textResult = response.text;
+      if (textResult == null || textResult.isEmpty) return null;
+
+      // Clean up the text to ensure it's valid JSON (sometimes models wrap in ```json)
+      String cleanJson = textResult;
+      if (cleanJson.startsWith('```json')) {
+        cleanJson = cleanJson
+            .replaceAll('```json', '')
+            .replaceAll('```', '')
+            .trim();
+      } else if (cleanJson.startsWith('```')) {
+        cleanJson = cleanJson.replaceAll('```', '').trim();
+      }
+
+      final Map<String, dynamic> jsonMap = jsonDecode(cleanJson);
+
+      // Convert mg to g for specific micronutrients
+      final keysToConvert = [
+        'iron',
+        'vitaminA',
+        'vitaminC',
+        'vitaminD',
+        'vitaminE',
+        'vitaminB12',
+        'vitaminB6',
+        'vitaminK',
+        'zinc',
+      ];
+
+      for (final key in keysToConvert) {
+        if (jsonMap.containsKey(key) && jsonMap[key] != null) {
+          final value = jsonMap[key];
+          if (value is num) {
+            jsonMap[key] = value / 1000.0;
+          }
+        }
+      }
+
+      return NutritionResult.fromJson(jsonMap);
+    } catch (e) {
+      debugPrint('Error analyzing food image: \$e');
       return null;
     }
   }
