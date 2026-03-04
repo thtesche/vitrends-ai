@@ -1,21 +1,216 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fl_chart/fl_chart.dart';
+import '../../../core/providers/heart_rate_provider.dart';
+import 'dart:math' as math;
 
-class CardioDetailsPage extends StatelessWidget {
+class CardioDetailsPage extends ConsumerStatefulWidget {
   const CardioDetailsPage({super.key});
+
+  @override
+  ConsumerState<CardioDetailsPage> createState() => _CardioDetailsPageState();
+}
+
+class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
+  // Liste der angezeigten Kacheln/Diagramme
+  List<String> _cards = ['resting_heart_rate', 'placeholder_1', 'placeholder_2'];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cardiovascular Details'),
+        title: const Text('Ruhepuls Details'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
       ),
-      body: const Center(
-        child: Text('Cardiovascular Details Page Placeholder'),
+      body: ReorderableListView(
+        padding: const EdgeInsets.all(16),
+        onReorder: (int oldIndex, int newIndex) {
+          setState(() {
+            if (oldIndex < newIndex) {
+              newIndex -= 1;
+            }
+            final String item = _cards.removeAt(oldIndex);
+            _cards.insert(newIndex, item);
+          });
+        },
+        children: [
+          for (int index = 0; index < _cards.length; index += 1)
+            _buildCard(_cards[index], index),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCard(String id, int index) {
+    if (id == 'resting_heart_rate') {
+      return _buildRestingHeartRateChart(
+        key: ValueKey(id),
+      );
+    } else {
+      // Platzhalter für weitere Kacheln
+      return Card(
+        key: ValueKey(id),
+        margin: const EdgeInsets.only(bottom: 16),
+        color: Colors.white.withValues(alpha: 0.05),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Weiteres Diagramm $id',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const SizedBox(
+                height: 150,
+                child: Center(
+                  child: Text(
+                    'Hier könnte dein Diagramm stehen...',
+                    style: TextStyle(color: Colors.white54),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+  }
+
+  Widget _buildRestingHeartRateChart({required Key key}) {
+    final heartRateData = ref.watch(heartRateDetailProvider);
+
+    return Card(
+      key: key,
+      margin: const EdgeInsets.only(bottom: 16),
+      color: Colors.white.withValues(alpha: 0.05),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.3), width: 1),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: heartRateData.when(
+          loading: () => const SizedBox(
+            height: 200,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (err, stack) => SizedBox(
+            height: 200,
+            child: Center(child: Text('Fehler: $err')),
+          ),
+          data: (data) {
+            if (data.isEmpty) {
+              return const SizedBox(
+                height: 200,
+                child: Center(child: Text('Keine Daten verfügbar.')),
+              );
+            }
+
+            final spots = data.asMap().entries.map((e) {
+              return FlSpot(e.key.toDouble(), e.value);
+            }).toList();
+
+            final minVal = data.fold(data.first, math.min) - 5;
+            final maxVal = data.fold(data.first, math.max) + 5;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.favorite, color: Colors.redAccent, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Ruhepuls der letzten 30 Tage',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 200, // Feste Höhe, damit die Kachel nicht unendlich wächst
+                  child: LineChart(
+                    LineChartData(
+                      gridData: FlGridData(
+                        show: true,
+                        drawVerticalLine: false,
+                        getDrawingHorizontalLine: (value) {
+                          return const FlLine(
+                            color: Colors.white24,
+                            strokeWidth: 1,
+                          );
+                        },
+                      ),
+                      titlesData: FlTitlesData(
+                        show: true,
+                        rightTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        topTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        bottomTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        leftTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 42,
+                            getTitlesWidget: (value, meta) {
+                              return SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  '${value.toInt()}',
+                                  style: const TextStyle(fontSize: 10),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      borderData: FlBorderData(show: false),
+                      lineBarsData: [
+                        LineChartBarData(
+                          spots: spots,
+                          isCurved: true,
+                          color: Colors.redAccent,
+                          barWidth: 3,
+                          isStrokeCapRound: true,
+                          dotData: const FlDotData(show: false),
+                          belowBarData: BarAreaData(
+                            show: true,
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.redAccent.withValues(alpha: 0.3),
+                                Colors.redAccent.withValues(alpha: 0.0),
+                              ],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                          ),
+                        ),
+                      ],
+                      minY: minVal < 40 ? 40 : minVal,
+                      maxY: maxVal,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

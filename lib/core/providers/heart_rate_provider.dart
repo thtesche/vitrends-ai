@@ -10,14 +10,14 @@ final healthDataSourceProvider = Provider<LocalHealthDataSource>((ref) {
   return LocalHealthDataSource();
 });
 
-final heartRateProvider = FutureProvider<List<double>>((ref) async {
+Future<List<double>> _fetchHeartRateData(Ref ref, int days) async {
   final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
-  final lastWeek = now.subtract(const Duration(days: 7));
+  final startDate = now.subtract(Duration(days: days));
 
   try {
     // Fetch RESTING_HEART_RATE
-    final Object allDataObj = await dataSource.getVitalData(lastWeek, now, '');
+    final Object allDataObj = await dataSource.getVitalData(startDate, now, '');
     final allData = allDataObj as List<VitalData>;
 
     // Filter out resting heart rates
@@ -29,6 +29,7 @@ final heartRateProvider = FutureProvider<List<double>>((ref) async {
     Map<String, double> dailyRestingHRs = {};
 
     if (restingHeartRates.isNotEmpty) {
+      debugPrint("DEBUG CHART DATA: Using pure RESTING_HEART_RATE data for $days days.");
       for (var hr in restingHeartRates) {
         final dateKey =
             '${hr.timestamp.year}-${hr.timestamp.month.toString().padLeft(2, '0')}-${hr.timestamp.day.toString().padLeft(2, '0')}';
@@ -41,12 +42,14 @@ final heartRateProvider = FutureProvider<List<double>>((ref) async {
         }
       }
     } else {
+      debugPrint("DEBUG CHART DATA: Fallback to general HEART_RATE minimum for $days days.");
       // Fallback: If no RESTING_HEART_RATE, use the minimum of general HEART_RATE per day
       final generalHeartRates = allData
           .where((d) => d.type == HealthDataType.HEART_RATE.name)
           .toList();
 
       if (generalHeartRates.isEmpty) {
+        debugPrint("DEBUG CHART DATA: No heart rate data found at all. Returning mock data.");
         return [65, 62, 60, 58, 60, 64, 66]; // Fallback mock data
       }
 
@@ -78,6 +81,14 @@ final heartRateProvider = FutureProvider<List<double>>((ref) async {
     // Return mock data for UI testing especially when running on macOS where health connect doesn't work
     return [65, 62, 60, 58, 60, 64, 66];
   }
+}
+
+final heartRateProvider = FutureProvider<List<double>>((ref) async {
+  return _fetchHeartRateData(ref, 7);
+});
+
+final heartRateDetailProvider = FutureProvider<List<double>>((ref) async {
+  return _fetchHeartRateData(ref, 30);
 });
 
 final heartRateInsightProvider = FutureProvider<String>((ref) async {
