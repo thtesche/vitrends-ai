@@ -12,35 +12,33 @@ class LocalHealthDataSource implements HealthRepository {
   Future<List<VitalData>> getVitalData(
     DateTime start,
     DateTime end,
-    String type,
-  ) async {
-    final types = [
-      HealthDataType.STEPS,
-      HealthDataType.HEART_RATE,
-      HealthDataType.RESTING_HEART_RATE,
-      HealthDataType.SLEEP_SESSION,
-      HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
-      HealthDataType.BLOOD_PRESSURE_DIASTOLIC,
-    ];
+    String type, {
+    List<HealthDataType>? types,
+  }) async {
+    final typesToFetch =
+        types ??
+        [
+          HealthDataType.STEPS,
+          HealthDataType.HEART_RATE,
+          HealthDataType.RESTING_HEART_RATE,
+          HealthDataType.SLEEP_SESSION,
+          HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
+          HealthDataType.BLOOD_PRESSURE_DIASTOLIC,
+          HealthDataType.HEIGHT,
+          HealthDataType.WEIGHT,
+        ];
 
-    final permissions = [
-      HealthDataAccess.READ,
-      HealthDataAccess.READ,
-      HealthDataAccess.READ,
-      HealthDataAccess.READ,
-      HealthDataAccess.READ,
-      HealthDataAccess.READ,
-    ];
+    final permissions = List.filled(typesToFetch.length, HealthDataAccess.READ);
 
     bool? hasPermissions = await _health.hasPermissions(
-      types,
+      typesToFetch,
       permissions: permissions,
     );
     hasPermissions ??= false;
 
     if (!hasPermissions) {
       bool authorized = await _health.requestAuthorization(
-        types,
+        typesToFetch,
         permissions: permissions,
       );
       if (!authorized) {
@@ -49,7 +47,7 @@ class LocalHealthDataSource implements HealthRepository {
     }
 
     List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
-      types: types,
+      types: typesToFetch,
       startTime: start,
       endTime: end,
     );

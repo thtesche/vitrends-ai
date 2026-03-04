@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers/settings_provider.dart';
+import '../../core/providers/user_profile_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -17,6 +18,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _sleepController = TextEditingController();
   final _nutritionController = TextEditingController();
 
+  // User Profile Controllers
+  final _birthYearController = TextEditingController();
+  final _heightController = TextEditingController();
+  final _weightController = TextEditingController();
+
+  bool _isSyncing = false;
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +39,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _sleepController.text = settingsAsync.value!.sleepTarget.toString();
         _nutritionController.text = settingsAsync.value!.nutritionTarget
             .toString();
+
+        _birthYearController.text = settingsAsync.value!.birthYear.toString();
+        _heightController.text = settingsAsync.value!.height.toStringAsFixed(2);
+        _weightController.text = settingsAsync.value!.weight.toString();
+
+        // Automatically sync from health when entering the page
+        _syncFromHealth(silent: true);
       }
     });
   }
@@ -41,7 +56,48 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _activityController.dispose();
     _sleepController.dispose();
     _nutritionController.dispose();
+    _birthYearController.dispose();
+    _heightController.dispose();
+    _weightController.dispose();
     super.dispose();
+  }
+
+  Future<void> _syncFromHealth({bool silent = false}) async {
+    setState(() {
+      _isSyncing = true;
+    });
+
+    if (!silent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Abgleich mit Health Connect läuft...')),
+      );
+    }
+
+    final syncFn = ref.read(userProfileSyncProvider);
+    final result = await syncFn();
+
+    if (result.height != null) {
+      _heightController.text = result.height!.toStringAsFixed(2);
+    }
+    if (result.weight != null) {
+      _weightController.text = result.weight!.toStringAsFixed(1);
+    }
+
+    setState(() {
+      _isSyncing = false;
+    });
+
+    if (!silent) {
+      if (result.height != null || result.weight != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Daten erfolgreich synchronisiert.')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Keine aktuellen Daten gefunden.')),
+        );
+      }
+    }
   }
 
   void _saveSettings() {
@@ -50,6 +106,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final sleep = double.tryParse(_sleepController.text);
     final nutrition = double.tryParse(_nutritionController.text);
 
+    final birthYear = int.tryParse(_birthYearController.text);
+    final height = double.tryParse(_heightController.text);
+    final weight = double.tryParse(_weightController.text);
+
     ref
         .read(settingsProvider.notifier)
         .updateSettings(
@@ -57,12 +117,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           activity: activity,
           sleep: sleep,
           nutrition: nutrition,
+          birthYear: birthYear,
+          height: height,
+          weight: weight,
         );
-
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Zielwerte gespeichert.')));
-    context.pop();
   }
 
   @override
@@ -75,7 +133,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: const Text(
-          'Zielwerte Einstellungen',
+          'Einstellungen',
           style: TextStyle(color: Colors.white),
         ),
         leading: BackButton(
@@ -87,61 +145,116 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, st) => Center(child: Text('Fehler beim Laden: $e')),
         data: (settings) {
-          return Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: ListView(
-              children: [
-                _buildTargetField(
-                  title: 'Ziel Ruhepuls (bpm)',
-                  controller: _heartRateController,
-                  icon: Icons.monitor_heart,
-                  color: ViTrendsTheme.mintGreen,
-                ),
-                const SizedBox(height: 16),
-                _buildTargetField(
-                  title: 'Ziel Schritte (Tag)',
-                  controller: _activityController,
-                  icon: Icons.directions_run,
-                  color: ViTrendsTheme.electricBlue,
-                ),
-                const SizedBox(height: 16),
-                _buildTargetField(
-                  title: 'Ziel Schlaf (Stunden)',
-                  controller: _sleepController,
-                  icon: Icons.nights_stay,
-                  color: Colors.deepPurpleAccent,
-                ),
-                const SizedBox(height: 16),
-                _buildTargetField(
-                  title: 'Ziel Kalorien (kcal)',
-                  controller: _nutritionController,
-                  icon: Icons.restaurant,
-                  color: Colors.orangeAccent,
-                ),
-                const SizedBox(height: 32),
-                ElevatedButton(
-                  onPressed: _saveSettings,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ViTrendsTheme.electricBlue,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+          return PopScope(
+            onPopInvokedWithResult: (didPop, result) {
+              if (didPop) {
+                _saveSettings();
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: ListView(
+                children: [
+                  Stack(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSectionHeader('Benutzerprofil'),
+                          const SizedBox(height: 16),
+                          _buildTargetField(
+                            title: 'Geburtsjahr',
+                            controller: _birthYearController,
+                            icon: Icons.calendar_today,
+                            color: ViTrendsTheme.electricBlue,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildTargetField(
+                            title: 'Größe (m)',
+                            controller: _heightController,
+                            icon: Icons.height,
+                            color: ViTrendsTheme.electricBlue,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildTargetField(
+                            title: 'Gewicht (kg)',
+                            controller: _weightController,
+                            icon: Icons.scale,
+                            color: ViTrendsTheme.electricBlue,
+                          ),
+                        ],
+                      ),
+                      if (_isSyncing)
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Center(
+                              child: CircularProgressIndicator(
+                                color: ViTrendsTheme.mintGreen,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                  child: const Text(
-                    'Speichern',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  const SizedBox(height: 32),
+                  _buildSectionHeader('Zielwerte'),
+                  const SizedBox(height: 16),
+                  _buildTargetField(
+                    title: 'Ziel Ruhepuls (bpm)',
+                    controller: _heartRateController,
+                    icon: Icons.monitor_heart,
+                    color: ViTrendsTheme.mintGreen,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  _buildTargetField(
+                    title: 'Ziel Schritte (Tag)',
+                    controller: _activityController,
+                    icon: Icons.directions_run,
+                    color: ViTrendsTheme.electricBlue,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTargetField(
+                    title: 'Ziel Schlaf (Stunden)',
+                    controller: _sleepController,
+                    icon: Icons.nights_stay,
+                    color: Colors.deepPurpleAccent,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTargetField(
+                    title: 'Ziel Kalorien (kcal)',
+                    controller: _nutritionController,
+                    icon: Icons.restaurant,
+                    color: Colors.orangeAccent,
+                  ),
+                  const SizedBox(height: 32),
+                ],
+              ),
             ),
           );
         },
       ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Container(height: 2, width: 40, color: ViTrendsTheme.electricBlue),
+      ],
     );
   }
 

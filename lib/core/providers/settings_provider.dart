@@ -6,12 +6,18 @@ class UserSettings {
   final double activityTarget;
   final double sleepTarget;
   final double nutritionTarget;
+  final int birthYear;
+  final double height;
+  final double weight;
 
   UserSettings({
     this.heartRateTarget = 60.0,
     this.activityTarget = 10000.0,
     this.sleepTarget = 8.0,
     this.nutritionTarget = 2000.0,
+    this.birthYear = 1990,
+    this.height = 1.75,
+    this.weight = 75.0,
   });
 
   UserSettings copyWith({
@@ -19,12 +25,18 @@ class UserSettings {
     double? activityTarget,
     double? sleepTarget,
     double? nutritionTarget,
+    int? birthYear,
+    double? height,
+    double? weight,
   }) {
     return UserSettings(
       heartRateTarget: heartRateTarget ?? this.heartRateTarget,
       activityTarget: activityTarget ?? this.activityTarget,
       sleepTarget: sleepTarget ?? this.sleepTarget,
       nutritionTarget: nutritionTarget ?? this.nutritionTarget,
+      birthYear: birthYear ?? this.birthYear,
+      height: height ?? this.height,
+      weight: weight ?? this.weight,
     );
   }
 }
@@ -34,6 +46,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
   static const _keyActivity = 'target_activity';
   static const _keySleep = 'target_sleep';
   static const _keyNutrition = 'target_nutrition';
+  static const _keyBirthYear = 'user_birth_year';
+  static const _keyHeight = 'user_height';
+  static const _keyWeight = 'user_weight';
 
   @override
   Future<UserSettings> build() async {
@@ -44,6 +59,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
       activityTarget: prefs.getDouble(_keyActivity) ?? 10000.0,
       sleepTarget: prefs.getDouble(_keySleep) ?? 8.0,
       nutritionTarget: prefs.getDouble(_keyNutrition) ?? 2000.0,
+      birthYear: prefs.getInt(_keyBirthYear) ?? 1990,
+      height: prefs.getDouble(_keyHeight) ?? 1.75,
+      weight: prefs.getDouble(_keyWeight) ?? 75.0,
     );
   }
 
@@ -52,6 +70,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     double? activity,
     double? sleep,
     double? nutrition,
+    int? birthYear,
+    double? height,
+    double? weight,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -59,6 +80,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     if (activity != null) await prefs.setDouble(_keyActivity, activity);
     if (sleep != null) await prefs.setDouble(_keySleep, sleep);
     if (nutrition != null) await prefs.setDouble(_keyNutrition, nutrition);
+    if (birthYear != null) await prefs.setInt(_keyBirthYear, birthYear);
+    if (height != null) await prefs.setDouble(_keyHeight, height);
+    if (weight != null) await prefs.setDouble(_keyWeight, weight);
 
     // Update state
     if (state.value != null) {
@@ -68,6 +92,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
           activityTarget: activity,
           sleepTarget: sleep,
           nutritionTarget: nutrition,
+          birthYear: birthYear,
+          height: height,
+          weight: weight,
         ),
       );
     }
