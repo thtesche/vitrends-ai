@@ -14,6 +14,7 @@ MealNutrition _$MealNutritionFromJson(Map<String, dynamic> json) =>
       fatGrams: (json['fatGrams'] as num).toDouble(),
       carbsGrams: (json['carbsGrams'] as num).toDouble(),
       magnesiumMg: (json['magnesiumMg'] as num).toDouble(),
+      isMainMeal: json['isMainMeal'] as bool,
     );
 
 Map<String, dynamic> _$MealNutritionToJson(MealNutrition instance) =>
@@ -24,4 +25,5 @@ Map<String, dynamic> _$MealNutritionToJson(MealNutrition instance) =>
       'fatGrams': instance.fatGrams,
       'carbsGrams': instance.carbsGrams,
       'magnesiumMg': instance.magnesiumMg,
+      'isMainMeal': instance.isMainMeal,
     };

@@ -8,7 +8,7 @@
 PRODUCT_NAME = vitrends_ai
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.vitrendsAi
+PRODUCT_BUNDLE_IDENTIFIER = de.live.vitrends_ai
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 de.live. All rights reserved.

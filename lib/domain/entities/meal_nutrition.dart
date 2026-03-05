@@ -10,6 +10,7 @@ class MealNutrition {
   final double fatGrams;
   final double carbsGrams;
   final double magnesiumMg;
+  final bool isMainMeal;
 
   const MealNutrition({
     required this.name,
@@ -18,6 +19,7 @@ class MealNutrition {
     required this.fatGrams,
     required this.carbsGrams,
     required this.magnesiumMg,
+    required this.isMainMeal,
   });
 
   factory MealNutrition.fromJson(Map<String, dynamic> json) =>

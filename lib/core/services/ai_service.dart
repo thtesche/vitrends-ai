@@ -64,17 +64,18 @@ class AiService {
       Return the result STRICTLY as a JSON object with the following keys and types.
       Use null if you cannot reasonably estimate a micronutrient.
       - "name": String (the name of the recognized food or meal)
-      - "kcal": double (estimated kilocalories / Energie)
-      - "protein": double (estimated protein in grams / Eiweiß)
-      - "fat": double (estimated total fat in grams / Gesamt Fett)
-      - "carbs": double (estimated total carbohydrates in grams / Gesamt Kohlenhydrate)
-      - "calcium": double or null (estimated calcium in grams / Kalzium)
-      - "cholesterol": double or null (estimated cholesterol in grams / Cholesterin)
-      - "dietaryFiber": double or null (estimated dietary fiber in grams / Ballaststoffe)
-      - "iron": double or null (estimated iron in mg / Eisen)
-      - "potassium": double or null (estimated potassium in grams / Kalium)
-      - "saturatedFat": double or null (estimated saturated fat in grams / Gesättigte Fette)
-      - "sugar": double or null (estimated sugar in grams / Zucker)
+      - "isMainMeal": boolean (true if this looks like a main meal like breakfast/lunch/dinner, false if it is a snack or side dish)
+      - "kcal": double (estimated kilocalories)
+      - "protein": double (estimated protein in grams)
+      - "fat": double (estimated total fat in grams)
+      - "saturatedFat": double or null (estimated saturated fat in grams)
+      - "carbs": double (estimated total carbohydrates in grams)
+      - "dietaryFiber": double or null (estimated dietary fiber in grams)
+      - "calcium": double or null (estimated calcium in mg)
+      - "cholesterol": double or null (estimated cholesterol in mg)
+      - "iron": double or null (estimated iron in mg)
+      - "potassium": double or null (estimated potassium in mg)
+      - "sugar": double or null (estimated sugar in grams)
       - "vitaminA": double or null (estimated Vitamin A in mg)
       - "vitaminC": double or null (estimated Vitamin C in mg)
       - "vitaminD": double or null (estimated Vitamin D in mg)
@@ -82,7 +83,7 @@ class AiService {
       - "vitaminB12": double or null (estimated Vitamin B12 in mg)
       - "vitaminB6": double or null (estimated Vitamin B6 in mg)
       - "vitaminK": double or null (estimated Vitamin K in mg)
-      - "zinc": double or null (estimated zinc in mg / Zink)
+      - "zinc": double or null (estimated zinc in mg)
       
       Do not include any other text, markdown formatting, or explanations. Just the raw JSON object.
       ''';
@@ -106,30 +107,12 @@ class AiService {
         cleanJson = cleanJson.replaceAll('```', '').trim();
       }
 
+      debugPrint('DEBUG: Raw AI Response: $cleanJson');
+
       final Map<String, dynamic> jsonMap = jsonDecode(cleanJson);
 
-      // Convert mg to g for specific micronutrients
-      final keysToConvert = [
-        'iron',
-        'vitaminA',
-        'vitaminC',
-        'vitaminD',
-        'vitaminE',
-        'vitaminB12',
-        'vitaminB6',
-        'vitaminK',
-        'zinc',
-      ];
-
-      for (final key in keysToConvert) {
-        if (jsonMap.containsKey(key) && jsonMap[key] != null) {
-          final value = jsonMap[key];
-          if (value is num) {
-            jsonMap[key] = value / 1000.0;
-          }
-        }
-      }
-
+      // Return the NutritionResult directly from the raw JSON map
+      // Units (mg/g) are as specified in the AI prompt and model documentation.
       return NutritionResult.fromJson(jsonMap);
     } catch (e) {
       debugPrint('Error analyzing food image: \$e');

@@ -6,24 +6,25 @@ part 'nutrition_result.g.dart';
 class NutritionResult {
   final String name;
   final double kcal; // Energy
-  final double protein;
-  final double fat; // Total Fat
-  final double carbs; // Total Carbohydrate
-  final double? calcium;
-  final double? cholesterol;
-  final double? dietaryFiber;
-  final double? iron;
-  final double? potassium;
-  final double? saturatedFat;
-  final double? sugar;
-  final double? vitaminA;
-  final double? vitaminC;
-  final double? vitaminD;
-  final double? vitaminE;
-  final double? vitaminB12;
-  final double? vitaminB6;
-  final double? vitaminK;
-  final double? zinc;
+  final double protein; // g
+  final double fat; // Total Fat (g)
+  final double carbs; // Total Carbohydrate (g)
+  final double? calcium; // mg
+  final double? cholesterol; // mg
+  final double? dietaryFiber; // g
+  final double? iron; // mg
+  final double? potassium; // mg
+  final double? saturatedFat; // g
+  final double? sugar; // g
+  final double? vitaminA; // mg
+  final double? vitaminC; // mg
+  final double? vitaminD; // mg
+  final double? vitaminE; // mg
+  final double? vitaminB12; // mg
+  final double? vitaminB6; // mg
+  final double? vitaminK; // mg
+  final double? zinc; // mg
+  final bool isMainMeal;
 
   const NutritionResult({
     required this.name,
@@ -46,6 +47,7 @@ class NutritionResult {
     this.vitaminB6,
     this.vitaminK,
     this.zinc,
+    required this.isMainMeal,
   });
 
   factory NutritionResult.fromJson(Map<String, dynamic> json) =>

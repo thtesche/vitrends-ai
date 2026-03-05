@@ -83,19 +83,26 @@ class SmartCard extends StatelessWidget {
 
                   // AI Insight Snippet
                   if (aiInsightText.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12.0, bottom: 8.0),
-                      child: Text(
-                        aiInsightText,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.white.withValues(alpha: 0.8),
-                          height: 1.3,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12.0, bottom: 8.0),
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: Text(
+                            aiInsightText,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.white.withValues(alpha: 0.8),
+                              height: 1.3,
+                            ),
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        maxLines: 4,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
+                    )
+                  else
+                    const Spacer(),
 
                   // Main Values
                   Text(

@@ -28,6 +28,7 @@ NutritionResult _$NutritionResultFromJson(Map<String, dynamic> json) =>
       vitaminB6: (json['vitaminB6'] as num?)?.toDouble(),
       vitaminK: (json['vitaminK'] as num?)?.toDouble(),
       zinc: (json['zinc'] as num?)?.toDouble(),
+      isMainMeal: json['isMainMeal'] as bool,
     );
 
 Map<String, dynamic> _$NutritionResultToJson(NutritionResult instance) =>
@@ -52,4 +53,5 @@ Map<String, dynamic> _$NutritionResultToJson(NutritionResult instance) =>
       'vitaminB6': instance.vitaminB6,
       'vitaminK': instance.vitaminK,
       'zinc': instance.zinc,
+      'isMainMeal': instance.isMainMeal,
     };

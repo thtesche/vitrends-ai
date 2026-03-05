@@ -1,4 +1,4 @@
-package com.example.vitrends_ai
+package de.live.vitrends_ai
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

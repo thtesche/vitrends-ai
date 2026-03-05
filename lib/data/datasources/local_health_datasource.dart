@@ -1,12 +1,14 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import '../../domain/entities/vital_data.dart';
 import '../../domain/repositories/health_repository.dart';
+import '../../domain/models/nutrition_result.dart';
 
 class LocalHealthDataSource implements HealthRepository {
   final Health _health;
 
-  LocalHealthDataSource() : _health = Health();
+  LocalHealthDataSource({Health? health}) : _health = health ?? Health();
 
   @override
   Future<List<VitalData>> getVitalData(
@@ -198,6 +200,109 @@ class LocalHealthDataSource implements HealthRepository {
       debugPrint("DEBUG: =======================================");
     } catch (e) {
       debugPrint("DEBUG: Fehler beim Abrufen der Schlafdaten: $e");
+    }
+  }
+
+  /// Temporäre Funktion zum Testen der MealType-Ermittlung und Health-Speicherung (aktuell nur Debug-Print)
+  Future<void> saveNutritionData(NutritionResult result) async {
+    try {
+      // 1. Platform-specific permissions
+      List<HealthDataType> types;
+      if (Platform.isAndroid) {
+        // Android (Health Connect) requires the general NUTRITION type for writeMeal
+        types = [HealthDataType.NUTRITION];
+      } else {
+        // iOS (HealthKit) is more granular; we request individual types for best grouping
+        types = [
+          HealthDataType.DIETARY_ENERGY_CONSUMED,
+          HealthDataType.DIETARY_CARBS_CONSUMED,
+          HealthDataType.DIETARY_FAT_SATURATED,
+          HealthDataType.DIETARY_FATS_CONSUMED,
+          HealthDataType.DIETARY_PROTEIN_CONSUMED,
+          HealthDataType.DIETARY_FIBER,
+          HealthDataType.DIETARY_SUGAR,
+          HealthDataType.DIETARY_CALCIUM,
+          HealthDataType.DIETARY_CHOLESTEROL,
+          HealthDataType.DIETARY_IRON,
+          HealthDataType.DIETARY_POTASSIUM,
+          HealthDataType.DIETARY_VITAMIN_A,
+          HealthDataType.DIETARY_THIAMIN,
+          HealthDataType.DIETARY_RIBOFLAVIN,
+          HealthDataType.DIETARY_NIACIN,
+          HealthDataType.DIETARY_VITAMIN_B6,
+          HealthDataType.DIETARY_VITAMIN_B12,
+          HealthDataType.DIETARY_VITAMIN_C,
+          HealthDataType.DIETARY_ZINC,
+        ];
+      }
+
+      final permissions = List.filled(types.length, HealthDataAccess.WRITE);
+
+      bool? hasPermissions = await _health.hasPermissions(
+        types,
+        permissions: permissions,
+      );
+      if (hasPermissions != true) {
+        bool authorized = await _health.requestAuthorization(
+          types,
+          permissions: permissions,
+        );
+        if (!authorized) {
+          debugPrint("DEBUG: Keine Schreibrechte für Nutrition.");
+          return;
+        }
+      }
+
+      // 2. Prepare Timestamps (Start MUST be before End)
+      final now = DateTime.now();
+      final startTime = now.subtract(const Duration(minutes: 1));
+      final endTime = now;
+
+      debugPrint("DEBUG: Speichere Mahlzeit '${result.name}' via writeMeal...");
+
+      // 3. Helper for mg to g conversion
+      // Health dietary data (except energy) is expected in GRAMS
+      double toGrams(double? mgValue) => (mgValue ?? 0) / 1000.0;
+
+      // 4. Write Meal Data
+      final success = await _health.writeMeal(
+        mealType: MealType.UNKNOWN,
+        startTime: startTime,
+        endTime: endTime,
+        name: result.name,
+        caloriesConsumed: result.kcal,
+        carbohydrates: result.carbs,
+        protein: result.protein,
+        fatTotal: result.fat,
+        fatSaturated: result.saturatedFat,
+        fiber: result.dietaryFiber,
+        sugar: result.sugar,
+        // Micronutrients & Minerals (Convert mg -> g)
+        calcium: toGrams(result.calcium),
+        cholesterol: toGrams(result.cholesterol),
+        iron: toGrams(result.iron),
+        potassium: toGrams(result.potassium),
+        zinc: toGrams(result.zinc),
+        vitaminA: toGrams(result.vitaminA),
+        vitaminC: toGrams(result.vitaminC),
+        vitaminD: toGrams(result.vitaminD),
+        vitaminE: toGrams(result.vitaminE),
+        vitaminK: toGrams(result.vitaminK),
+        b6Pyridoxine: toGrams(result.vitaminB6),
+        b12Cobalamin: toGrams(result.vitaminB12),
+      );
+
+      if (success) {
+        debugPrint(
+          "DEBUG: Mahlzeit '${result.name}' erfolgreich in Health Connect/HealthKit gespeichert.",
+        );
+      } else {
+        debugPrint(
+          "DEBUG: health.writeMeal gab 'false' zurück für '${result.name}'.",
+        );
+      }
+    } catch (e) {
+      debugPrint("DEBUG: Fehler in saveNutritionData: $e");
     }
   }
 }

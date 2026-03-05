@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/ai_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
+import '../../data/datasources/local_health_datasource.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -63,54 +64,54 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     if (result != null) {
       debugPrint('--- AI Food Scanner Result ---');
       debugPrint('Name: ${result.name}');
-      debugPrint('Kcal (Energy): ${result.kcal}');
-      debugPrint('Protein: ${result.protein}g');
-      debugPrint('Fat (Total): ${result.fat}g');
-      debugPrint('Carbs (Total): ${result.carbs}g');
+      debugPrint('Kcal (Energy): ${result.kcal} kcal');
+      debugPrint('Protein: ${result.protein} g');
+      debugPrint('Fat (Total): ${result.fat} g');
+      debugPrint('Carbs (Total): ${result.carbs} g');
       if (result.calcium != null) {
-        debugPrint('Calcium: ${result.calcium}g');
+        debugPrint('Calcium: ${result.calcium} mg');
       }
       if (result.cholesterol != null) {
-        debugPrint('Cholesterol: ${result.cholesterol}g');
+        debugPrint('Cholesterol: ${result.cholesterol} mg');
       }
       if (result.dietaryFiber != null) {
-        debugPrint('Dietary Fiber: ${result.dietaryFiber}g');
+        debugPrint('Dietary Fiber: ${result.dietaryFiber} g');
       }
       if (result.iron != null) {
-        debugPrint('Iron: ${result.iron}g');
+        debugPrint('Iron: ${result.iron} mg');
       }
       if (result.potassium != null) {
-        debugPrint('Potassium: ${result.potassium}g');
+        debugPrint('Potassium: ${result.potassium} mg');
       }
       if (result.saturatedFat != null) {
-        debugPrint('Saturated Fat: ${result.saturatedFat}g');
+        debugPrint('Saturated Fat: ${result.saturatedFat} g');
       }
       if (result.sugar != null) {
-        debugPrint('Sugar: ${result.sugar}g');
+        debugPrint('Sugar: ${result.sugar} g');
       }
       if (result.vitaminA != null) {
-        debugPrint('Vitamin A: ${result.vitaminA}g');
+        debugPrint('Vitamin A: ${result.vitaminA} mg');
       }
       if (result.vitaminC != null) {
-        debugPrint('Vitamin C: ${result.vitaminC}g');
+        debugPrint('Vitamin C: ${result.vitaminC} mg');
       }
       if (result.vitaminD != null) {
-        debugPrint('Vitamin D: ${result.vitaminD}g');
+        debugPrint('Vitamin D: ${result.vitaminD} mg');
       }
       if (result.vitaminE != null) {
-        debugPrint('Vitamin E: ${result.vitaminE}g');
+        debugPrint('Vitamin E: ${result.vitaminE} mg');
       }
       if (result.vitaminB12 != null) {
-        debugPrint('Vitamin B12: ${result.vitaminB12}g');
+        debugPrint('Vitamin B12: ${result.vitaminB12} mg');
       }
       if (result.vitaminB6 != null) {
-        debugPrint('Vitamin B6: ${result.vitaminB6}g');
+        debugPrint('Vitamin B6: ${result.vitaminB6} mg');
       }
       if (result.vitaminK != null) {
-        debugPrint('Vitamin K: ${result.vitaminK}g');
+        debugPrint('Vitamin K: ${result.vitaminK} mg');
       }
       if (result.zinc != null) {
-        debugPrint('Zinc: ${result.zinc}g');
+        debugPrint('Zinc: ${result.zinc} mg');
       }
       debugPrint('------------------------------');
 
@@ -137,20 +138,42 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 if (result.calcium != null)
-                  Text('Kalzium: ${result.calcium} g'),
-                if (result.iron != null) Text('Eisen: ${result.iron} g'),
+                  Text('Kalzium: ${result.calcium} mg'),
+                if (result.iron != null) Text('Eisen: ${result.iron} mg'),
                 if (result.potassium != null)
-                  Text('Kalium: ${result.potassium} g'),
-                if (result.zinc != null) Text('Zink: ${result.zinc} g'),
+                  Text('Kalium: ${result.potassium} mg'),
+                if (result.zinc != null) Text('Zink: ${result.zinc} mg'),
                 if (result.vitaminC != null)
-                  Text('Vitamin C: ${result.vitaminC} g'),
+                  Text('Vitamin C: ${result.vitaminC} mg'),
                 // Only showing a subset in the dialog to save space, but all are requested.
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => context.pop(),
-                child: const Text('OK'),
+                child: const Text('Abbrechen'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  context.pop(); // Close dialog
+                  // Simuliere Speichern
+                  final healthData = LocalHealthDataSource();
+                  await healthData.saveNutritionData(result);
+                  if (mounted) {
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Nährwerte gespeichert! (Debug)'),
+                        backgroundColor: ViTrendsTheme.mintGreen,
+                      ),
+                    );
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: ViTrendsTheme.electricBlue,
+                  foregroundColor: Colors.black,
+                ),
+                child: const Text('Speichern'),
               ),
             ],
           ),
