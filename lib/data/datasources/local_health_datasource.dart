@@ -236,7 +236,10 @@ class LocalHealthDataSource implements HealthRepository {
         ];
       }
 
-      final permissions = List.filled(types.length, HealthDataAccess.WRITE);
+      final permissions = List.filled(
+        types.length,
+        HealthDataAccess.READ_WRITE,
+      );
 
       bool? hasPermissions = await _health.hasPermissions(
         types,
@@ -265,15 +268,22 @@ class LocalHealthDataSource implements HealthRepository {
       double toGrams(double? mgValue) => (mgValue ?? 0) / 1000.0;
 
       // 4. Write Meal Data
+      // WORKAROUND: Das 'health' Package hat auf Android (Health Connect) einen Bug im Kotlin-Code,
+      // bei dem 'active' und 'manual' intern vertauscht sind. Um in Health Connect 'manual' zu triggern,
+      // müssen wir hier 'active' übergeben. Auf iOS verwenden wir ganz normal 'manual'.
+      final recMethod = Platform.isAndroid
+          ? RecordingMethod.active
+          : RecordingMethod.manual;
       final success = await _health.writeMeal(
-        mealType: MealType.UNKNOWN,
+        mealType: MealType.SNACK, // Using SNACK instead of UNKNOWN
+        recordingMethod: recMethod,
         startTime: startTime,
         endTime: endTime,
         name: result.name,
-        caloriesConsumed: result.kcal,
-        carbohydrates: result.carbs,
-        protein: result.protein,
-        fatTotal: result.fat,
+        caloriesConsumed: result.kcal ?? 0.0,
+        carbohydrates: result.carbs ?? 0.0,
+        protein: result.protein ?? 0.0,
+        fatTotal: result.fat ?? 0.0,
         fatSaturated: result.saturatedFat,
         fiber: result.dietaryFiber,
         sugar: result.sugar,
@@ -296,6 +306,47 @@ class LocalHealthDataSource implements HealthRepository {
         debugPrint(
           "DEBUG: Mahlzeit '${result.name}' erfolgreich in Health Connect/HealthKit gespeichert.",
         );
+
+        // --- Neu: Auslesen und Debug-Ausgabe des geschriebenen Eintrags ---
+        debugPrint("DEBUG: Lese geschriebene Nutrition-Daten wieder aus...");
+        try {
+          // Lese die Daten im gleichen Zeitraum aus
+          List<HealthDataPoint> savedData = await _health
+              .getHealthDataFromTypes(
+                types: types,
+                startTime: startTime.subtract(const Duration(minutes: 1)),
+                endTime: endTime.add(const Duration(minutes: 1)),
+              );
+
+          savedData = Health().removeDuplicates(savedData);
+
+          if (savedData.isEmpty) {
+            debugPrint(
+              "DEBUG: Konnte die soeben gespeicherten Daten nicht wieder auslesen.",
+            );
+          } else {
+            debugPrint("DEBUG: === Ausgelesene Nutrition-Daten ===");
+            for (var data in savedData) {
+              String valueStr = data.value.toString();
+              if (data.value is NumericHealthValue) {
+                valueStr = (data.value as NumericHealthValue).numericValue
+                    .toString();
+              } else if (data.value is NutritionHealthValue) {
+                // Falls es sich über NUTRITION Datentyp um einen NutritionHealthValue handelt
+                final nutrition = data.value as NutritionHealthValue;
+                valueStr =
+                    'Kalorien: ${nutrition.calories} kcal, Protein: ${nutrition.protein}g, Carbs: ${nutrition.carbs}g, Fett: ${nutrition.fat}g, MealType: ${nutrition.mealType}';
+              }
+              debugPrint(
+                "DEBUG: Typ: ${data.type.name} | Start: ${data.dateFrom.toLocal()} | Wert: $valueStr | Raw: ${data.toString()}",
+              );
+            }
+            debugPrint("DEBUG: ========================================");
+          }
+        } catch (e) {
+          debugPrint("DEBUG: Fehler beim Auslesen der gespeicherten Daten: $e");
+        }
+        // ------------------------------------------------------------------
       } else {
         debugPrint(
           "DEBUG: health.writeMeal gab 'false' zurück für '${result.name}'.",
