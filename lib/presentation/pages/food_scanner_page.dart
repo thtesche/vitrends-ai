@@ -8,6 +8,7 @@ import '../../core/providers/settings_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 import '../../data/datasources/local_health_datasource.dart';
 import '../../domain/models/nutrition_result.dart';
+import '../../core/providers/refinement_provider.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -23,6 +24,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   NutritionResult? _analysisResult;
   String? _errorMessage;
   final _refineController = TextEditingController();
+  bool _isCustomRefineVisible = false;
 
   @override
   void dispose() {
@@ -121,79 +123,200 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   }
 
   void _showRefineSheet() {
+    _refineController.clear();
+    setState(() {
+      _isCustomRefineVisible = false;
+    });
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Analyse verfeinern',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Gib zusätzliche Infos an, um das Ergebnis zu verbessern (z.B. "Vollkorn", "Hausgemacht").',
-                style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
-                ),
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _refineController,
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText: 'Zusatzinformationen...',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+      builder: (context) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final wordsAsync = ref.watch(refinementWordsProvider);
+
+            return StatefulBuilder(
+              builder: (context, setModalState) {
+                return Container(
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.of(context).size.height * 0.8,
                   ),
-                ),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    final extraInfo = _refineController.text;
-                    Navigator.pop(context);
-                    _analyzeImage(extraInfo: extraInfo);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ViTrendsTheme.electricBlue,
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.of(context).viewInsets.bottom,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
                     ),
                   ),
-                  child: const Text(
-                    'Update-Analyse starten',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Analyse verfeinern',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            if (!_isCustomRefineVisible)
+                              TextButton(
+                                onPressed: () {
+                                  setModalState(() {
+                                    _isCustomRefineVisible = true;
+                                  });
+                                },
+                                child: const Text('Eigene Info'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        wordsAsync.when(
+                          data: (wordsMap) {
+                            if (wordsMap.isEmpty) {
+                              return const Text('Noch keine Wörter vorhanden.');
+                            }
+
+                            // Sort by count and take top 15
+                            final sortedEntries = wordsMap.entries.toList()
+                              ..sort((a, b) => b.value.compareTo(a.value));
+                            final topWords = sortedEntries.take(15).toList();
+
+                            return Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: topWords.map((entry) {
+                                final word = entry.key;
+                                // Uniform font size and high contrast
+                                const double fontSize = 16;
+
+                                return GestureDetector(
+                                  onTap: () async {
+                                    final currentText = _refineController.text
+                                        .trim();
+                                    if (currentText.isEmpty) {
+                                      _refineController.text = '$word ';
+                                    } else if (!currentText.contains(word)) {
+                                      _refineController.text =
+                                          '$currentText $word ';
+                                    }
+                                    // Move cursor to end
+                                    _refineController
+                                        .selection = TextSelection.fromPosition(
+                                      TextPosition(
+                                        offset: _refineController.text.length,
+                                      ),
+                                    );
+
+                                    await ref
+                                        .read(refinementWordsProvider.notifier)
+                                        .incrementWord(word);
+
+                                    setModalState(() {
+                                      _isCustomRefineVisible = true;
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: ViTrendsTheme.electricBlue
+                                          .withValues(alpha: 0.15),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: ViTrendsTheme.electricBlue,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      word,
+                                      style: const TextStyle(
+                                        fontSize: fontSize,
+                                        color: Colors.black, // High contrast
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            );
+                          },
+                          loading: () => const CircularProgressIndicator(),
+                          error: (e, _) => Text('Fehler: $e'),
+                        ),
+                        if (_isCustomRefineVisible) ...[
+                          const SizedBox(height: 24),
+                          TextField(
+                            controller: _refineController,
+                            autofocus: true,
+                            decoration: InputDecoration(
+                              hintText: 'Was möchtest du ergänzen?',
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            maxLines: 2,
+                          ),
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () async {
+                                final fullText = _refineController.text.trim();
+                                if (fullText.isNotEmpty) {
+                                  // Update heatmap for all words used
+                                  final words = fullText.split(' ');
+                                  for (final w in words) {
+                                    if (w.length > 2) {
+                                      await ref
+                                          .read(
+                                            refinementWordsProvider.notifier,
+                                          )
+                                          .incrementWord(w);
+                                    }
+                                  }
+                                  if (context.mounted) {
+                                    Navigator.pop(context);
+                                    _analyzeImage(extraInfo: fullText);
+                                  }
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: ViTrendsTheme.electricBlue,
+                                foregroundColor: Colors.black,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Text(
+                                'Analyse starten',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        ),
-      ),
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 
