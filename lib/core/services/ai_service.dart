@@ -13,7 +13,7 @@ class AiService {
   AiService() {
     final apiKey = dotenv.env['GEMINI_API_KEY'];
     if (apiKey == null || apiKey.isEmpty) {
-      debugPrint('No \$GEMINI_API_KEY environment variable provided.');
+      debugPrint('No \\\$GEMINI_API_KEY environment variable provided.');
       // Handle missing API key gracefully, or throw an exception if required
     }
 
@@ -27,7 +27,7 @@ class AiService {
       final response = await _model.generateContent([Content.text(prompt)]);
       return response.text;
     } catch (e) {
-      debugPrint('Error generating text with Gemini: \$e');
+      debugPrint('Error generating text with Gemini: $e');
       return null;
     }
   }
@@ -38,7 +38,7 @@ class AiService {
       final response = await _model.generateContent(contents);
       return response.text;
     } catch (e) {
-      debugPrint('Error generating content with Gemini: \$e');
+      debugPrint('Error generating content with Gemini: $e');
       return null;
     }
   }
@@ -89,22 +89,23 @@ class AiService {
       ''';
 
       final response = await _model.generateContent([
-        Content.text(prompt),
-        Content.data('image/jpeg', bytes),
+        Content.multi([TextPart(prompt), DataPart('image/jpeg', bytes)]),
       ]);
 
       final textResult = response.text;
-      if (textResult == null || textResult.isEmpty) return null;
+      if (textResult == null || textResult.isEmpty) {
+        throw Exception('KI lieferte leeres Ergebnis.');
+      }
 
-      // Clean up the text to ensure it's valid JSON (sometimes models wrap in ```json)
+      // Clean up the text to ensure it's valid JSON (find first { and last })
       String cleanJson = textResult;
-      if (cleanJson.startsWith('```json')) {
-        cleanJson = cleanJson
-            .replaceAll('```json', '')
-            .replaceAll('```', '')
-            .trim();
-      } else if (cleanJson.startsWith('```')) {
-        cleanJson = cleanJson.replaceAll('```', '').trim();
+      final startIndex = cleanJson.indexOf('{');
+      final endIndex = cleanJson.lastIndexOf('}');
+
+      if (startIndex != -1 && endIndex != -1 && endIndex > startIndex) {
+        cleanJson = cleanJson.substring(startIndex, endIndex + 1);
+      } else {
+        throw Exception('Kein JSON im Ergebnis gefunden: $textResult');
       }
 
       debugPrint('DEBUG: Raw AI Response: $cleanJson');
@@ -115,8 +116,8 @@ class AiService {
       // Units (mg/g) are as specified in the AI prompt and model documentation.
       return NutritionResult.fromJson(jsonMap);
     } catch (e) {
-      debugPrint('Error analyzing food image: \$e');
-      return null;
+      debugPrint('Error analyzing food image: $e');
+      throw Exception('KI Analyse fehlgeschlagen: $e');
     }
   }
 }

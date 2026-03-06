@@ -7,6 +7,7 @@ import '../../core/providers/ai_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 import '../../data/datasources/local_health_datasource.dart';
+import '../../domain/models/nutrition_result.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -19,11 +20,18 @@ class FoodScannerPage extends ConsumerStatefulWidget {
 class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   String? _currentImagePath;
   bool _isAnalyzing = false;
+  NutritionResult? _analysisResult;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
     _currentImagePath = widget.imagePath;
+    if (_currentImagePath != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _analyzeImage();
+      });
+    }
   }
 
   Future<void> _takePhoto() async {
@@ -37,152 +45,67 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     if (image != null) {
       setState(() {
         _currentImagePath = image.path;
+        _analysisResult = null;
+        _errorMessage = null;
       });
+      debugPrint('FoodScanner: Photo taken, path =${image.path}');
+      _analyzeImage();
     }
   }
 
   Future<void> _analyzeImage() async {
     if (_currentImagePath == null) return;
 
+    debugPrint('FoodScanner: Starting _analyzeImage()');
     setState(() {
       _isAnalyzing = true;
+      _analysisResult = null;
+      _errorMessage = null;
     });
 
-    final settingsAsync = ref.read(settingsProvider);
-    final dietaryPref = settingsAsync.value?.dietaryPreference;
+    try {
+      final settingsAsync = ref.read(settingsProvider);
+      final dietaryPref = settingsAsync.value?.dietaryPreference;
 
-    final aiService = ref.read(aiServiceProvider);
-    final result = await aiService.analyzeFoodImage(
-      _currentImagePath!,
-      dietaryPreference: dietaryPref,
-    );
+      debugPrint('FoodScanner: Calling AI service...');
+      final aiService = ref.read(aiServiceProvider);
+      final result = await aiService.analyzeFoodImage(
+        _currentImagePath!,
+        dietaryPreference: dietaryPref,
+      );
 
-    setState(() {
-      _isAnalyzing = false;
-    });
+      debugPrint(
+        'FoodScanner: AI service returned successfully. result is null? ${result == null}',
+      );
+      setState(() {
+        _isAnalyzing = false;
+        _analysisResult = result;
+        if (result == null)
+          _errorMessage = 'KI gab kein Ergebnis zurück (NULL).';
+      });
 
-    if (result != null) {
-      debugPrint('--- AI Food Scanner Result ---');
-      debugPrint('Name: ${result.name}');
-      debugPrint('Kcal (Energy): ${result.kcal} kcal');
-      debugPrint('Protein: ${result.protein} g');
-      debugPrint('Fat (Total): ${result.fat} g');
-      debugPrint('Carbs (Total): ${result.carbs} g');
-      if (result.calcium != null) {
-        debugPrint('Calcium: ${result.calcium} mg');
-      }
-      if (result.cholesterol != null) {
-        debugPrint('Cholesterol: ${result.cholesterol} mg');
-      }
-      if (result.dietaryFiber != null) {
-        debugPrint('Dietary Fiber: ${result.dietaryFiber} g');
-      }
-      if (result.iron != null) {
-        debugPrint('Iron: ${result.iron} mg');
-      }
-      if (result.potassium != null) {
-        debugPrint('Potassium: ${result.potassium} mg');
-      }
-      if (result.saturatedFat != null) {
-        debugPrint('Saturated Fat: ${result.saturatedFat} g');
-      }
-      if (result.sugar != null) {
-        debugPrint('Sugar: ${result.sugar} g');
-      }
-      if (result.vitaminA != null) {
-        debugPrint('Vitamin A: ${result.vitaminA} mg');
-      }
-      if (result.vitaminC != null) {
-        debugPrint('Vitamin C: ${result.vitaminC} mg');
-      }
-      if (result.vitaminD != null) {
-        debugPrint('Vitamin D: ${result.vitaminD} mg');
-      }
-      if (result.vitaminE != null) {
-        debugPrint('Vitamin E: ${result.vitaminE} mg');
-      }
-      if (result.vitaminB12 != null) {
-        debugPrint('Vitamin B12: ${result.vitaminB12} mg');
-      }
-      if (result.vitaminB6 != null) {
-        debugPrint('Vitamin B6: ${result.vitaminB6} mg');
-      }
-      if (result.vitaminK != null) {
-        debugPrint('Vitamin K: ${result.vitaminK} mg');
-      }
-      if (result.zinc != null) {
-        debugPrint('Zinc: ${result.zinc} mg');
-      }
-      debugPrint('------------------------------');
-
-      if (mounted) {
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(result.name),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Kalorien: ${result.kcal} kcal'),
-                Text('Protein: ${result.protein} g'),
-                Text('Fett gesamt: ${result.fat} g'),
-                Text('Kohlenhydrate gesamt: ${result.carbs} g'),
-                if (result.sugar != null)
-                  Text('  davon Zucker: ${result.sugar} g'),
-                if (result.dietaryFiber != null)
-                  Text('Ballaststoffe: ${result.dietaryFiber} g'),
-                const SizedBox(height: 8),
-                const Text(
-                  'Mikronährstoffe:',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                if (result.calcium != null)
-                  Text('Kalzium: ${result.calcium} mg'),
-                if (result.iron != null) Text('Eisen: ${result.iron} mg'),
-                if (result.potassium != null)
-                  Text('Kalium: ${result.potassium} mg'),
-                if (result.zinc != null) Text('Zink: ${result.zinc} mg'),
-                if (result.vitaminC != null)
-                  Text('Vitamin C: ${result.vitaminC} mg'),
-                // Only showing a subset in the dialog to save space, but all are requested.
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => context.pop(),
-                child: const Text('Abbrechen'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  context.pop(); // Close dialog
-                  // Simuliere Speichern
-                  final healthData = LocalHealthDataSource();
-                  await healthData.saveNutritionData(result);
-                  if (mounted) {
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('Nährwerte gespeichert!'),
-                        backgroundColor: ViTrendsTheme.mintGreen,
-                      ),
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: ViTrendsTheme.electricBlue,
-                  foregroundColor: Colors.black,
-                ),
-                child: const Text('Speichern'),
-              ),
-            ],
+      if (result == null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Konnte Bild nicht analysieren (NULL).'),
+            backgroundColor: Colors.redAccent,
           ),
         );
       }
-    } else {
+    } catch (e, st) {
+      debugPrint('FoodScanner: Exception caught in _analyzeImage: $e\n$st');
+      setState(() {
+        _isAnalyzing = false;
+        _analysisResult = null;
+        _errorMessage = e.toString().replaceAll('Exception: ', '');
+      });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Konnte Bild nicht analysieren.')),
+          SnackBar(
+            content: Text(_errorMessage!),
+            backgroundColor: Colors.redAccent,
+            duration: const Duration(seconds: 4),
+          ),
         );
       }
     }
@@ -193,16 +116,23 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
+        toolbarHeight: 80,
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.pop(),
         ),
-        title: const Text(
-          'KI Essensbestimmung',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: Image.asset(
+              'assets/images/food_scanner_icon.png',
+              height: 52,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ],
       ),
       body: Container(
         width: double.infinity,
@@ -225,35 +155,189 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    const SizedBox(height: 56), // Offset for appbar
                     ClipRRect(
                       borderRadius: BorderRadius.circular(20),
                       child: Image.file(
                         File(_currentImagePath!),
-                        width: MediaQuery.of(context).size.width * 0.8,
-                        height: MediaQuery.of(context).size.width * 0.8,
+                        width: MediaQuery.of(context).size.width * 0.6,
+                        height: MediaQuery.of(context).size.width * 0.6,
                         fit: BoxFit.cover,
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
-                      'Was ist das?',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
+                    if (_isAnalyzing) ...[
+                      const Text(
+                        'KI analysiert dein Foto...',
+                        style: TextStyle(
+                          color: ViTrendsTheme.mintGreen,
+                          fontSize: 18,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'KI analysiert dein Foto...',
-                      style: TextStyle(color: ViTrendsTheme.mintGreen),
-                    ),
-                    const SizedBox(height: 32),
-                    if (_isAnalyzing)
+                      const SizedBox(height: 24),
                       const CircularProgressIndicator(
                         color: ViTrendsTheme.electricBlue,
-                      )
-                    else
+                      ),
+                    ] else if (_analysisResult != null) ...[
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 24),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _analysisResult!.name,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  _analysisResult!.isMainMeal
+                                      ? 'Hauptmahlzeit'
+                                      : 'Snack',
+                                  style: const TextStyle(
+                                    color: ViTrendsTheme.mintGreen,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Kalorien: ${_analysisResult!.kcal} kcal',
+                                  style: const TextStyle(color: Colors.white70),
+                                ),
+                                Text(
+                                  'Protein: ${_analysisResult!.protein} g',
+                                  style: const TextStyle(color: Colors.white70),
+                                ),
+                                Text(
+                                  'Fett gesamt: ${_analysisResult!.fat} g',
+                                  style: const TextStyle(color: Colors.white70),
+                                ),
+                                Text(
+                                  'Kohlenhydrate gesamt: ${_analysisResult!.carbs} g',
+                                  style: const TextStyle(color: Colors.white70),
+                                ),
+                                if (_analysisResult!.sugar != null)
+                                  Text(
+                                    '  davon Zucker: ${_analysisResult!.sugar} g',
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                if (_analysisResult!.dietaryFiber != null)
+                                  Text(
+                                    'Ballaststoffe: ${_analysisResult!.dietaryFiber} g',
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                const SizedBox(height: 12),
+                                const Text(
+                                  'Mikronährstoffe:',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                ...[
+                                  if (_analysisResult!.calcium != null)
+                                    'Kalzium: ${_analysisResult!.calcium} mg',
+                                  if (_analysisResult!.iron != null)
+                                    'Eisen: ${_analysisResult!.iron} mg',
+                                  if (_analysisResult!.potassium != null)
+                                    'Kalium: ${_analysisResult!.potassium} mg',
+                                  if (_analysisResult!.zinc != null)
+                                    'Zink: ${_analysisResult!.zinc} mg',
+                                  if (_analysisResult!.vitaminC != null)
+                                    'Vitamin C: ${_analysisResult!.vitaminC} mg',
+                                ].map(
+                                  (t) => Text(
+                                    t,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16.0),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              ElevatedButton(
+                                onPressed: _takePhoto,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.grey.withValues(
+                                    alpha: 0.3,
+                                  ),
+                                  foregroundColor: Colors.white,
+                                ),
+                                child: const Text('Neu'),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                onPressed: () => context.pop(),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red.withValues(
+                                    alpha: 0.6,
+                                  ),
+                                  foregroundColor: Colors.white,
+                                ),
+                                child: const Text('Abbrechen'),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                onPressed: () async {
+                                  final messenger = ScaffoldMessenger.of(
+                                    context,
+                                  );
+                                  final healthData = LocalHealthDataSource();
+                                  await healthData.saveNutritionData(
+                                    _analysisResult!,
+                                  );
+                                  if (context.mounted) {
+                                    messenger.showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Nährwerte gespeichert!'),
+                                        backgroundColor:
+                                            ViTrendsTheme.mintGreen,
+                                      ),
+                                    );
+                                    context.pop();
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: ViTrendsTheme.electricBlue,
+                                  foregroundColor: Colors.black,
+                                ),
+                                child: const Text('Speichern'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ] else ...[
+                      Text(
+                        _errorMessage ?? 'Konnte Bild nicht analysieren.',
+                        style: const TextStyle(color: Colors.redAccent),
+                      ),
+                      const SizedBox(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -272,18 +356,15 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                           ElevatedButton.icon(
                             onPressed: _analyzeImage,
                             icon: const Icon(Icons.auto_awesome),
-                            label: const Text('Analysieren'),
+                            label: const Text('Erneut versuchen'),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: ViTrendsTheme.electricBlue,
                               foregroundColor: Colors.black,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 12,
-                              ),
                             ),
                           ),
                         ],
                       ),
+                    ],
                   ],
                 ),
               )
