@@ -280,10 +280,10 @@ class LocalHealthDataSource implements HealthRepository {
         startTime: startTime,
         endTime: endTime,
         name: result.name,
-        caloriesConsumed: result.kcal ?? 0.0,
-        carbohydrates: result.carbs ?? 0.0,
-        protein: result.protein ?? 0.0,
-        fatTotal: result.fat ?? 0.0,
+        caloriesConsumed: result.kcal,
+        carbohydrates: result.carbs,
+        protein: result.protein,
+        fatTotal: result.fat,
         fatSaturated: result.saturatedFat,
         fiber: result.dietaryFiber,
         sugar: result.sugar,
@@ -306,47 +306,6 @@ class LocalHealthDataSource implements HealthRepository {
         debugPrint(
           "DEBUG: Mahlzeit '${result.name}' erfolgreich in Health Connect/HealthKit gespeichert.",
         );
-
-        // --- Neu: Auslesen und Debug-Ausgabe des geschriebenen Eintrags ---
-        debugPrint("DEBUG: Lese geschriebene Nutrition-Daten wieder aus...");
-        try {
-          // Lese die Daten im gleichen Zeitraum aus
-          List<HealthDataPoint> savedData = await _health
-              .getHealthDataFromTypes(
-                types: types,
-                startTime: startTime.subtract(const Duration(minutes: 1)),
-                endTime: endTime.add(const Duration(minutes: 1)),
-              );
-
-          savedData = Health().removeDuplicates(savedData);
-
-          if (savedData.isEmpty) {
-            debugPrint(
-              "DEBUG: Konnte die soeben gespeicherten Daten nicht wieder auslesen.",
-            );
-          } else {
-            debugPrint("DEBUG: === Ausgelesene Nutrition-Daten ===");
-            for (var data in savedData) {
-              String valueStr = data.value.toString();
-              if (data.value is NumericHealthValue) {
-                valueStr = (data.value as NumericHealthValue).numericValue
-                    .toString();
-              } else if (data.value is NutritionHealthValue) {
-                // Falls es sich über NUTRITION Datentyp um einen NutritionHealthValue handelt
-                final nutrition = data.value as NutritionHealthValue;
-                valueStr =
-                    'Kalorien: ${nutrition.calories} kcal, Protein: ${nutrition.protein}g, Carbs: ${nutrition.carbs}g, Fett: ${nutrition.fat}g, MealType: ${nutrition.mealType}';
-              }
-              debugPrint(
-                "DEBUG: Typ: ${data.type.name} | Start: ${data.dateFrom.toLocal()} | Wert: $valueStr | Raw: ${data.toString()}",
-              );
-            }
-            debugPrint("DEBUG: ========================================");
-          }
-        } catch (e) {
-          debugPrint("DEBUG: Fehler beim Auslesen der gespeicherten Daten: $e");
-        }
-        // ------------------------------------------------------------------
       } else {
         debugPrint(
           "DEBUG: health.writeMeal gab 'false' zurück für '${result.name}'.",

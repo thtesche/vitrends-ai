@@ -163,7 +163,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                   if (mounted) {
                     messenger.showSnackBar(
                       const SnackBar(
-                        content: Text('Nährwerte gespeichert! (Debug)'),
+                        content: Text('Nährwerte gespeichert!'),
                         backgroundColor: ViTrendsTheme.mintGreen,
                       ),
                     );
