@@ -18,6 +18,7 @@ void main() {
     registerFallbackValue(RecordingMethod.manual);
     registerFallbackValue(HealthDataType.NUTRITION);
     registerFallbackValue(DateTime.now());
+    registerFallbackValue(RecordingMethod.active);
   });
 
   setUp(() {
@@ -71,6 +72,7 @@ void main() {
         when(
           () => mockHealth.writeMeal(
             mealType: any(named: 'mealType'),
+            recordingMethod: any(named: 'recordingMethod'),
             startTime: any(named: 'startTime'),
             endTime: any(named: 'endTime'),
             name: any(named: 'name'),
@@ -103,7 +105,8 @@ void main() {
         // Formula: value_in_mg / 1000 = value_in_g
         verify(
           () => mockHealth.writeMeal(
-            mealType: any(named: 'mealType'),
+            mealType: MealType.SNACK,
+            recordingMethod: any(named: 'recordingMethod'),
             startTime: any(named: 'startTime'),
             endTime: any(named: 'endTime'),
             name: "Power Bowl",
@@ -147,6 +150,7 @@ void main() {
       when(
         () => mockHealth.writeMeal(
           mealType: any(named: 'mealType'),
+          recordingMethod: any(named: 'recordingMethod'),
           startTime: any(named: 'startTime'),
           endTime: any(named: 'endTime'),
           name: any(named: 'name'),
@@ -157,6 +161,18 @@ void main() {
           fatSaturated: any(named: 'fatSaturated'),
           fiber: any(named: 'fiber'),
           sugar: any(named: 'sugar'),
+          calcium: any(named: 'calcium'),
+          cholesterol: any(named: 'cholesterol'),
+          iron: any(named: 'iron'),
+          potassium: any(named: 'potassium'),
+          zinc: any(named: 'zinc'),
+          vitaminA: any(named: 'vitaminA'),
+          vitaminC: any(named: 'vitaminC'),
+          vitaminD: any(named: 'vitaminD'),
+          vitaminE: any(named: 'vitaminE'),
+          vitaminK: any(named: 'vitaminK'),
+          b6Pyridoxine: any(named: 'b6Pyridoxine'),
+          b12Cobalamin: any(named: 'b12Cobalamin'),
         ),
       ).thenAnswer((_) async => true);
 

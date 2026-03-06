@@ -22,6 +22,13 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   bool _isAnalyzing = false;
   NutritionResult? _analysisResult;
   String? _errorMessage;
+  final _refineController = TextEditingController();
+
+  @override
+  void dispose() {
+    _refineController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -53,7 +60,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     }
   }
 
-  Future<void> _analyzeImage() async {
+  Future<void> _analyzeImage({String? extraInfo}) async {
     if (_currentImagePath == null) return;
 
     debugPrint('FoodScanner: Starting _analyzeImage()');
@@ -72,6 +79,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       final result = await aiService.analyzeFoodImage(
         _currentImagePath!,
         dietaryPreference: dietaryPref,
+        additionalContext: extraInfo,
       );
 
       debugPrint(
@@ -112,6 +120,83 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     }
   }
 
+  void _showRefineSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Analyse verfeinern',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Gib zusätzliche Infos an, um das Ergebnis zu verbessern (z.B. "Vollkorn", "Hausgemacht").',
+                style: TextStyle(
+                  color: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
+                ),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: _refineController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'Zusatzinformationen...',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                maxLines: 3,
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    final extraInfo = _refineController.text;
+                    Navigator.pop(context);
+                    _analyzeImage(extraInfo: extraInfo);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ViTrendsTheme.electricBlue,
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text(
+                    'Update-Analyse starten',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -143,16 +228,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Theme.of(context).scaffoldBackgroundColor,
-              ViTrendsTheme.electricBlue.withValues(alpha: 0.1),
-            ],
-          ),
-        ),
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -175,10 +251,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                     if (_isAnalyzing) ...[
                       const Text(
                         'KI analysiert dein Foto...',
-                        style: TextStyle(
-                          color: ViTrendsTheme.mintGreen,
-                          fontSize: 18,
-                        ),
+                        style: TextStyle(fontSize: 18),
                       ),
                       const SizedBox(height: 24),
                       const CircularProgressIndicator(
@@ -204,25 +277,56 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  _analysisResult!.name,
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).textTheme.titleLarge?.color,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
-                                  _analysisResult!.isMainMeal
-                                      ? 'Hauptmahlzeit'
-                                      : 'Snack',
-                                  style: const TextStyle(
-                                    color: ViTrendsTheme.mintGreen,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _analysisResult!.name,
+                                            style: TextStyle(
+                                              color: Theme.of(
+                                                context,
+                                              ).textTheme.titleLarge?.color,
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            _analysisResult!.isMainMeal
+                                                ? 'Hauptmahlzeit'
+                                                : 'Snack',
+                                            style: TextStyle(
+                                              color: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.color
+                                                  ?.withValues(alpha: 0.6),
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: _showRefineSheet,
+                                      icon: const Icon(
+                                        Icons.edit_note,
+                                        size: 20,
+                                      ),
+                                      label: const Text('Anpassen'),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor:
+                                            ViTrendsTheme.electricBlue,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 12),
                                 Text(

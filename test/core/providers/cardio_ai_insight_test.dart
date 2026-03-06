@@ -24,6 +24,7 @@ class MockAiService implements AiService {
   Future<NutritionResult?> analyzeFoodImage(
     String imagePath, {
     DietaryPreference? dietaryPreference,
+    String? additionalContext,
   }) async => null;
 }
 
