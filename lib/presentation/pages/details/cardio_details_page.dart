@@ -23,6 +23,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
     'blood_pressure',
   ];
 
+  bool _isAiInsightExpanded = false;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -105,7 +107,30 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                       const SizedBox(height: 8),
                       Text(
                         insight,
+                        maxLines: _isAiInsightExpanded ? null : 4,
+                        overflow: _isAiInsightExpanded
+                            ? TextOverflow.visible
+                            : TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16, height: 1.4),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _isAiInsightExpanded = !_isAiInsightExpanded;
+                            });
+                          },
+                          child: Text(
+                            _isAiInsightExpanded
+                                ? 'Weniger anzeigen'
+                                : 'Mehr anzeigen',
+                            style: const TextStyle(
+                              color: ViTrendsTheme.mintGreen,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
