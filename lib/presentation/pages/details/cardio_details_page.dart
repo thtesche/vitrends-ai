@@ -74,7 +74,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
         return Card(
           key: key,
           margin: const EdgeInsets.only(bottom: 16),
-          color: ViTrendsTheme.electricBlue.withValues(alpha: 0.1),
+          color: ViTrendsTheme.electricBlue.withValues(alpha: 0.05),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: BorderSide(
@@ -143,7 +143,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
       loading: () => Card(
         key: key,
         margin: const EdgeInsets.only(bottom: 16),
-        color: Colors.white.withValues(alpha: 0.05),
+        color: Theme.of(context).cardTheme.color,
         child: const Padding(
           padding: EdgeInsets.all(24.0),
           child: Center(child: CircularProgressIndicator()),
@@ -162,7 +162,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
     return Card(
       key: key,
       margin: const EdgeInsets.only(bottom: 16),
-      color: Colors.white.withValues(alpha: 0.05),
+      color: Theme.of(context).cardTheme.color,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
@@ -246,8 +246,10 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         show: true,
                         drawVerticalLine: false,
                         getDrawingHorizontalLine: (value) {
-                          return const FlLine(
-                            color: Colors.white24,
+                          return FlLine(
+                            color: Theme.of(
+                              context,
+                            ).dividerColor.withValues(alpha: 0.1),
                             strokeWidth: 1,
                           );
                         },
@@ -285,7 +287,9 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         LineChartBarData(
                           spots: trendSpots,
                           isCurved: false,
-                          color: Colors.white38,
+                          color: Theme.of(
+                            context,
+                          ).dividerColor.withValues(alpha: 0.2),
                           barWidth: 2,
                           isStrokeCapRound: true,
                           dashArray: [5, 5],
@@ -333,7 +337,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
     return Card(
       key: key,
       margin: const EdgeInsets.only(bottom: 16),
-      color: Colors.white.withValues(alpha: 0.05),
+      color: Theme.of(context).cardTheme.color,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
@@ -447,8 +451,10 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         show: true,
                         drawVerticalLine: false,
                         getDrawingHorizontalLine: (value) {
-                          return const FlLine(
-                            color: Colors.white24,
+                          return FlLine(
+                            color: Theme.of(
+                              context,
+                            ).dividerColor.withValues(alpha: 0.1),
                             strokeWidth: 1,
                           );
                         },
@@ -486,7 +492,9 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         LineChartBarData(
                           spots: sysTrendSpots,
                           isCurved: false,
-                          color: Colors.white38,
+                          color: Theme.of(
+                            context,
+                          ).dividerColor.withValues(alpha: 0.2),
                           barWidth: 2,
                           isStrokeCapRound: true,
                           dashArray: [5, 5],
@@ -496,7 +504,9 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         LineChartBarData(
                           spots: diaTrendSpots,
                           isCurved: false,
-                          color: Colors.white38,
+                          color: Theme.of(
+                            context,
+                          ).dividerColor.withValues(alpha: 0.2),
                           barWidth: 2,
                           isStrokeCapRound: true,
                           dashArray: [5, 5],

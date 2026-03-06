@@ -29,7 +29,9 @@ class InsightCard extends StatelessWidget {
                   title,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: Colors.white70,
+                    color: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
                   ),
                 ),
               ],
@@ -39,7 +41,7 @@ class InsightCard extends StatelessWidget {
               content,
               style: Theme.of(
                 context,
-              ).textTheme.bodyLarge?.copyWith(color: Colors.white, height: 1.4),
+              ).textTheme.bodyLarge?.copyWith(height: 1.4),
             ),
           ],
         ),

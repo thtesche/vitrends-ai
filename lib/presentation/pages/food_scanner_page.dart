@@ -80,8 +80,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       setState(() {
         _isAnalyzing = false;
         _analysisResult = result;
-        if (result == null)
+        if (result == null) {
           _errorMessage = 'KI gab kein Ergebnis zurück (NULL).';
+        }
       });
 
       if (result == null && mounted) {
@@ -120,7 +121,12 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(
+            Icons.arrow_back,
+            color:
+                Theme.of(context).appBarTheme.iconTheme?.color ??
+                Colors.black87,
+          ),
           onPressed: () => context.pop(),
         ),
         actions: [
@@ -142,8 +148,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Colors.black,
-              ViTrendsTheme.electricBlue.withValues(alpha: 0.2),
+              Theme.of(context).scaffoldBackgroundColor,
+              ViTrendsTheme.electricBlue.withValues(alpha: 0.1),
             ],
           ),
         ),
@@ -185,16 +191,25 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                             margin: const EdgeInsets.symmetric(horizontal: 24),
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.1),
+                              color: Theme.of(context).cardTheme.color,
                               borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   _analysisResult!.name,
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).textTheme.titleLarge?.color,
                                     fontSize: 22,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -212,39 +227,73 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                 const SizedBox(height: 12),
                                 Text(
                                   'Kalorien: ${_analysisResult!.kcal} kcal',
-                                  style: const TextStyle(color: Colors.white70),
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.color
+                                        ?.withValues(alpha: 0.7),
+                                  ),
                                 ),
                                 Text(
                                   'Protein: ${_analysisResult!.protein} g',
-                                  style: const TextStyle(color: Colors.white70),
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.color
+                                        ?.withValues(alpha: 0.7),
+                                  ),
                                 ),
                                 Text(
                                   'Fett gesamt: ${_analysisResult!.fat} g',
-                                  style: const TextStyle(color: Colors.white70),
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.color
+                                        ?.withValues(alpha: 0.7),
+                                  ),
                                 ),
                                 Text(
                                   'Kohlenhydrate gesamt: ${_analysisResult!.carbs} g',
-                                  style: const TextStyle(color: Colors.white70),
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.color
+                                        ?.withValues(alpha: 0.7),
+                                  ),
                                 ),
                                 if (_analysisResult!.sugar != null)
                                   Text(
                                     '  davon Zucker: ${_analysisResult!.sugar} g',
-                                    style: const TextStyle(
-                                      color: Colors.white70,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.color
+                                          ?.withValues(alpha: 0.7),
                                     ),
                                   ),
                                 if (_analysisResult!.dietaryFiber != null)
                                   Text(
                                     'Ballaststoffe: ${_analysisResult!.dietaryFiber} g',
-                                    style: const TextStyle(
-                                      color: Colors.white70,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.color
+                                          ?.withValues(alpha: 0.7),
                                     ),
                                   ),
                                 const SizedBox(height: 12),
-                                const Text(
+                                Text(
                                   'Mikronährstoffe:',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: Theme.of(
+                                      context,
+                                    ).textTheme.titleSmall?.color,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -262,8 +311,12 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                 ].map(
                                   (t) => Text(
                                     t,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.color
+                                          ?.withValues(alpha: 0.7),
                                     ),
                                   ),
                                 ),
@@ -286,7 +339,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                   backgroundColor: Colors.grey.withValues(
                                     alpha: 0.3,
                                   ),
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: Colors.black87,
                                 ),
                                 child: const Text('Neu'),
                               ),
@@ -297,7 +350,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                   backgroundColor: Colors.red.withValues(
                                     alpha: 0.6,
                                   ),
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: Colors.black87,
                                 ),
                                 child: const Text('Abbrechen'),
                               ),
@@ -349,7 +402,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                               backgroundColor: Colors.grey.withValues(
                                 alpha: 0.3,
                               ),
-                              foregroundColor: Colors.white,
+                              foregroundColor: Colors.black87,
                             ),
                           ),
                           const SizedBox(width: 16),
@@ -381,7 +434,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                   Text(
                     'Bereit für dein Essen?',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
+                      color: Theme.of(context).textTheme.titleLarge?.color,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -392,7 +445,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                       'Mache ein Foto von deinem Gericht, um Kalorien und Nährwerte automatisch zu bestimmen.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7),
+                        color: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
                         fontSize: 16,
                       ),
                     ),

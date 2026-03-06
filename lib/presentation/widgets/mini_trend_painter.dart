@@ -5,12 +5,14 @@ class MiniTrendPainter extends CustomPainter {
   final Color lineColor;
   final Color gradientColor;
   final double? targetValue;
+  final Color? targetLineColor;
 
   MiniTrendPainter({
     required this.dataPoints,
     required this.lineColor,
     required this.gradientColor,
     this.targetValue,
+    this.targetLineColor,
   });
 
   @override
@@ -95,7 +97,7 @@ class MiniTrendPainter extends CustomPainter {
           size.height - ((targetValue! - minVal) / adjustedRange) * size.height;
       if (y >= 0 && y <= size.height) {
         final paintTarget = Paint()
-          ..color = Colors.white.withValues(alpha: 0.5)
+          ..color = targetLineColor ?? Colors.white.withValues(alpha: 0.5)
           ..strokeWidth = 1.5
           ..style = PaintingStyle.stroke;
 

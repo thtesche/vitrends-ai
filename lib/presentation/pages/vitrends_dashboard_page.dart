@@ -25,7 +25,9 @@ class ViTrendsDashboardPage extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: 'Einstellungen',
-            color: Colors.white,
+            color:
+                Theme.of(context).appBarTheme.iconTheme?.color ??
+                Colors.black87,
             onPressed: () => context.push('/settings'),
           ),
         ],

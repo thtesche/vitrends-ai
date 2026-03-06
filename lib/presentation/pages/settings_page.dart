@@ -133,16 +133,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final settingsAsync = ref.watch(settingsProvider);
 
     return Scaffold(
-      backgroundColor: ViTrendsTheme.darkBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Einstellungen',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(
+            color:
+                Theme.of(context).appBarTheme.titleTextStyle?.color ??
+                Colors.black87,
+          ),
         ),
         leading: BackButton(
-          color: Colors.white,
+          color:
+              Theme.of(context).appBarTheme.iconTheme?.color ?? Colors.black87,
           onPressed: () => context.pop(),
         ),
       ),
@@ -253,8 +258,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       children: [
         Text(
           title,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: Theme.of(context).textTheme.titleLarge?.color,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
@@ -274,10 +279,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return TextField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
       decoration: InputDecoration(
         labelText: title,
-        labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+        labelStyle: TextStyle(
+          color: Theme.of(
+            context,
+          ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+        ),
         prefixIcon: Icon(icon, color: color),
         enabledBorder: OutlineInputBorder(
           borderSide: BorderSide(color: color.withValues(alpha: 0.3)),
@@ -294,11 +303,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget _buildDietaryPreferenceDropdown() {
     return DropdownButtonFormField<DietaryPreference>(
       initialValue: _dietaryPreference,
-      dropdownColor: ViTrendsTheme.darkBackground,
-      style: const TextStyle(color: Colors.white),
+      dropdownColor: Theme.of(context).cardTheme.color,
+      style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
       decoration: InputDecoration(
         labelText: 'Ernährungsweise',
-        labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+        labelStyle: TextStyle(
+          color: Theme.of(
+            context,
+          ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+        ),
         prefixIcon: const Icon(
           Icons.restaurant_menu,
           color: ViTrendsTheme.mintGreen,

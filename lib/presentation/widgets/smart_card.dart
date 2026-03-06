@@ -51,6 +51,7 @@ class SmartCard extends StatelessWidget {
                     lineColor: accentColor,
                     gradientColor: accentColor,
                     targetValue: targetValue,
+                    targetLineColor: Theme.of(context).dividerColor,
                   ),
                 ),
               ),
@@ -72,7 +73,8 @@ class SmartCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white.withValues(alpha: 0.9),
+                            color: Theme.of(context).textTheme.bodyMedium?.color
+                                ?.withValues(alpha: 0.9),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -92,7 +94,11 @@ class SmartCard extends StatelessWidget {
                             aiInsightText,
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.white.withValues(alpha: 0.8),
+                              color: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.color
+                                  ?.withValues(alpha: 0.8),
                               height: 1.3,
                             ),
                             maxLines: 4,
@@ -117,7 +123,9 @@ class SmartCard extends StatelessWidget {
                     secondaryLabel,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.white.withValues(alpha: 0.5),
+                      color: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.color?.withValues(alpha: 0.5),
                     ),
                   ),
                 ],

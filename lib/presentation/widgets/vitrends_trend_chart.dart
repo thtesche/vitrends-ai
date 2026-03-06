@@ -26,7 +26,9 @@ class ViTrendsTrendChart extends StatelessWidget {
               title,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: Colors.white70,
+                color: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 24),
@@ -38,7 +40,12 @@ class ViTrendsTrendChart extends StatelessWidget {
                     show: true,
                     drawVerticalLine: false,
                     getDrawingHorizontalLine: (value) {
-                      return FlLine(color: Colors.white10, strokeWidth: 1);
+                      return FlLine(
+                        color: Theme.of(
+                          context,
+                        ).dividerColor.withValues(alpha: 0.1),
+                        strokeWidth: 1,
+                      );
                     },
                   ),
                   titlesData: FlTitlesData(
@@ -55,8 +62,9 @@ class ViTrendsTrendChart extends StatelessWidget {
                         reservedSize: 44,
                         getTitlesWidget: (value, meta) => Text(
                           '${value.toInt()}${unit.isNotEmpty ? ' $unit' : ''}',
-                          style: const TextStyle(
-                            color: Colors.white38,
+                          style: TextStyle(
+                            color: Theme.of(context).textTheme.bodySmall?.color
+                                ?.withValues(alpha: 0.4),
                             fontSize: 10,
                           ),
                         ),
@@ -69,8 +77,9 @@ class ViTrendsTrendChart extends StatelessWidget {
                         interval: 1,
                         getTitlesWidget: (value, meta) => Text(
                           'T${value.toInt()}',
-                          style: const TextStyle(
-                            color: Colors.white38,
+                          style: TextStyle(
+                            color: Theme.of(context).textTheme.bodySmall?.color
+                                ?.withValues(alpha: 0.4),
                             fontSize: 10,
                           ),
                         ),
