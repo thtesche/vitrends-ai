@@ -17,8 +17,18 @@ class AiService {
       // Handle missing API key gracefully, or throw an exception if required
     }
 
-    final modelName = dotenv.env['GEMINI_MODEL'] ?? 'gemma-3-27b-it';
-    _model = GenerativeModel(model: modelName, apiKey: apiKey ?? '');
+    final modelName =
+        dotenv.env['GEMINI_MODEL'] ?? 'gemini-3.1-flash-lite-preview';
+    _model = GenerativeModel(
+      model: modelName,
+      apiKey: apiKey ?? '',
+      generationConfig: GenerationConfig(
+        // Note: ThinkingConfig is not yet supported in the current version of
+        // google_generative_ai (0.4.7). We use a refined prompt to achieve
+        // high-level reasoning.
+        temperature: 1.0,
+      ),
+    );
   }
 
   /// Generates text from a simple prompt string.
@@ -52,9 +62,16 @@ class AiService {
     try {
       final bytes = await File(imagePath).readAsBytes();
 
-      final preferenceText = dietaryPreference != null
-          ? 'The user has a ${dietaryPreference.label} dietary preference. Please take this into consideration if the food is ambiguous.'
-          : '';
+      String preferenceText = '';
+      if (dietaryPreference != null) {
+        preferenceText =
+            '''
+        CRITICAL dietary requirement: The user is ${dietaryPreference.label.toUpperCase()}. 
+        You MUST prioritize food identifications that strictly adhere to this dietary preference.
+        - If the food looks like a meat-based item but the user is Vegan/Vegetarian, assume it is the plant-based/meat-alternative version (e.g., "Vegan Burger" or "Tofu Pieces").
+        - Ensure all estimated ingredients and nutritional values reflect this ${dietaryPreference.label} choice.
+        ''';
+      }
 
       final contextText = additionalContext != null
           ? 'Additional user context: $additionalContext'
@@ -63,9 +80,12 @@ class AiService {
       final prompt =
           '''
       Analyze this image of food. Identify the food and estimate its nutritional value per serving.
-      If the image shows a portion or pieces of a larger item (e.g., specific pieces of a chocolate bar), calculate the nutritional value ONLY for the specific portion/pieces shown in the image, NOT for the entire item.
+      
       $preferenceText
       $contextText
+
+      Portion Control:
+      If the image shows a portion or pieces of a larger item (e.g., specific pieces of a chocolate bar), calculate the nutritional value ONLY for the specific portion/pieces shown in the image, NOT for the entire item.
       
       Return the result STRICTLY as a JSON object with the following keys and types.
       Use null if you cannot reasonably estimate a micronutrient.

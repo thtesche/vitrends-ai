@@ -7,6 +7,7 @@ import '../../presentation/pages/details/sleep_details_page.dart';
 import '../../presentation/pages/details/nutrition_details_page.dart';
 import '../../presentation/pages/settings_page.dart';
 import '../../presentation/pages/food_scanner_page.dart';
+import '../../presentation/pages/standard_dishes_page.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/',
@@ -41,6 +42,10 @@ final appRouter = GoRouter(
         final imagePath = state.extra as String?;
         return FoodScannerPage(imagePath: imagePath);
       },
+    ),
+    GoRoute(
+      path: '/standard-dishes',
+      builder: (context, state) => const StandardDishesPage(),
     ),
   ],
 );

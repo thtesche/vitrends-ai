@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/ai_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
-import '../../data/datasources/local_health_datasource.dart';
 import '../../domain/models/nutrition_result.dart';
 import '../../core/providers/refinement_provider.dart';
+import '../../core/services/standard_dish_service.dart';
+import '../../data/datasources/local_health_datasource.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -25,6 +26,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   String? _errorMessage;
   final _refineController = TextEditingController();
   bool _isCustomRefineVisible = false;
+  bool _saveAsStandardDish = false;
 
   @override
   void dispose() {
@@ -358,293 +360,379 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
             if (_currentImagePath != null)
               Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 56), // Offset for appbar
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.file(
-                        File(_currentImagePath!),
-                        width: MediaQuery.of(context).size.width * 0.6,
-                        height: MediaQuery.of(context).size.width * 0.6,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (_isAnalyzing) ...[
-                      const Text(
-                        'KI analysiert dein Foto...',
-                        style: TextStyle(fontSize: 18),
-                      ),
-                      const SizedBox(height: 24),
-                      const CircularProgressIndicator(
-                        color: ViTrendsTheme.electricBlue,
-                      ),
-                    ] else if (_analysisResult != null) ...[
-                      Expanded(
-                        child: SingleChildScrollView(
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 24),
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardTheme.color,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.05),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.only(
+                          top: 80,
+                        ), // offset for appbar
+                        child: Column(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: Image.file(
+                                File(_currentImagePath!),
+                                width: MediaQuery.of(context).size.width * 0.7,
+                                height: MediaQuery.of(context).size.width * 0.7,
+                                fit: BoxFit.cover,
+                              ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
+                            const SizedBox(height: 24),
+                            if (_isAnalyzing) ...[
+                              const Text(
+                                'KI analysiert dein Foto...',
+                                style: TextStyle(fontSize: 18),
+                              ),
+                              const SizedBox(height: 24),
+                              const CircularProgressIndicator(
+                                color: ViTrendsTheme.electricBlue,
+                              ),
+                            ] else if (_analysisResult != null) ...[
+                              Container(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                ),
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).cardTheme.color,
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.05,
+                                      ),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _analysisResult!.name,
-                                            style: TextStyle(
-                                              color: Theme.of(
-                                                context,
-                                              ).textTheme.titleLarge?.color,
-                                              fontSize: 22,
-                                              fontWeight: FontWeight.bold,
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                _analysisResult!.name,
+                                                style: TextStyle(
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).textTheme.titleLarge?.color,
+                                                  fontSize: 22,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                              Text(
+                                                _analysisResult!.isMainMeal
+                                                    ? 'Hauptmahlzeit'
+                                                    : 'Snack',
+                                                style: TextStyle(
+                                                  color: Theme.of(context)
+                                                      .textTheme
+                                                      .bodySmall
+                                                      ?.color
+                                                      ?.withValues(alpha: 0.6),
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        TextButton.icon(
+                                          onPressed: _showRefineSheet,
+                                          icon: const Icon(
+                                            Icons.edit_note,
+                                            size: 20,
+                                          ),
+                                          label: const Text('Anpassen'),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor:
+                                                ViTrendsTheme.electricBlue,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
                                             ),
                                           ),
-                                          Text(
-                                            _analysisResult!.isMainMeal
-                                                ? 'Hauptmahlzeit'
-                                                : 'Snack',
-                                            style: TextStyle(
-                                              color: Theme.of(context)
-                                                  .textTheme
-                                                  .bodySmall
-                                                  ?.color
-                                                  ?.withValues(alpha: 0.6),
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'Kalorien: ${_analysisResult!.kcal} kcal',
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.color
+                                            ?.withValues(alpha: 0.7),
                                       ),
                                     ),
-                                    TextButton.icon(
-                                      onPressed: _showRefineSheet,
-                                      icon: const Icon(
-                                        Icons.edit_note,
-                                        size: 20,
+                                    Text(
+                                      'Protein: ${_analysisResult!.protein} g',
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.color
+                                            ?.withValues(alpha: 0.7),
                                       ),
-                                      label: const Text('Anpassen'),
-                                      style: TextButton.styleFrom(
-                                        foregroundColor:
-                                            ViTrendsTheme.electricBlue,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
+                                    ),
+                                    Text(
+                                      'Fett gesamt: ${_analysisResult!.fat} g',
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.color
+                                            ?.withValues(alpha: 0.7),
+                                      ),
+                                    ),
+                                    Text(
+                                      'Kohlenhydrate gesamt: ${_analysisResult!.carbs} g',
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.color
+                                            ?.withValues(alpha: 0.7),
+                                      ),
+                                    ),
+                                    if (_analysisResult!.sugar != null)
+                                      Text(
+                                        '  davon Zucker: ${_analysisResult!.sugar} g',
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.color
+                                              ?.withValues(alpha: 0.7),
+                                        ),
+                                      ),
+                                    if (_analysisResult!.dietaryFiber != null)
+                                      Text(
+                                        'Ballaststoffe: ${_analysisResult!.dietaryFiber} g',
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.color
+                                              ?.withValues(alpha: 0.7),
+                                        ),
+                                      ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'Mikronährstoffe:',
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).textTheme.titleSmall?.color,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    ...[
+                                      if (_analysisResult!.calcium != null)
+                                        'Kalzium: ${_analysisResult!.calcium} mg',
+                                      if (_analysisResult!.iron != null)
+                                        'Eisen: ${_analysisResult!.iron} mg',
+                                      if (_analysisResult!.potassium != null)
+                                        'Kalium: ${_analysisResult!.potassium} mg',
+                                      if (_analysisResult!.zinc != null)
+                                        'Zink: ${_analysisResult!.zinc} mg',
+                                      if (_analysisResult!.vitaminC != null)
+                                        'Vitamin C: ${_analysisResult!.vitaminC} mg',
+                                    ].map(
+                                      (t) => Text(
+                                        t,
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.color
+                                              ?.withValues(alpha: 0.7),
                                         ),
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Kalorien: ${_analysisResult!.kcal} kcal',
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.color
-                                        ?.withValues(alpha: 0.7),
-                                  ),
-                                ),
-                                Text(
-                                  'Protein: ${_analysisResult!.protein} g',
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.color
-                                        ?.withValues(alpha: 0.7),
-                                  ),
-                                ),
-                                Text(
-                                  'Fett gesamt: ${_analysisResult!.fat} g',
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.color
-                                        ?.withValues(alpha: 0.7),
-                                  ),
-                                ),
-                                Text(
-                                  'Kohlenhydrate gesamt: ${_analysisResult!.carbs} g',
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.color
-                                        ?.withValues(alpha: 0.7),
-                                  ),
-                                ),
-                                if (_analysisResult!.sugar != null)
-                                  Text(
-                                    '  davon Zucker: ${_analysisResult!.sugar} g',
-                                    style: TextStyle(
-                                      color: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.color
-                                          ?.withValues(alpha: 0.7),
+                              ),
+                            ] else ...[
+                              Text(
+                                _errorMessage ??
+                                    'Konnte Bild nicht analysieren.',
+                                style: const TextStyle(color: Colors.redAccent),
+                              ),
+                              const SizedBox(height: 24),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  ElevatedButton.icon(
+                                    onPressed: _takePhoto,
+                                    icon: const Icon(Icons.refresh),
+                                    label: const Text('Neu'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.grey.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                      foregroundColor: Colors.black87,
                                     ),
                                   ),
-                                if (_analysisResult!.dietaryFiber != null)
-                                  Text(
-                                    'Ballaststoffe: ${_analysisResult!.dietaryFiber} g',
-                                    style: TextStyle(
-                                      color: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.color
-                                          ?.withValues(alpha: 0.7),
+                                  const SizedBox(width: 16),
+                                  ElevatedButton.icon(
+                                    onPressed: _analyzeImage,
+                                    icon: const Icon(Icons.auto_awesome),
+                                    label: const Text('Erneut versuchen'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor:
+                                          ViTrendsTheme.electricBlue,
+                                      foregroundColor: Colors.black,
                                     ),
                                   ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Mikronährstoffe:',
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).textTheme.titleSmall?.color,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                ...[
-                                  if (_analysisResult!.calcium != null)
-                                    'Kalzium: ${_analysisResult!.calcium} mg',
-                                  if (_analysisResult!.iron != null)
-                                    'Eisen: ${_analysisResult!.iron} mg',
-                                  if (_analysisResult!.potassium != null)
-                                    'Kalium: ${_analysisResult!.potassium} mg',
-                                  if (_analysisResult!.zinc != null)
-                                    'Zink: ${_analysisResult!.zinc} mg',
-                                  if (_analysisResult!.vitaminC != null)
-                                    'Vitamin C: ${_analysisResult!.vitaminC} mg',
-                                ].map(
-                                  (t) => Text(
-                                    t,
-                                    style: TextStyle(
-                                      color: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.color
-                                          ?.withValues(alpha: 0.7),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: 24),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 16.0),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                    ),
+                    if (_analysisResult != null)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 10,
+                              offset: const Offset(0, -2),
+                            ),
+                          ],
+                        ),
+                        child: SafeArea(
+                          top: false,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              ElevatedButton(
-                                onPressed: _takePhoto,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.grey.withValues(
-                                    alpha: 0.3,
-                                  ),
-                                  foregroundColor: Colors.black87,
-                                ),
-                                child: const Text('Neu'),
-                              ),
-                              const SizedBox(width: 8),
-                              ElevatedButton(
-                                onPressed: () => context.pop(),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.red.withValues(
-                                    alpha: 0.6,
-                                  ),
-                                  foregroundColor: Colors.black87,
-                                ),
-                                child: const Text('Abbrechen'),
-                              ),
-                              const SizedBox(width: 8),
-                              ElevatedButton(
-                                onPressed: () async {
-                                  final messenger = ScaffoldMessenger.of(
-                                    context,
-                                  );
-                                  final healthData = LocalHealthDataSource();
-                                  await healthData.saveNutritionData(
-                                    _analysisResult!,
-                                  );
-                                  if (context.mounted) {
-                                    messenger.showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Nährwerte gespeichert!'),
-                                        backgroundColor:
-                                            ViTrendsTheme.mintGreen,
-                                      ),
-                                    );
-                                    context.pop();
-                                  }
+                              SwitchListTile(
+                                value: _saveAsStandardDish,
+                                onChanged: (val) {
+                                  setState(() {
+                                    _saveAsStandardDish = val;
+                                  });
                                 },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: ViTrendsTheme.electricBlue,
-                                  foregroundColor: Colors.black,
+                                title: const Text(
+                                  'Als Standardgericht merken',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                                child: const Text('Speichern'),
+                                activeThumbColor: ViTrendsTheme.electricBlue,
+                                activeTrackColor: ViTrendsTheme.electricBlue
+                                    .withValues(alpha: 0.5),
+                                controlAffinity:
+                                    ListTileControlAffinity.trailing,
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: 16.0,
+                                  left: 16,
+                                  right: 16,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        onPressed: _takePhoto,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.grey
+                                              .withValues(alpha: 0.3),
+                                          foregroundColor: Colors.black87,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 16,
+                                          ),
+                                        ),
+                                        child: const Text('Neu'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        onPressed: () => context.pop(),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.red
+                                              .withValues(alpha: 0.6),
+                                          foregroundColor: Colors.black87,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 16,
+                                          ),
+                                        ),
+                                        child: const Text('Abbrechen'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      flex: 2,
+                                      child: ElevatedButton(
+                                        onPressed: () async {
+                                          final messenger =
+                                              ScaffoldMessenger.of(context);
+
+                                          // 1. Always save to Health
+                                          final healthData =
+                                              LocalHealthDataSource();
+                                          await healthData.saveNutritionData(
+                                            _analysisResult!,
+                                          );
+
+                                          // 2. Conditionally save as standard dish
+                                          if (_saveAsStandardDish) {
+                                            final dishService =
+                                                StandardDishService();
+                                            await dishService
+                                                .saveAsStandardDish(
+                                                  result: _analysisResult!,
+                                                  originalImagePath:
+                                                      _currentImagePath!,
+                                                );
+                                          }
+
+                                          if (context.mounted) {
+                                            messenger.showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  _saveAsStandardDish
+                                                      ? 'Gespeichert & als Standardgericht gemerkt!'
+                                                      : 'Erfolgreich gespeichert!',
+                                                ),
+                                                backgroundColor:
+                                                    ViTrendsTheme.mintGreen,
+                                              ),
+                                            );
+                                            context.pop();
+                                          }
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor:
+                                              ViTrendsTheme.electricBlue,
+                                          foregroundColor: Colors.black,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 16,
+                                          ),
+                                        ),
+                                        child: const Text('Speichern'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ] else ...[
-                      Text(
-                        _errorMessage ?? 'Konnte Bild nicht analysieren.',
-                        style: const TextStyle(color: Colors.redAccent),
-                      ),
-                      const SizedBox(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: _takePhoto,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Neu'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.grey.withValues(
-                                alpha: 0.3,
-                              ),
-                              foregroundColor: Colors.black87,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          ElevatedButton.icon(
-                            onPressed: _analyzeImage,
-                            icon: const Icon(Icons.auto_awesome),
-                            label: const Text('Erneut versuchen'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: ViTrendsTheme.electricBlue,
-                              foregroundColor: Colors.black,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
                   ],
                 ),
               )
