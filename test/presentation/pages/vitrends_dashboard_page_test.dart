@@ -45,8 +45,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify page titles and text are present
-      expect(find.text('KI Food Scanner'), findsOneWidget);
-      expect(find.text('Was isst du gerade?'), findsOneWidget);
+      expect(find.text('Foodscanner'), findsOneWidget);
+      expect(find.text('KI-Analyse'), findsOneWidget);
 
       // Verify that 4 SmartCard widgets are rendered
       expect(find.byType(SmartCard), findsNWidgets(4));
