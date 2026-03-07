@@ -114,6 +114,7 @@ class AiService {
       Do not include any other text, markdown formatting, or explanations. Just the raw JSON object.
       ''';
 
+      debugPrint('DEBUG: AI Prompt:\n$prompt');
       final response = await _model.generateContent([
         Content.multi([TextPart(prompt), DataPart('image/jpeg', bytes)]),
       ]);
