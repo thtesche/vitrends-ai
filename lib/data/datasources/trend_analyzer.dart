@@ -11,7 +11,8 @@ class TrendAnalyzer implements AiRepository {
 
   TrendAnalyzer() {
     final apiKey = dotenv.env['GEMINI_API_KEY'] ?? '';
-    final modelName = dotenv.env['GEMINI_MODEL'] ?? 'gemma-3-27b-it';
+    final modelName =
+        dotenv.env['GEMINI_MODEL'] ?? 'gemini-3.1-flash-lite-preview';
     _model = GenerativeModel(model: modelName, apiKey: apiKey);
   }
 
