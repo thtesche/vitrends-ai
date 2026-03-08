@@ -34,125 +34,128 @@ class StandardDishesPage extends ConsumerWidget {
             );
           }
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: dishes.length,
-            itemBuilder: (context, index) {
-              final dish = dishes[index];
-              return Dismissible(
-                key: ValueKey(dish.id ?? dish.name),
-                direction: DismissDirection.endToStart,
-                onDismissed: (direction) async {
-                  final service = StandardDishService();
-                  // 1. Delete from DB but keep the image file for now
-                  await service.deleteDish(dish, deleteFile: false);
-                  ref.invalidate(standardDishesProvider);
+          return SafeArea(
+            top: false,
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              itemCount: dishes.length,
+              itemBuilder: (context, index) {
+                final dish = dishes[index];
+                return Dismissible(
+                  key: ValueKey(dish.id ?? dish.name),
+                  direction: DismissDirection.endToStart,
+                  onDismissed: (direction) async {
+                    final service = StandardDishService();
+                    // 1. Delete from DB but keep the image file for now
+                    await service.deleteDish(dish, deleteFile: false);
+                    ref.invalidate(standardDishesProvider);
 
-                  if (context.mounted) {
-                    final snackBarController = ScaffoldMessenger.of(context)
-                        .showSnackBar(
-                          SnackBar(
-                            content: Text('${dish.name} gelöscht'),
-                            backgroundColor: Colors.redAccent,
-                            duration: const Duration(seconds: 4),
-                            action: SnackBarAction(
-                              label: 'Rückgängig',
-                              textColor: Colors.white,
-                              onPressed: () async {
-                                // 2. Restore dish to DB
-                                await service.addDish(dish);
-                                ref.invalidate(standardDishesProvider);
-                              },
+                    if (context.mounted) {
+                      final snackBarController = ScaffoldMessenger.of(context)
+                          .showSnackBar(
+                            SnackBar(
+                              content: Text('${dish.name} gelöscht'),
+                              backgroundColor: Colors.redAccent,
+                              duration: const Duration(seconds: 4),
+                              action: SnackBarAction(
+                                label: 'Rückgängig',
+                                textColor: Colors.white,
+                                onPressed: () async {
+                                  // 2. Restore dish to DB
+                                  await service.addDish(dish);
+                                  ref.invalidate(standardDishesProvider);
+                                },
+                              ),
                             ),
-                          ),
-                        );
+                          );
 
-                    // 3. Delayed cleanup: Delete image only if SnackBar wasn't closed by 'Undo' action
-                    snackBarController.closed.then((reason) {
-                      if (reason != SnackBarClosedReason.action) {
-                        service.deleteImageFile(dish.imagePath);
-                      }
-                    });
-                  }
-                },
-                background: Container(
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.only(right: 24),
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.redAccent,
-                    borderRadius: BorderRadius.circular(16),
+                      // 3. Delayed cleanup: Delete image only if SnackBar wasn't closed by 'Undo' action
+                      snackBarController.closed.then((reason) {
+                        if (reason != SnackBarClosedReason.action) {
+                          service.deleteImageFile(dish.imagePath);
+                        }
+                      });
+                    }
+                  },
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 24),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.delete_outline,
+                      color: Colors.white,
+                      size: 28,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.delete_outline,
-                    color: Colors.white,
-                    size: 28,
-                  ),
-                ),
-                child: Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(12),
-                    leading: dish.imagePath != null
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.file(
-                              File(dish.imagePath!),
+                  child: Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(12),
+                      leading: dish.imagePath != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                File(dish.imagePath!),
+                                width: 60,
+                                height: 60,
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                          : Container(
                               width: 60,
                               height: 60,
-                              fit: BoxFit.cover,
+                              decoration: BoxDecoration(
+                                color: Colors.grey[200],
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.restaurant),
                             ),
-                          )
-                        : Container(
-                            width: 60,
-                            height: 60,
-                            decoration: BoxDecoration(
-                              color: Colors.grey[200],
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(Icons.restaurant),
-                          ),
-                    title: Text(
-                      dish.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text(
-                      '${dish.kcal.toInt()} kcal • ${dish.usageCount}x genutzt',
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(
-                        Icons.add_task,
-                        color: ViTrendsTheme.electricBlue,
+                      title: Text(
+                        dish.name,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      tooltip: 'In Health speichern',
-                      onPressed: () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        final healthData = LocalHealthDataSource();
-                        final dishService = StandardDishService();
+                      subtitle: Text(
+                        '${dish.kcal.toInt()} kcal • ${dish.usageCount}x genutzt',
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(
+                          Icons.add_task,
+                          color: ViTrendsTheme.electricBlue,
+                        ),
+                        tooltip: 'In Health speichern',
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final healthData = LocalHealthDataSource();
+                          final dishService = StandardDishService();
 
-                        await healthData.saveNutritionData(
-                          dish.toNutritionResult(),
-                        );
-                        if (dish.id != null) {
-                          await dishService.logUsage(dish.id!);
-                          ref.invalidate(standardDishesProvider);
-                        }
+                          await healthData.saveNutritionData(
+                            dish.toNutritionResult(),
+                          );
+                          if (dish.id != null) {
+                            await dishService.logUsage(dish.id!);
+                            ref.invalidate(standardDishesProvider);
+                          }
 
-                        messenger.showSnackBar(
-                          const SnackBar(
-                            content: Text('In Health gespeichert!'),
-                            backgroundColor: ViTrendsTheme.mintGreen,
-                          ),
-                        );
-                      },
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text('In Health gespeichert!'),
+                              backgroundColor: ViTrendsTheme.mintGreen,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

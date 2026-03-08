@@ -125,10 +125,12 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
 
   void _showRefineSheet() {
     _refineController.clear();
+    final scrollController = ScrollController();
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
         return Consumer(
@@ -138,123 +140,35 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
             return StatefulBuilder(
               builder: (context, setModalState) {
                 return Container(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height,
-                  ),
+                  width: double.infinity,
+                  height: MediaQuery.of(context).size.height,
                   padding: EdgeInsets.only(
                     bottom: MediaQuery.of(context).viewInsets.bottom,
                   ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).scaffoldBackgroundColor,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(24),
-                    ),
                   ),
                   child: SafeArea(
-                    bottom: true,
                     child: Padding(
                       padding: const EdgeInsets.all(24.0),
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Analyse verfeinern',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Analyse verfeinern',
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close),
+                                onPressed: () => Navigator.pop(context),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 16),
-                          Expanded(
-                            child: wordsAsync.when(
-                              data: (wordsMap) {
-                                if (wordsMap.isEmpty) {
-                                  return const Text(
-                                    'Noch keine Wörter vorhanden.',
-                                  );
-                                }
-
-                                // Sort by count and take top 50
-                                final sortedEntries = wordsMap.entries.toList()
-                                  ..sort((a, b) => b.value.compareTo(a.value));
-                                final topWords = sortedEntries
-                                    .take(50)
-                                    .toList();
-
-                                return SingleChildScrollView(
-                                  child: Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: topWords.map((entry) {
-                                      final word = entry.key;
-                                      const double fontSize = 16;
-
-                                      return GestureDetector(
-                                        onTap: () async {
-                                          final currentText = _refineController
-                                              .text
-                                              .trim();
-                                          if (currentText.isEmpty) {
-                                            _refineController.text = '$word ';
-                                          } else if (!currentText.contains(
-                                            word,
-                                          )) {
-                                            _refineController.text =
-                                                '$currentText $word ';
-                                          }
-                                          // Move cursor to end
-                                          _refineController.selection =
-                                              TextSelection.fromPosition(
-                                                TextPosition(
-                                                  offset: _refineController
-                                                      .text
-                                                      .length,
-                                                ),
-                                              );
-
-                                          await ref
-                                              .read(
-                                                refinementWordsProvider
-                                                    .notifier,
-                                              )
-                                              .incrementWord(word);
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: ViTrendsTheme.electricBlue
-                                                .withValues(alpha: 0.15),
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                            border: Border.all(
-                                              color: ViTrendsTheme.electricBlue,
-                                              width: 1.5,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            word,
-                                            style: const TextStyle(
-                                              fontSize: fontSize,
-                                              color: Colors.black,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
-                                  ),
-                                );
-                              },
-                              loading: () => const Center(
-                                child: CircularProgressIndicator(),
-                              ),
-                              error: (e, _) => Text('Fehler: $e'),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
                           TextField(
                             controller: _refineController,
                             autofocus: false,
@@ -263,10 +177,14 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
+                              fillColor: ViTrendsTheme.electricBlue.withValues(
+                                alpha: 0.05,
+                              ),
+                              filled: true,
                             ),
                             maxLines: 2,
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 16),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
@@ -306,7 +224,119 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 24),
+                          Text(
+                            'Häufige Ergänzungen:',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(color: Colors.grey[600]),
+                          ),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            child: wordsAsync.when(
+                              data: (wordsMap) {
+                                if (wordsMap.isEmpty) {
+                                  return const Text(
+                                    'Noch keine Wörter vorhanden.',
+                                  );
+                                }
+
+                                // Sort by count and take top 50
+                                final sortedEntries = wordsMap.entries.toList()
+                                  ..sort((a, b) => b.value.compareTo(a.value));
+                                final topWords = sortedEntries
+                                    .take(50)
+                                    .toList();
+
+                                return Theme(
+                                  data: Theme.of(context).copyWith(
+                                    scrollbarTheme: ScrollbarThemeData(
+                                      thumbColor: WidgetStateProperty.all(
+                                        ViTrendsTheme.electricBlue,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Scrollbar(
+                                    controller: scrollController,
+                                    thumbVisibility: true,
+                                    child: SingleChildScrollView(
+                                      controller: scrollController,
+                                      child: Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: topWords.map((entry) {
+                                          final word = entry.key;
+                                          const double fontSize = 16;
+
+                                          return GestureDetector(
+                                            onTap: () async {
+                                              final currentText =
+                                                  _refineController.text.trim();
+                                              if (currentText.isEmpty) {
+                                                _refineController.text =
+                                                    '$word ';
+                                              } else if (!currentText.contains(
+                                                word,
+                                              )) {
+                                                _refineController.text =
+                                                    '$currentText $word ';
+                                              }
+                                              // Move cursor to end
+                                              _refineController.selection =
+                                                  TextSelection.fromPosition(
+                                                    TextPosition(
+                                                      offset: _refineController
+                                                          .text
+                                                          .length,
+                                                    ),
+                                                  );
+
+                                              await ref
+                                                  .read(
+                                                    refinementWordsProvider
+                                                        .notifier,
+                                                  )
+                                                  .incrementWord(word);
+                                            },
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 8,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: ViTrendsTheme
+                                                    .electricBlue
+                                                    .withValues(alpha: 0.15),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: ViTrendsTheme
+                                                      .electricBlue,
+                                                  width: 1.5,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                word,
+                                                style: const TextStyle(
+                                                  fontSize: fontSize,
+                                                  color: Colors.black,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                              loading: () => const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                              error: (e, _) => Text('Fehler: $e'),
+                            ),
+                          ),
                         ],
                       ),
                     ),
