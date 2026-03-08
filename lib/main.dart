@@ -20,6 +20,8 @@ class ViTrendsApp extends ConsumerWidget {
       title: 'ViTrends AI',
       debugShowCheckedModeBanner: false,
       theme: ViTrendsTheme.lightTheme,
+      darkTheme: ViTrendsTheme.darkTheme,
+      themeMode: ThemeMode.dark,
       routerConfig: appRouter,
     );
   }

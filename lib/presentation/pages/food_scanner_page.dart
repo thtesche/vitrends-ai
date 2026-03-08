@@ -228,7 +228,13 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                           Text(
                             'Häufige Ergänzungen:',
                             style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(color: Colors.grey[600]),
+                                ?.copyWith(
+                                  color:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.grey[400]
+                                      : Colors.grey[600],
+                                ),
                           ),
                           const SizedBox(height: 12),
                           Expanded(
@@ -317,9 +323,16 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                               ),
                                               child: Text(
                                                 word,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: fontSize,
-                                                  color: Colors.black,
+                                                  color:
+                                                      Theme.of(
+                                                            context,
+                                                          ).brightness ==
+                                                          Brightness.dark
+                                                      ? ViTrendsTheme
+                                                            .electricBlue
+                                                      : Colors.black,
                                                   fontWeight: FontWeight.w600,
                                                 ),
                                               ),
