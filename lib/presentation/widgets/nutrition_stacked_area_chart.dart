@@ -153,13 +153,16 @@ class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 22,
-                      interval: data.length > 7 ? 7 : 1,
+                      interval: data.length > 20
+                          ? 10
+                          : (data.length > 7 ? 7 : 1),
                       getTitlesWidget: (value, meta) {
                         final index = value.toInt();
-                        if (index < 0 || index >= data.length)
+                        if (index < 0 || index >= data.length) {
                           return const SizedBox.shrink();
+                        }
                         return Text(
-                          "\${data[index].date.day}.\${data[index].date.month}.",
+                          "${data[index].date.day}.${data[index].date.month}.",
                           style: const TextStyle(
                             fontSize: 10,
                             color: Colors.grey,
@@ -180,7 +183,7 @@ class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
 
                         return Text(
                           _currentMode == ChartMode.percentage
-                              ? "\${value.toInt()}%"
+                              ? "${value.toInt()}%"
                               : value.toInt().toString(),
                           style: const TextStyle(
                             fontSize: 10,
