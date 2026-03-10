@@ -9,7 +9,6 @@ import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
 import 'package:vitrends_ai/core/providers/water_provider.dart';
 import 'package:vitrends_ai/core/providers/body_provider.dart';
 import 'package:vitrends_ai/core/providers/settings_provider.dart';
-import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
 
 class MockSettingsNotifier extends SettingsNotifier {
   @override

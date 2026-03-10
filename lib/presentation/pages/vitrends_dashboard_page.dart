@@ -421,13 +421,13 @@ class _ActionCard extends StatelessWidget {
           child: Stack(
             children: [
               Positioned(
-                right: -10,
-                bottom: -10,
+                right: 8,
+                bottom: 4,
                 child: Opacity(
-                  opacity: 0.15,
+                  opacity: 0.12, // Slightly more subtle
                   child: imagePath != null
-                      ? Image.asset(imagePath!, width: 70, height: 70)
-                      : Icon(icon, size: 70, color: Colors.black),
+                      ? Image.asset(imagePath!, width: 64, height: 64)
+                      : Icon(icon, size: 64, color: Colors.black),
                 ),
               ),
               Padding(
