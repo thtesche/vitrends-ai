@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +7,6 @@ import '../../../core/providers/heart_rate_provider.dart';
 import '../../../core/providers/blood_pressure_provider.dart';
 import '../../../core/providers/ai_insights_provider.dart';
 import '../../../core/theme/vitrends_theme.dart';
-import 'dart:math' as math;
 
 class CardioDetailsPage extends ConsumerStatefulWidget {
   const CardioDetailsPage({super.key});
@@ -188,11 +188,12 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
             }
 
             final spots = data.asMap().entries.map((e) {
-              return FlSpot(e.key.toDouble(), e.value);
+              return FlSpot(e.key.toDouble(), e.value.value);
             }).toList();
 
-            final minVal = data.fold(data.first, math.min) - 5;
-            final maxVal = data.fold(data.first, math.max) + 5;
+            final values = data.map((e) => e.value).toList();
+            final minVal = values.fold(values.first, math.min) - 5;
+            final maxVal = values.fold(values.first, math.max) + 5;
 
             // Calculate linear regression for the trend line
             final n = data.length;
@@ -203,8 +204,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
 
             for (int i = 0; i < n; i++) {
               sumX += i;
-              sumY += data[i];
-              sumXY += i * data[i];
+              sumY += data[i].value;
+              sumXY += i * data[i].value;
               sumX2 += i * i;
             }
 
@@ -238,8 +239,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                 ),
                 const SizedBox(height: 24),
                 SizedBox(
-                  height:
-                      200, // Feste Höhe, damit die Kachel nicht unendlich wächst
+                  height: 220,
                   child: LineChart(
                     LineChartData(
                       gridData: FlGridData(
@@ -262,8 +262,28 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         topTitles: const AxisTitles(
                           sideTitles: SideTitles(showTitles: false),
                         ),
-                        bottomTitles: const AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 22,
+                            interval: data.length > 20
+                                ? 10
+                                : (data.length > 7 ? 7 : 1),
+                            getTitlesWidget: (value, meta) {
+                              final index = value.toInt();
+                              if (index < 0 || index >= data.length) {
+                                return const SizedBox.shrink();
+                              }
+                              final date = data[index].timestamp;
+                              return Text(
+                                '${date.day}.${date.month}.',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: Colors.grey,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                         leftTitles: AxisTitles(
                           sideTitles: SideTitles(
@@ -299,8 +319,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         LineChartBarData(
                           spots: spots,
                           isCurved: true,
-                          curveSmoothness:
-                              0.35, // Added curve smoothness for better interpolation
+                          curveSmoothness: 0.35,
                           color: ViTrendsTheme.mintGreen,
                           barWidth: 3,
                           isStrokeCapRound: true,
@@ -444,7 +463,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                 ),
                 const SizedBox(height: 24),
                 SizedBox(
-                  height: 200,
+                  height: 220,
                   child: LineChart(
                     LineChartData(
                       gridData: FlGridData(
@@ -467,8 +486,28 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         topTitles: const AxisTitles(
                           sideTitles: SideTitles(showTitles: false),
                         ),
-                        bottomTitles: const AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 22,
+                            interval: data.length > 20
+                                ? 10
+                                : (data.length > 7 ? 7 : 1),
+                            getTitlesWidget: (value, meta) {
+                              final index = value.toInt();
+                              if (index < 0 || index >= data.length) {
+                                return const SizedBox.shrink();
+                              }
+                              final date = data[index].timestamp;
+                              return Text(
+                                '${date.day}.${date.month}.',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: Colors.grey,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                         leftTitles: AxisTitles(
                           sideTitles: SideTitles(

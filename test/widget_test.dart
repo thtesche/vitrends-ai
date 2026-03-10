@@ -16,7 +16,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          heartRateProvider.overrideWith((ref) => Future.value([60.0])),
+          heartRateProvider.overrideWith(
+            (ref) => Future.value([HeartRateData(60.0, DateTime.now())]),
+          ),
           heartRateInsightProvider.overrideWith((ref) => Future.value('mock')),
           nutritionProvider.overrideWith(
             (ref) => Future.value(<DailyNutrition>[]),

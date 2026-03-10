@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 import '../../domain/entities/vital_data.dart';
@@ -11,8 +12,9 @@ import 'heart_rate_provider.dart' show healthDataSourceProvider;
 class BloodPressureData {
   final double systolic;
   final double diastolic;
+  final DateTime timestamp;
 
-  BloodPressureData(this.systolic, this.diastolic);
+  BloodPressureData(this.systolic, this.diastolic, this.timestamp);
 }
 
 Future<List<BloodPressureData>> _fetchBloodPressureData(
@@ -35,21 +37,21 @@ Future<List<BloodPressureData>> _fetchBloodPressureData(
         .where((d) => d.type == HealthDataType.BLOOD_PRESSURE_DIASTOLIC.name)
         .toList();
 
-    Map<String, List<double>> dailySystolic = {};
-    Map<String, List<double>> dailyDiastolic = {};
+    Map<String, List<VitalData>> dailySystolic = {};
+    Map<String, List<VitalData>> dailyDiastolic = {};
 
     // Group by day for Systolic
     for (var data in systolicData) {
       final dateKey =
           '${data.timestamp.year}-${data.timestamp.month.toString().padLeft(2, '0')}-${data.timestamp.day.toString().padLeft(2, '0')}';
-      dailySystolic.putIfAbsent(dateKey, () => []).add(data.value);
+      dailySystolic.putIfAbsent(dateKey, () => []).add(data);
     }
 
     // Group by day for Diastolic
     for (var data in diastolicData) {
       final dateKey =
           '${data.timestamp.year}-${data.timestamp.month.toString().padLeft(2, '0')}-${data.timestamp.day.toString().padLeft(2, '0')}';
-      dailyDiastolic.putIfAbsent(dateKey, () => []).add(data.value);
+      dailyDiastolic.putIfAbsent(dateKey, () => []).add(data);
     }
 
     final sortedDays = {...dailySystolic.keys, ...dailyDiastolic.keys}.toList()
@@ -58,23 +60,31 @@ Future<List<BloodPressureData>> _fetchBloodPressureData(
     List<BloodPressureData> finalDailyBP = [];
 
     for (var day in sortedDays) {
-      // Average of the day if there are multiple readings, or just the single reading
       double sysAvg = 120.0;
       double diaAvg = 80.0;
+      DateTime timestamp = DateTime.parse(day);
 
       if (dailySystolic.containsKey(day) && dailySystolic[day]!.isNotEmpty) {
         sysAvg =
-            dailySystolic[day]!.reduce((a, b) => a + b) /
+            dailySystolic[day]!.fold(0.0, (sum, e) => sum + e.value) /
             dailySystolic[day]!.length;
+        timestamp = dailySystolic[day]!.last.timestamp;
       }
       if (dailyDiastolic.containsKey(day) && dailyDiastolic[day]!.isNotEmpty) {
         diaAvg =
-            dailyDiastolic[day]!.reduce((a, b) => a + b) /
+            dailyDiastolic[day]!.fold(0.0, (sum, e) => sum + e.value) /
             dailyDiastolic[day]!.length;
+        if (!dailySystolic.containsKey(day)) {
+          timestamp = dailyDiastolic[day]!.last.timestamp;
+        }
       }
 
       finalDailyBP.add(
-        BloodPressureData(sysAvg.roundToDouble(), diaAvg.roundToDouble()),
+        BloodPressureData(
+          sysAvg.roundToDouble(),
+          diaAvg.roundToDouble(),
+          timestamp,
+        ),
       );
     }
 
@@ -82,35 +92,27 @@ Future<List<BloodPressureData>> _fetchBloodPressureData(
       debugPrint(
         "DEBUG CHART DATA: No blood pressure data found. Returning mock data.",
       );
-      return [
-        BloodPressureData(120, 80),
-        BloodPressureData(118, 78),
-        BloodPressureData(122, 81),
-        BloodPressureData(115, 75),
-        BloodPressureData(121, 79),
-        BloodPressureData(125, 82),
-        BloodPressureData(119, 78),
-      ];
-    }
-
-    // Pad with the first available values if not enough points for a nice chart
-    if (finalDailyBP.length < 2) {
-      return [BloodPressureData(120, 80), ...finalDailyBP];
+      return List.generate(days, (i) {
+        final date = now.subtract(Duration(days: days - 1 - i));
+        return BloodPressureData(
+          115.0 + math.Random().nextInt(15),
+          75.0 + math.Random().nextInt(10),
+          date,
+        );
+      });
     }
 
     return finalDailyBP;
   } catch (e) {
     debugPrint("Error fetching blood pressure: $e");
-    // Return mock data for UI testing especially when running on macOS where health connect doesn't work
-    return [
-      BloodPressureData(120, 80),
-      BloodPressureData(118, 78),
-      BloodPressureData(122, 81),
-      BloodPressureData(115, 75),
-      BloodPressureData(121, 79),
-      BloodPressureData(125, 82),
-      BloodPressureData(119, 78),
-    ];
+    return List.generate(days, (i) {
+      final date = now.subtract(Duration(days: days - 1 - i));
+      return BloodPressureData(
+        115.0 + math.Random().nextInt(15),
+        75.0 + math.Random().nextInt(10),
+        date,
+      );
+    });
   }
 }
 

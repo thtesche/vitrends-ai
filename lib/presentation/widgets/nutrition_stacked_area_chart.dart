@@ -152,7 +152,7 @@ class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 22,
+                      reservedSize: 30,
                       interval: data.length > 20
                           ? 10
                           : (data.length > 7 ? 7 : 1),
@@ -161,11 +161,15 @@ class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
                         if (index < 0 || index >= data.length) {
                           return const SizedBox.shrink();
                         }
-                        return Text(
-                          "${data[index].date.day}.${data[index].date.month}.",
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.grey,
+                        return SideTitleWidget(
+                          meta: meta,
+                          space: 8,
+                          child: Text(
+                            "${data[index].date.day}.${data[index].date.month}.",
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: Colors.grey,
+                            ),
                           ),
                         );
                       },
@@ -174,20 +178,20 @@ class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 40,
-                      maxIncluded: false,
-                      minIncluded: false,
+                      reservedSize: 45,
                       getTitlesWidget: (value, meta) {
-                        // Skip drawing 0 for less clutter
                         if (value == 0) return const SizedBox.shrink();
 
-                        return Text(
-                          _currentMode == ChartMode.percentage
-                              ? "${value.toInt()}%"
-                              : value.toInt().toString(),
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: Colors.grey,
+                        return SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            _currentMode == ChartMode.percentage
+                                ? "${value.toInt()}%"
+                                : "${value.toInt()}",
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: Colors.grey,
+                            ),
                           ),
                         );
                       },

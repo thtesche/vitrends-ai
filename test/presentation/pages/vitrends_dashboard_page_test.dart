@@ -3,13 +3,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vitrends_ai/presentation/pages/vitrends_dashboard_page.dart';
-import 'package:vitrends_ai/presentation/widgets/smart_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vitrends_ai/core/providers/heart_rate_provider.dart';
+import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
+import 'package:vitrends_ai/core/providers/water_provider.dart';
+import 'package:vitrends_ai/core/providers/body_provider.dart';
+import 'package:vitrends_ai/core/providers/settings_provider.dart';
+import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
+
+class MockSettingsNotifier extends SettingsNotifier {
+  @override
+  Future<UserSettings> build() async {
+    return UserSettings(
+      birthYear: 1990,
+      height: 1.75,
+      weight: 75.0,
+      heartRateTarget: 60.0,
+      activityTarget: 10000,
+      sleepTarget: 8.0,
+      nutritionTarget: 2000,
+    );
+  }
+}
 
 void main() {
   group('ViTrendsDashboardPage Tests', () {
-    testWidgets('renders 4 SmartCards in a Grid', (WidgetTester tester) async {
+    testWidgets('renders 6 SmartCards in a List', (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
 
       // Create a test GoRouter
@@ -31,33 +50,114 @@ void main() {
         ProviderScope(
           overrides: [
             heartRateProvider.overrideWith(
-              (ref) => Future.value([60.0, 62.0, 61.0, 59.0, 60.0, 58.0]),
+              (ref) => Future.value([
+                HeartRateData(60.0, DateTime.now()),
+                HeartRateData(
+                  60.0,
+                  DateTime.now().subtract(const Duration(days: 5)),
+                ),
+                HeartRateData(
+                  62.0,
+                  DateTime.now().subtract(const Duration(days: 4)),
+                ),
+                HeartRateData(
+                  61.0,
+                  DateTime.now().subtract(const Duration(days: 3)),
+                ),
+                HeartRateData(
+                  59.0,
+                  DateTime.now().subtract(const Duration(days: 2)),
+                ),
+                HeartRateData(
+                  60.0,
+                  DateTime.now().subtract(const Duration(days: 1)),
+                ),
+              ]),
             ),
             heartRateInsightProvider.overrideWith(
               (ref) => Future.value('All good'),
+            ),
+            settingsProvider.overrideWith(() => MockSettingsNotifier()),
+            nutritionProvider.overrideWith(
+              (ref) => Future.value([
+                DailyNutrition(
+                  date: DateTime.now(),
+                  kcal: 2000,
+                  protein: 150,
+                  carbs: 250,
+                  fat: 70,
+                ),
+              ]),
+            ),
+            nutritionAiInsightProvider.overrideWith(
+              (ref) => Future.value('Nutrition is fine'),
+            ),
+            waterProvider.overrideWith((ref) => Future.value([2.0, 2.5, 2.2])),
+            bodyWeightProvider.overrideWith(
+              (ref) => Future.value([75.0, 74.8, 75.2]),
             ),
           ],
           child: MaterialApp.router(routerConfig: testRouter),
         ),
       );
 
-      // Wait for FutureProviders to complete
       await tester.pumpAndSettle();
 
-      // Verify page titles and text are present
+      // Verify individual SmartCard titles (top to bottom)
+      expect(find.text('Ruhepuls'), findsOneWidget); // Is at the top
+
+      final scrollable = find.byType(Scrollable).first;
+
+      await tester.dragUntilVisible(
+        find.text('Activity'),
+        scrollable,
+        const Offset(0, -200),
+      );
+      expect(find.text('Activity'), findsOneWidget);
+
+      await tester.dragUntilVisible(
+        find.text('Sleep'),
+        scrollable,
+        const Offset(0, -200),
+      );
+      expect(find.text('Sleep'), findsOneWidget);
+
+      await tester.dragUntilVisible(
+        find.text('Nutrition'),
+        scrollable,
+        const Offset(0, -200),
+      );
+      expect(find.text('Nutrition'), findsOneWidget);
+
+      await tester.dragUntilVisible(
+        find.text('Wasser'),
+        scrollable,
+        const Offset(0, -200),
+      );
+      expect(find.text('Wasser'), findsOneWidget);
+
+      await tester.dragUntilVisible(
+        find.text('Körper'),
+        scrollable,
+        const Offset(0, -200),
+      );
+      expect(find.text('Körper'), findsOneWidget);
+
+      // Verify action cards at the bottom
+      await tester.dragUntilVisible(
+        find.text('Foodscanner'),
+        scrollable,
+        const Offset(0, -200),
+      );
       expect(find.text('Foodscanner'), findsOneWidget);
       expect(find.text('KI-Analyse'), findsOneWidget);
 
-      // Verify that 4 SmartCard widgets are rendered
-      expect(find.byType(SmartCard), findsNWidgets(4));
-
-      // Verify individual SmartCard titles
-      expect(find.text('Ruhepuls'), findsOneWidget);
-      expect(find.text('Activity'), findsOneWidget);
-      expect(find.text('Sleep'), findsOneWidget);
-      expect(find.text('Nutrition'), findsOneWidget);
-
-      // Verify routing on card tap
+      // Verify routing on card tap (scroll back up)
+      await tester.dragUntilVisible(
+        find.text('Ruhepuls'),
+        scrollable,
+        const Offset(0, 500),
+      );
       await tester.tap(find.text('Ruhepuls'));
       await tester.pumpAndSettle();
 

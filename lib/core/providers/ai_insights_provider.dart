@@ -4,6 +4,7 @@ import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
 import 'blood_pressure_provider.dart';
 import 'package:flutter/foundation.dart';
+import 'dart:math' as math; // Added for math.min and math.max
 
 /// Represents a single AI-generated insight card.
 class AiInsight {
@@ -137,13 +138,15 @@ final cardioAiInsightProvider = FutureProvider<String?>((ref) async {
 
   final avgHR = heartRates.isEmpty
       ? 0
-      : (heartRates.reduce((a, b) => a + b) / heartRates.length).toInt();
+      : (heartRates.map((e) => e.value).reduce((a, b) => a + b) /
+                heartRates.length)
+            .toInt();
   final minHR = heartRates.isEmpty
       ? 0
-      : heartRates.reduce((a, b) => a < b ? a : b).toInt();
+      : heartRates.map((e) => e.value).reduce(math.min).toInt();
   final maxHR = heartRates.isEmpty
       ? 0
-      : heartRates.reduce((a, b) => a > b ? a : b).toInt();
+      : heartRates.map((e) => e.value).reduce(math.max).toInt();
 
   final lastBP = bpData.isNotEmpty
       ? "${bpData.last.systolic.toInt()}/${bpData.last.diastolic.toInt()}"

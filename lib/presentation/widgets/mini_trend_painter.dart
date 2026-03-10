@@ -36,7 +36,9 @@ class MiniTrendPainter extends CustomPainter {
     // Vermeide Division durch Null, wenn alle Werte gleich sind
     final adjustedRange = range == 0 ? 1 : range;
 
-    final stepX = size.width / (dataPoints.length - 1);
+    final stepX = dataPoints.length > 1
+        ? size.width / (dataPoints.length - 1)
+        : 0.0;
 
     for (var i = 0; i < dataPoints.length; i++) {
       final x = i * stepX;

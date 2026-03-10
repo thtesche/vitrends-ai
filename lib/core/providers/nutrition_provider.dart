@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../domain/entities/daily_nutrition.dart';
 import '../../data/datasources/local_health_datasource.dart';
 import 'ai_provider.dart';
@@ -123,8 +124,9 @@ final nutritionMacroInsightProvider = FutureProvider<String?>((ref) async {
   final avgFat = totalFat / days;
 
   final avgHr = heartRateData.isEmpty
-      ? 0
-      : heartRateData.reduce((a, b) => a + b) / heartRateData.length;
+      ? 0.0
+      : heartRateData.map((e) => e.value).reduce((a, b) => a + b) /
+            heartRateData.length;
 
   final prompt =
       '''

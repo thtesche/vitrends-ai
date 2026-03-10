@@ -52,9 +52,21 @@ void main() {
         overrides: [
           aiServiceProvider.overrideWithValue(mockAiService),
           settingsProvider.overrideWith(() => MockSettingsNotifier()),
-          heartRateDetailProvider.overrideWith((ref) async => [60, 65, 58]),
+          heartRateDetailProvider.overrideWith(
+            (ref) async => [
+              HeartRateData(
+                60,
+                DateTime.now().subtract(const Duration(days: 2)),
+              ),
+              HeartRateData(
+                65,
+                DateTime.now().subtract(const Duration(days: 1)),
+              ),
+              HeartRateData(58, DateTime.now()),
+            ],
+          ),
           bloodPressureDetailProvider.overrideWith(
-            (ref) async => [BloodPressureData(120, 80)],
+            (ref) async => [BloodPressureData(120, 80, DateTime.now())],
           ),
         ],
       );
