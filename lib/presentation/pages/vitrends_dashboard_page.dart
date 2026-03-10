@@ -27,8 +27,6 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     'nutrition',
     'water',
     'body',
-    'standard_dishes',
-    'food_scanner',
   ];
 
   @override
@@ -57,32 +55,56 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(heartRateProvider);
-          ref.invalidate(heartRateDetailProvider);
-          ref.invalidate(heartRateInsightProvider);
-          ref.invalidate(nutritionProvider);
-          ref.invalidate(nutritionAiInsightProvider);
-          ref.invalidate(waterProvider);
-          ref.invalidate(bodyWeightProvider);
+      body: Column(
+        children: [
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(heartRateProvider);
+                ref.invalidate(heartRateDetailProvider);
+                ref.invalidate(heartRateInsightProvider);
+                ref.invalidate(nutritionProvider);
+                ref.invalidate(nutritionAiInsightProvider);
+                ref.invalidate(waterProvider);
+                ref.invalidate(bodyWeightProvider);
 
-          await Future.delayed(const Duration(milliseconds: 500));
-        },
-        color: ViTrendsTheme.electricBlue,
-        child: ReorderableGridView.count(
-          crossAxisCount: 2,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          padding: const EdgeInsets.fromLTRB(16.0, 100, 16.0, 32.0),
-          onReorder: (oldIndex, newIndex) {
-            setState(() {
-              final item = _cardIds.removeAt(oldIndex);
-              _cardIds.insert(newIndex, item);
-            });
-          },
-          children: _cardIds.map((id) => _buildCard(id)).toList(),
-        ),
+                await Future.delayed(const Duration(milliseconds: 500));
+              },
+              color: ViTrendsTheme.electricBlue,
+              child: ReorderableGridView.count(
+                crossAxisCount: 2,
+                mainAxisSpacing: 16,
+                crossAxisSpacing: 16,
+                padding: const EdgeInsets.fromLTRB(16.0, 100, 16.0, 16.0),
+                onReorder: (oldIndex, newIndex) {
+                  setState(() {
+                    final item = _cardIds.removeAt(oldIndex);
+                    _cardIds.insert(newIndex, item);
+                  });
+                },
+                children: _cardIds.map((id) => _buildCard(id)).toList(),
+              ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                16.0,
+                0,
+                16.0,
+                24.0,
+              ), // Increased bottom padding for better clearance
+              child: Row(
+                children: [
+                  Expanded(child: _buildStandardDishesCard()),
+                  const SizedBox(width: 12),
+                  Expanded(child: _buildFoodScannerCard()),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -382,13 +404,13 @@ class _ActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      elevation: 4,
-      shadowColor: gradient.first.withValues(alpha: 0.3),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      elevation: 2,
+      shadowColor: gradient.first.withValues(alpha: 0.2),
       child: InkWell(
         onTap: onTap,
         child: Container(
-          height: 160,
+          height: 80, // Reduced height for bottom fixed position
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -399,46 +421,45 @@ class _ActionCard extends StatelessWidget {
           child: Stack(
             children: [
               Positioned(
-                right: -20,
-                bottom: -20,
+                right: -10,
+                bottom: -10,
                 child: Opacity(
-                  opacity: 0.2,
+                  opacity: 0.15,
                   child: imagePath != null
-                      ? Image.asset(imagePath!, width: 120, height: 120)
-                      : Icon(icon, size: 120, color: Colors.black),
+                      ? Image.asset(imagePath!, width: 70, height: 70)
+                      : Icon(icon, size: 70, color: Colors.black),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.end,
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: imagePath != null
-                          ? Image.asset(imagePath!, width: 28, height: 28)
-                          : Icon(icon, size: 28, color: Colors.black87),
-                    ),
-                    const Spacer(),
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.black.withValues(alpha: 0.6),
-                        fontWeight: FontWeight.w500,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            subtitle,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.black.withValues(alpha: 0.6),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
                     ),
                   ],

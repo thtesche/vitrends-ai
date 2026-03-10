@@ -29,7 +29,9 @@ class MockSettingsNotifier extends SettingsNotifier {
 
 void main() {
   group('ViTrendsDashboardPage Tests', () {
-    testWidgets('renders 8 tiles in a Grid', (WidgetTester tester) async {
+    testWidgets('renders 6 tiles in a Grid and 2 fixed ActionCards', (
+      WidgetTester tester,
+    ) async {
       SharedPreferences.setMockInitialValues({});
 
       // Create a test GoRouter
@@ -138,20 +140,9 @@ void main() {
       );
       expect(find.text('Körper'), findsOneWidget);
 
-      // Verify action cards at the bottom of the grid
-      await tester.dragUntilVisible(
-        find.text('Standard'),
-        scrollable,
-        const Offset(0, -200),
-      );
+      // Verify action cards are ALWAYS visible at the bottom (fixed row)
       expect(find.text('Standard'), findsOneWidget);
       expect(find.text('Gerichte'), findsOneWidget);
-
-      await tester.dragUntilVisible(
-        find.text('Foodscanner'),
-        scrollable,
-        const Offset(0, -200),
-      );
       expect(find.text('Foodscanner'), findsOneWidget);
       expect(find.text('KI-Analyse'), findsOneWidget);
 
