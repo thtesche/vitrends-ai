@@ -372,24 +372,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color:
-                Theme.of(context).appBarTheme.iconTheme?.color ??
-                Colors.black87,
-          ),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: Image.asset(
-              'assets/images/food_scanner_icon.png',
-              height: 52,
-              fit: BoxFit.contain,
-            ),
-          ),
-        ],
       ),
       body: Container(
         width: double.infinity,

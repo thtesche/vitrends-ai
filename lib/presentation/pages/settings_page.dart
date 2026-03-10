@@ -137,19 +137,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text(
-          'Einstellungen',
-          style: TextStyle(
-            color:
-                Theme.of(context).appBarTheme.titleTextStyle?.color ??
-                Colors.black87,
-          ),
-        ),
-        leading: BackButton(
-          color:
-              Theme.of(context).appBarTheme.iconTheme?.color ?? Colors.black87,
-          onPressed: () => context.pop(),
-        ),
+        title: const Text('Einstellungen'),
+        leading: BackButton(onPressed: () => context.pop()),
       ),
       body: settingsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
