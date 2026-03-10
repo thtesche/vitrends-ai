@@ -24,6 +24,7 @@ class NutritionResult {
   final double? vitaminB6; // mg
   final double? vitaminK; // mg
   final double? zinc; // mg
+  final double? caffeine; // mg
   final bool isMainMeal;
 
   const NutritionResult({
@@ -47,6 +48,7 @@ class NutritionResult {
     this.vitaminB6,
     this.vitaminK,
     this.zinc,
+    this.caffeine,
     required this.isMainMeal,
   });
 

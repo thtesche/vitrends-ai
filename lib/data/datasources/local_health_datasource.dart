@@ -233,6 +233,7 @@ class LocalHealthDataSource implements HealthRepository {
           HealthDataType.DIETARY_VITAMIN_B12,
           HealthDataType.DIETARY_VITAMIN_C,
           HealthDataType.DIETARY_ZINC,
+          HealthDataType.DIETARY_CAFFEINE,
         ];
       }
 
@@ -300,6 +301,7 @@ class LocalHealthDataSource implements HealthRepository {
         vitaminK: toGrams(result.vitaminK),
         b6Pyridoxine: toGrams(result.vitaminB6),
         b12Cobalamin: toGrams(result.vitaminB12),
+        caffeine: toGrams(result.caffeine),
       );
 
       if (success) {

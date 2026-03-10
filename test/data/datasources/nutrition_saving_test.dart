@@ -53,6 +53,7 @@ void main() {
         "vitaminB6": 0.5,
         "vitaminK": 100.0,
         "zinc": 2.0,
+        "caffeine": 50.0,
         "isMainMeal": true
       }
       ''';
@@ -95,6 +96,7 @@ void main() {
             vitaminK: any(named: 'vitaminK'),
             b6Pyridoxine: any(named: 'b6Pyridoxine'),
             b12Cobalamin: any(named: 'b12Cobalamin'),
+            caffeine: any(named: 'caffeine'),
           ),
         ).thenAnswer((_) async => true);
 
@@ -130,6 +132,7 @@ void main() {
             vitaminK: 100.0 / 1000.0, // 0.1
             b6Pyridoxine: 0.5 / 1000.0, // 0.0005
             b12Cobalamin: 2.0 / 1000.0, // 0.002
+            caffeine: 50.0 / 1000.0, // 0.05
           ),
         ).called(1);
       },
@@ -173,6 +176,7 @@ void main() {
           vitaminK: any(named: 'vitaminK'),
           b6Pyridoxine: any(named: 'b6Pyridoxine'),
           b12Cobalamin: any(named: 'b12Cobalamin'),
+          caffeine: any(named: 'caffeine'),
         ),
       ).thenAnswer((_) async => true);
 
