@@ -22,15 +22,17 @@ class ViTrendsDashboardPage extends ConsumerWidget {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
+        title: const Text(
+          'ViTrends AI',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: false,
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: 'Einstellungen',
-            color:
-                Theme.of(context).appBarTheme.iconTheme?.color ??
-                Colors.black87,
             onPressed: () => context.push('/settings'),
           ),
         ],
