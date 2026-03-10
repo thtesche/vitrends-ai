@@ -9,6 +9,7 @@ import '../../core/providers/settings_provider.dart';
 import '../../core/providers/nutrition_provider.dart';
 import '../../core/providers/water_provider.dart';
 import '../../core/providers/body_provider.dart';
+import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 
 class ViTrendsDashboardPage extends ConsumerStatefulWidget {
   const ViTrendsDashboardPage({super.key});
@@ -26,6 +27,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     'nutrition',
     'water',
     'body',
+    'standard_dishes',
+    'food_scanner',
   ];
 
   @override
@@ -67,23 +70,18 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           await Future.delayed(const Duration(milliseconds: 500));
         },
         color: ViTrendsTheme.electricBlue,
-        child: ReorderableListView(
+        child: ReorderableGridView.count(
+          crossAxisCount: 2,
+          mainAxisSpacing: 16,
+          crossAxisSpacing: 16,
           padding: const EdgeInsets.fromLTRB(16.0, 100, 16.0, 32.0),
           onReorder: (oldIndex, newIndex) {
             setState(() {
-              if (newIndex > oldIndex) newIndex -= 1;
               final item = _cardIds.removeAt(oldIndex);
               _cardIds.insert(newIndex, item);
             });
           },
-          children: [
-            ..._cardIds.map((id) => _buildCard(id)),
-
-            // Action Buttons (Not reorderable for now, or put them in the list if desired)
-            // For now, let's keep them at the bottom of the list but make them reorderable items too?
-            // Actually, the user said "Alle Kacheln", so let's make them part of the list.
-            _buildActionCards(key: const ValueKey('action_cards')),
-          ],
+          children: _cardIds.map((id) => _buildCard(id)).toList(),
         ),
       ),
     );
@@ -103,6 +101,10 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         return _buildWaterCard();
       case 'body':
         return _buildBodyCard();
+      case 'standard_dishes':
+        return _buildStandardDishesCard();
+      case 'food_scanner':
+        return _buildFoodScannerCard();
       default:
         return SizedBox(key: ValueKey(id));
     }
@@ -112,51 +114,47 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     final heartRateAsync = ref.watch(heartRateProvider);
     final hrInsightAsync = ref.watch(heartRateInsightProvider);
 
-    return SizedBox(
+    return Container(
       key: const ValueKey('heart_rate'),
-      height: 180,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        child: heartRateAsync.when(
-          data: (heartRates) {
-            final latestHr = heartRates.isNotEmpty
-                ? heartRates.last.value.toInt().toString()
-                : '--';
-            final trendData = heartRates.isNotEmpty
-                ? heartRates.map((e) => e.value).toList()
-                : const [65.0, 62.0, 60.0, 58.0, 60.0, 64.0, 66.0];
+      child: heartRateAsync.when(
+        data: (heartRates) {
+          final latestHr = heartRates.isNotEmpty
+              ? heartRates.last.value.toInt().toString()
+              : '--';
+          final trendData = heartRates.isNotEmpty
+              ? heartRates.map((e) => e.value).toList()
+              : const [65.0, 62.0, 60.0, 58.0, 60.0, 64.0, 66.0];
 
-            final String insightText = hrInsightAsync.when(
-              data: (text) => text,
-              loading: () => 'Analysiere Daten...',
-              error: (e, st) => 'Analyse fehlgeschlagen.',
-            );
+          final String insightText = hrInsightAsync.when(
+            data: (text) => text,
+            loading: () => 'Analysiere Daten...',
+            error: (e, st) => 'Analyse fehlgeschlagen.',
+          );
 
-            final targetHr = ref.watch(settingsProvider).value?.heartRateTarget;
+          final targetHr = ref.watch(settingsProvider).value?.heartRateTarget;
 
-            return SmartCard(
-              title: 'Ruhepuls',
-              icon: Icons.monitor_heart,
-              primaryValue: '$latestHr bpm',
-              secondaryLabel: 'Ø Letzte 7 Tage',
-              trendData: trendData,
-              accentColor: ViTrendsTheme.mintGreen,
-              aiInsightText: latestHr == '--' ? 'Keine Daten' : insightText,
-              targetValue: targetHr,
-              onTap: () => context.push('/cardio'),
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => SmartCard(
+          return SmartCard(
             title: 'Ruhepuls',
             icon: Icons.monitor_heart,
-            primaryValue: 'Fehler',
-            secondaryLabel: 'Laden fehlgeschlagen',
-            trendData: const [],
-            accentColor: Colors.redAccent,
-            aiInsightText: 'Bitte Berechtigung prüfen.',
-            onTap: () {},
-          ),
+            primaryValue: '$latestHr bpm',
+            secondaryLabel: 'Ø Letzte 7 Tage',
+            trendData: trendData,
+            accentColor: ViTrendsTheme.mintGreen,
+            aiInsightText: latestHr == '--' ? 'Keine Daten' : insightText,
+            targetValue: targetHr,
+            onTap: () => context.push('/cardio'),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, st) => SmartCard(
+          title: 'Ruhepuls',
+          icon: Icons.monitor_heart,
+          primaryValue: 'Fehler',
+          secondaryLabel: 'Laden fehlgeschlagen',
+          trendData: const [],
+          accentColor: Colors.redAccent,
+          aiInsightText: 'Bitte Berechtigung prüfen.',
+          onTap: () {},
         ),
       ),
     );
@@ -164,44 +162,36 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
   Widget _buildActivityCard() {
     final settings = ref.watch(settingsProvider).value;
-    return SizedBox(
+    return Container(
       key: const ValueKey('activity'),
-      height: 180,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        child: SmartCard(
-          title: 'Activity',
-          icon: Icons.directions_run,
-          primaryValue: '9,543',
-          secondaryLabel: 'Schritte',
-          trendData: const [8000, 9000, 7500, 10000, 9543],
-          accentColor: ViTrendsTheme.electricBlue,
-          aiInsightText: 'Fast am heutigen Ziel!',
-          targetValue: settings?.activityTarget,
-          onTap: () => context.push('/activity'),
-        ),
+      child: SmartCard(
+        title: 'Activity',
+        icon: Icons.directions_run,
+        primaryValue: '9,543',
+        secondaryLabel: 'Schritte',
+        trendData: const [8000, 9000, 7500, 10000, 9543],
+        accentColor: ViTrendsTheme.electricBlue,
+        aiInsightText: 'Fast am heutigen Ziel!',
+        targetValue: settings?.activityTarget,
+        onTap: () => context.push('/activity'),
       ),
     );
   }
 
   Widget _buildSleepCard() {
     final settings = ref.watch(settingsProvider).value;
-    return SizedBox(
+    return Container(
       key: const ValueKey('sleep'),
-      height: 180,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        child: SmartCard(
-          title: 'Sleep',
-          icon: Icons.nights_stay,
-          primaryValue: '7h 20m',
-          secondaryLabel: 'Schlafdauer',
-          trendData: const [7.5, 6.8, 7.2, 8.0, 7.3],
-          accentColor: Colors.deepPurpleAccent,
-          aiInsightText: '+15% mehr Tiefschlaf heute.',
-          targetValue: settings?.sleepTarget,
-          onTap: () => context.push('/sleep'),
-        ),
+      child: SmartCard(
+        title: 'Sleep',
+        icon: Icons.nights_stay,
+        primaryValue: '7h 20m',
+        secondaryLabel: 'Schlafdauer',
+        trendData: const [7.5, 6.8, 7.2, 8.0, 7.3],
+        accentColor: Colors.deepPurpleAccent,
+        aiInsightText: '+15% mehr Tiefschlaf heute.',
+        targetValue: settings?.sleepTarget,
+        onTap: () => context.push('/sleep'),
       ),
     );
   }
@@ -210,55 +200,51 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     final nutritionAsync = ref.watch(nutritionProvider);
     final nutritionInsightAsync = ref.watch(nutritionAiInsightProvider);
 
-    return SizedBox(
+    return Container(
       key: const ValueKey('nutrition'),
-      height: 180,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        child: nutritionAsync.when(
-          data: (nutritionData) {
-            final latestKcal = nutritionData.isNotEmpty
-                ? nutritionData.last.kcal.toInt().toString()
-                : '--';
+      child: nutritionAsync.when(
+        data: (nutritionData) {
+          final latestKcal = nutritionData.isNotEmpty
+              ? nutritionData.last.kcal.toInt().toString()
+              : '--';
 
-            final trendData = nutritionData.isNotEmpty
-                ? nutritionData.map((e) => e.kcal).toList()
-                : const [0.0];
+          final trendData = nutritionData.isNotEmpty
+              ? nutritionData.map((e) => e.kcal).toList()
+              : const [0.0];
 
-            final String insightText = nutritionInsightAsync.when(
-              data: (text) => text ?? 'Keine Daten für KI-Analyse.',
-              loading: () => 'Analysiere Ernährung...',
-              error: (e, st) => 'Analyse fehlgeschlagen.',
-            );
+          final String insightText = nutritionInsightAsync.when(
+            data: (text) => text ?? 'Keine Daten für KI-Analyse.',
+            loading: () => 'Analysiere Ernährung...',
+            error: (e, st) => 'Analyse fehlgeschlagen.',
+          );
 
-            final targetNutrition = ref
-                .watch(settingsProvider)
-                .value
-                ?.nutritionTarget;
+          final targetNutrition = ref
+              .watch(settingsProvider)
+              .value
+              ?.nutritionTarget;
 
-            return SmartCard(
-              title: 'Nutrition',
-              icon: Icons.restaurant,
-              primaryValue: latestKcal,
-              secondaryLabel: 'kcal',
-              trendData: trendData,
-              accentColor: Colors.orangeAccent,
-              aiInsightText: latestKcal == '--' ? 'Keine Daten' : insightText,
-              targetValue: targetNutrition,
-              onTap: () => context.push('/nutrition'),
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => SmartCard(
+          return SmartCard(
             title: 'Nutrition',
             icon: Icons.restaurant,
-            primaryValue: 'Fehler',
+            primaryValue: latestKcal,
             secondaryLabel: 'kcal',
-            trendData: const [],
-            accentColor: Colors.redAccent,
-            aiInsightText: 'Bitte Berechtigung prüfen.',
-            onTap: () {},
-          ),
+            trendData: trendData,
+            accentColor: Colors.orangeAccent,
+            aiInsightText: latestKcal == '--' ? 'Keine Daten' : insightText,
+            targetValue: targetNutrition,
+            onTap: () => context.push('/nutrition'),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, st) => SmartCard(
+          title: 'Nutrition',
+          icon: Icons.restaurant,
+          primaryValue: 'Fehler',
+          secondaryLabel: 'kcal',
+          trendData: const [],
+          accentColor: Colors.redAccent,
+          aiInsightText: 'Bitte Berechtigung prüfen.',
+          onTap: () {},
         ),
       ),
     );
@@ -266,42 +252,38 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
   Widget _buildWaterCard() {
     final waterAsync = ref.watch(waterProvider);
-    return SizedBox(
+    return Container(
       key: const ValueKey('water'),
-      height: 180,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        child: waterAsync.when(
-          data: (trendData) {
-            final latest = trendData.isNotEmpty ? trendData.last : 0.0;
-            final String displayValue = latest > 10
-                ? '${latest.toInt()} ml'
-                : '${latest.toStringAsFixed(1)} L';
+      child: waterAsync.when(
+        data: (trendData) {
+          final latest = trendData.isNotEmpty ? trendData.last : 0.0;
+          final String displayValue = latest > 10
+              ? '${latest.toInt()} ml'
+              : '${latest.toStringAsFixed(1)} L';
 
-            return SmartCard(
-              title: 'Wasser',
-              icon: Icons.water_drop,
-              primaryValue: displayValue,
-              secondaryLabel: 'Heute',
-              trendData: trendData,
-              accentColor: Colors.lightBlueAccent,
-              aiInsightText: latest >= 2000 || latest >= 2.0
-                  ? 'Ziel erreicht! Gut hydriert.'
-                  : 'Trink noch ein Glas Wasser.',
-              onTap: () {},
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => SmartCard(
+          return SmartCard(
             title: 'Wasser',
             icon: Icons.water_drop,
-            primaryValue: 'Fehler',
-            secondaryLabel: 'Laden fehlgeschlagen',
-            trendData: const [],
-            accentColor: Colors.redAccent,
-            aiInsightText: 'Bitte Berechtigung prüfen.',
+            primaryValue: displayValue,
+            secondaryLabel: 'Heute',
+            trendData: trendData,
+            accentColor: Colors.lightBlueAccent,
+            aiInsightText: latest >= 2000 || latest >= 2.0
+                ? 'Ziel erreicht! Gut hydriert.'
+                : 'Trink noch ein Glas Wasser.',
             onTap: () {},
-          ),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, st) => SmartCard(
+          title: 'Wasser',
+          icon: Icons.water_drop,
+          primaryValue: 'Fehler',
+          secondaryLabel: 'Laden fehlgeschlagen',
+          trendData: const [],
+          accentColor: Colors.redAccent,
+          aiInsightText: 'Bitte Berechtigung prüfen.',
+          onTap: () {},
         ),
       ),
     );
@@ -309,86 +291,71 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
   Widget _buildBodyCard() {
     final bodyWeightAsync = ref.watch(bodyWeightProvider);
-    return SizedBox(
+    return Container(
       key: const ValueKey('body'),
-      height: 180,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        child: bodyWeightAsync.when(
-          data: (trendData) {
-            final latest = trendData.isNotEmpty ? trendData.last : 0.0;
-            return SmartCard(
-              title: 'Körper',
-              icon: Icons.scale,
-              primaryValue: '${latest.toStringAsFixed(1)} kg',
-              secondaryLabel: 'Gewicht',
-              trendData: trendData.length > 1 ? trendData : const [0.0],
-              accentColor: Colors.tealAccent,
-              aiInsightText: 'Dein Gewicht ist stabil.',
-              onTap: () {},
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, st) => SmartCard(
+      child: bodyWeightAsync.when(
+        data: (trendData) {
+          final latest = trendData.isNotEmpty ? trendData.last : 0.0;
+          return SmartCard(
             title: 'Körper',
             icon: Icons.scale,
-            primaryValue: 'Fehler',
-            secondaryLabel: 'Laden fehlgeschlagen',
-            trendData: const [],
-            accentColor: Colors.redAccent,
-            aiInsightText: 'Bitte Berechtigung prüfen.',
+            primaryValue: '${latest.toStringAsFixed(1)} kg',
+            secondaryLabel: 'Gewicht',
+            trendData: trendData.length > 1 ? trendData : const [0.0],
+            accentColor: Colors.tealAccent,
+            aiInsightText: 'Dein Gewicht ist stabil.',
             onTap: () {},
-          ),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, st) => SmartCard(
+          title: 'Körper',
+          icon: Icons.scale,
+          primaryValue: 'Fehler',
+          secondaryLabel: 'Laden fehlgeschlagen',
+          trendData: const [],
+          accentColor: Colors.redAccent,
+          aiInsightText: 'Bitte Berechtigung prüfen.',
+          onTap: () {},
         ),
       ),
     );
   }
 
-  Widget _buildActionCards({required Key key}) {
-    return Padding(
-      key: key,
-      padding: const EdgeInsets.only(top: 16, bottom: 32),
-      child: Row(
-        children: [
-          Expanded(
-            child: _ActionCard(
-              title: 'Standard',
-              subtitle: 'Gerichte',
-              icon: Icons.bookmark_outline,
-              gradient: [
-                ViTrendsTheme.mintGreen.withValues(alpha: 0.7),
-                ViTrendsTheme.electricBlue.withValues(alpha: 0.4),
-              ],
-              onTap: () => context.push('/standard-dishes'),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: _ActionCard(
-              title: 'Foodscanner',
-              subtitle: 'KI-Analyse',
-              imagePath: 'assets/images/food_scanner_icon.png',
-              gradient: const [
-                ViTrendsTheme.electricBlue,
-                ViTrendsTheme.mintGreen,
-              ],
-              onTap: () async {
-                final picker = ImagePicker();
-                final XFile? image = await picker.pickImage(
-                  source: ImageSource.camera,
-                  maxWidth: 1024,
-                  maxHeight: 1024,
-                  imageQuality: 85,
-                );
-                if (image != null) {
-                  if (!mounted) return;
-                  context.push('/food-scanner', extra: image.path);
-                }
-              },
-            ),
-          ),
-        ],
-      ),
+  Widget _buildStandardDishesCard() {
+    return _ActionCard(
+      key: const ValueKey('standard_dishes'),
+      title: 'Standard',
+      subtitle: 'Gerichte',
+      icon: Icons.bookmark_outline,
+      gradient: [
+        ViTrendsTheme.mintGreen.withValues(alpha: 0.7),
+        ViTrendsTheme.electricBlue.withValues(alpha: 0.4),
+      ],
+      onTap: () => context.push('/standard-dishes'),
+    );
+  }
+
+  Widget _buildFoodScannerCard() {
+    return _ActionCard(
+      key: const ValueKey('food_scanner'),
+      title: 'Foodscanner',
+      subtitle: 'KI-Analyse',
+      imagePath: 'assets/images/food_scanner_icon.png',
+      gradient: const [ViTrendsTheme.electricBlue, ViTrendsTheme.mintGreen],
+      onTap: () async {
+        final picker = ImagePicker();
+        final XFile? image = await picker.pickImage(
+          source: ImageSource.camera,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85,
+        );
+        if (image != null) {
+          if (!mounted) return;
+          context.push('/food-scanner', extra: image.path);
+        }
+      },
     );
   }
 }
@@ -402,6 +369,7 @@ class _ActionCard extends StatelessWidget {
   final VoidCallback onTap;
 
   const _ActionCard({
+    super.key,
     required this.title,
     required this.subtitle,
     this.imagePath,

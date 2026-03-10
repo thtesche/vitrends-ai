@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vitrends_ai/presentation/pages/vitrends_dashboard_page.dart';
+import 'package:vitrends_ai/presentation/widgets/smart_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vitrends_ai/core/providers/heart_rate_provider.dart';
 import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
@@ -28,7 +29,7 @@ class MockSettingsNotifier extends SettingsNotifier {
 
 void main() {
   group('ViTrendsDashboardPage Tests', () {
-    testWidgets('renders 6 SmartCards in a List', (WidgetTester tester) async {
+    testWidgets('renders 8 tiles in a Grid', (WidgetTester tester) async {
       SharedPreferences.setMockInitialValues({});
 
       // Create a test GoRouter
@@ -103,17 +104,11 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Verify individual SmartCard titles (top to bottom)
-      expect(find.text('Ruhepuls'), findsOneWidget); // Is at the top
+      // Verify individual SmartCard titles
+      expect(find.text('Ruhepuls'), findsOneWidget);
+      expect(find.text('Activity'), findsOneWidget);
 
       final scrollable = find.byType(Scrollable).first;
-
-      await tester.dragUntilVisible(
-        find.text('Activity'),
-        scrollable,
-        const Offset(0, -200),
-      );
-      expect(find.text('Activity'), findsOneWidget);
 
       await tester.dragUntilVisible(
         find.text('Sleep'),
@@ -143,7 +138,15 @@ void main() {
       );
       expect(find.text('Körper'), findsOneWidget);
 
-      // Verify action cards at the bottom
+      // Verify action cards at the bottom of the grid
+      await tester.dragUntilVisible(
+        find.text('Standard'),
+        scrollable,
+        const Offset(0, -200),
+      );
+      expect(find.text('Standard'), findsOneWidget);
+      expect(find.text('Gerichte'), findsOneWidget);
+
       await tester.dragUntilVisible(
         find.text('Foodscanner'),
         scrollable,
@@ -156,9 +159,15 @@ void main() {
       await tester.dragUntilVisible(
         find.text('Ruhepuls'),
         scrollable,
-        const Offset(0, 500),
+        const Offset(0, 1000), // Larger offset to be safe
       );
-      await tester.tap(find.text('Ruhepuls'));
+      // Tap the SmartCard instead of the text to ensure it's hit correctly
+      await tester.tap(
+        find.ancestor(
+          of: find.text('Ruhepuls'),
+          matching: find.byType(SmartCard),
+        ),
+      );
       await tester.pumpAndSettle();
 
       // Check if navigated to Cardio placeholder
