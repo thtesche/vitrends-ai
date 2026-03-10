@@ -4,6 +4,7 @@ import 'package:health/health.dart';
 import '../../domain/entities/vital_data.dart';
 import '../../domain/repositories/health_repository.dart';
 import '../../domain/models/nutrition_result.dart';
+import '../../domain/entities/daily_nutrition.dart';
 
 class LocalHealthDataSource implements HealthRepository {
   final Health _health;
@@ -70,6 +71,128 @@ class LocalHealthDataSource implements HealthRepository {
         endDate: data.dateTo,
       );
     }).toList();
+  }
+
+  @override
+  Future<List<DailyNutrition>> getDailyNutrition(
+    DateTime start,
+    DateTime end,
+  ) async {
+    // 1. Platform-specific types
+    List<HealthDataType> types;
+    if (Platform.isAndroid) {
+      types = [HealthDataType.NUTRITION];
+    } else {
+      types = [
+        HealthDataType.DIETARY_ENERGY_CONSUMED,
+        HealthDataType.DIETARY_CARBS_CONSUMED,
+        HealthDataType.DIETARY_PROTEIN_CONSUMED,
+        HealthDataType.DIETARY_FATS_CONSUMED,
+      ];
+    }
+
+    final permissions = List.filled(types.length, HealthDataAccess.READ);
+    bool? hasPermissions = await _health.hasPermissions(
+      types,
+      permissions: permissions,
+    );
+    hasPermissions ??= false;
+
+    if (!hasPermissions) {
+      bool authorized = await _health.requestAuthorization(
+        types,
+        permissions: permissions,
+      );
+      if (!authorized) {
+        throw Exception("Keine Berechtigung für Ernährungs-Daten.");
+      }
+    }
+
+    List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
+      types: types,
+      startTime: start,
+      endTime: end,
+    );
+
+    healthData = Health().removeDuplicates(healthData);
+
+    // Group by day
+    final Map<String, DailyNutrition> dailyMap = {};
+
+    String dateKey(DateTime dt) {
+      final localDt = dt.toLocal();
+      return "${localDt.year}-${localDt.month.toString().padLeft(2, '0')}-${localDt.day.toString().padLeft(2, '0')}";
+    }
+
+    for (
+      var currentDay = start;
+      currentDay.isBefore(end) || currentDay.isAtSameMomentAs(end);
+      currentDay = currentDay.add(const Duration(days: 1))
+    ) {
+      final key = dateKey(currentDay);
+      dailyMap[key] = DailyNutrition(
+        date: DateTime(
+          currentDay.toLocal().year,
+          currentDay.toLocal().month,
+          currentDay.toLocal().day,
+        ),
+      );
+    }
+
+    for (var data in healthData) {
+      final key = dateKey(data.dateFrom);
+      // Ensure the day exists, though our pre-fill should cover everything within range
+      if (!dailyMap.containsKey(key)) {
+        dailyMap[key] = DailyNutrition(
+          date: DateTime(
+            data.dateFrom.toLocal().year,
+            data.dateFrom.toLocal().month,
+            data.dateFrom.toLocal().day,
+          ),
+        );
+      }
+
+      var dn = dailyMap[key]!;
+
+      if (Platform.isAndroid) {
+        if (data.value is NutritionHealthValue) {
+          final nv = data.value as NutritionHealthValue;
+          dn = dn.copyWith(
+            kcal: dn.kcal + (nv.calories ?? 0.0),
+            carbs: dn.carbs + (nv.carbs ?? 0.0),
+            protein: dn.protein + (nv.protein ?? 0.0),
+            fat: dn.fat + (nv.fat ?? 0.0),
+          );
+        }
+      } else {
+        if (data.value is NumericHealthValue) {
+          final val = (data.value as NumericHealthValue).numericValue
+              .toDouble();
+          switch (data.type) {
+            case HealthDataType.DIETARY_ENERGY_CONSUMED:
+              dn = dn.copyWith(kcal: dn.kcal + val);
+              break;
+            case HealthDataType.DIETARY_CARBS_CONSUMED:
+              dn = dn.copyWith(
+                carbs: dn.carbs + val,
+              ); // Is usually in grams on iOS but need to verify
+              break;
+            case HealthDataType.DIETARY_PROTEIN_CONSUMED:
+              dn = dn.copyWith(protein: dn.protein + val);
+              break;
+            case HealthDataType.DIETARY_FATS_CONSUMED:
+              dn = dn.copyWith(fat: dn.fat + val);
+              break;
+            default:
+              break;
+          }
+        }
+      }
+      dailyMap[key] = dn;
+    }
+
+    final sortedKeys = dailyMap.keys.toList()..sort();
+    return sortedKeys.map((k) => dailyMap[k]!).toList();
   }
 
   /// Temporäre Debug-Funktion, um gezielt Herzfrequenz-Daten abzurufen

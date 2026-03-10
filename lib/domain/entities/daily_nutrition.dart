@@ -1,0 +1,51 @@
+class DailyNutrition {
+  final DateTime date;
+  final double kcal;
+  final double protein;
+  final double carbs;
+  final double fat;
+
+  const DailyNutrition({
+    required this.date,
+    this.kcal = 0.0,
+    this.protein = 0.0,
+    this.carbs = 0.0,
+    this.fat = 0.0,
+  });
+
+  DailyNutrition copyWith({
+    DateTime? date,
+    double? kcal,
+    double? protein,
+    double? carbs,
+    double? fat,
+  }) {
+    return DailyNutrition(
+      date: date ?? this.date,
+      kcal: kcal ?? this.kcal,
+      protein: protein ?? this.protein,
+      carbs: carbs ?? this.carbs,
+      fat: fat ?? this.fat,
+    );
+  }
+
+  factory DailyNutrition.fromJson(Map<String, dynamic> json) {
+    return DailyNutrition(
+      date: DateTime.parse(json['date'] as String),
+      kcal: (json['kcal'] as num?)?.toDouble() ?? 0.0,
+      protein: (json['protein'] as num?)?.toDouble() ?? 0.0,
+      carbs: (json['carbs'] as num?)?.toDouble() ?? 0.0,
+      fat: (json['fat'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'date': date.toIso8601String(),
+      'kcal': kcal,
+      'protein': protein,
+      'carbs': carbs,
+      'fat': fat,
+    };
+  }
+}

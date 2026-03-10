@@ -7,6 +7,7 @@ import '../widgets/smart_card.dart';
 import '../../data/datasources/local_health_datasource.dart';
 import '../../core/providers/heart_rate_provider.dart';
 import '../../core/providers/settings_provider.dart';
+import '../../core/providers/nutrition_provider.dart';
 
 class ViTrendsDashboardPage extends ConsumerWidget {
   const ViTrendsDashboardPage({super.key});
@@ -15,6 +16,8 @@ class ViTrendsDashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final heartRateAsync = ref.watch(heartRateProvider);
     final hrInsightAsync = ref.watch(heartRateInsightProvider);
+    final nutritionAsync = ref.watch(nutritionProvider);
+    final nutritionInsightAsync = ref.watch(nutritionAiInsightProvider);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -37,6 +40,8 @@ class ViTrendsDashboardPage extends ConsumerWidget {
           ref.invalidate(heartRateProvider);
           ref.invalidate(heartRateDetailProvider);
           ref.invalidate(heartRateInsightProvider);
+          ref.invalidate(nutritionProvider);
+          ref.invalidate(nutritionAiInsightProvider);
 
           // Wait briefly to show the spinner, as providers refresh asynchronously
           await Future.delayed(const Duration(milliseconds: 500));
@@ -130,19 +135,53 @@ class ViTrendsDashboardPage extends ConsumerWidget {
                     targetValue: ref.watch(settingsProvider).value?.sleepTarget,
                     onTap: () => context.push('/sleep'),
                   ),
-                  SmartCard(
-                    title: 'Nutrition',
-                    icon: Icons.restaurant,
-                    primaryValue: '1,850',
-                    secondaryLabel: 'kcal',
-                    trendData: const [2000, 1900, 2100, 1850],
-                    accentColor: Colors.orangeAccent,
-                    aiInsightText: 'Gute Proteinabdeckung.',
-                    targetValue: ref
-                        .watch(settingsProvider)
-                        .value
-                        ?.nutritionTarget,
-                    onTap: () => context.push('/nutrition'),
+                  nutritionAsync.when(
+                    data: (nutritionData) {
+                      final latestKcal = nutritionData.isNotEmpty
+                          ? nutritionData.last.kcal.toInt().toString()
+                          : '--';
+
+                      final trendData = nutritionData.isNotEmpty
+                          ? nutritionData.map((e) => e.kcal).toList()
+                          : const [0.0];
+
+                      final String insightText = nutritionInsightAsync.when(
+                        data: (text) => text ?? 'Keine Daten für KI-Analyse.',
+                        loading: () => 'Analysiere Ernährung...',
+                        error: (e, st) => 'Analyse fehlgeschlagen.',
+                      );
+
+                      final targetNutrition = ref
+                          .watch(settingsProvider)
+                          .value
+                          ?.nutritionTarget;
+
+                      return SmartCard(
+                        title: 'Nutrition',
+                        icon: Icons.restaurant,
+                        primaryValue: latestKcal,
+                        secondaryLabel: 'kcal',
+                        trendData: trendData,
+                        accentColor: Colors.orangeAccent,
+                        aiInsightText: latestKcal == '--'
+                            ? 'Keine Daten'
+                            : insightText,
+                        targetValue: targetNutrition,
+                        onTap: () => context.push('/nutrition'),
+                      );
+                    },
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (e, st) => SmartCard(
+                      title: 'Nutrition',
+                      icon: Icons.restaurant,
+                      primaryValue: 'Fehler',
+                      secondaryLabel: 'kcal',
+                      trendData: const [],
+                      accentColor: Colors.redAccent,
+                      aiInsightText: 'Bitte Berechtigung prüfen.',
+                      onTap: () {},
+                    ),
                   ),
                 ],
               ),

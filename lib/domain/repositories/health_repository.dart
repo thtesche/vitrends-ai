@@ -1,5 +1,6 @@
 import 'package:health/health.dart';
 import '../entities/vital_data.dart';
+import '../entities/daily_nutrition.dart';
 
 abstract class HealthRepository {
   Future<List<VitalData>> getVitalData(
@@ -8,4 +9,6 @@ abstract class HealthRepository {
     String type, {
     List<HealthDataType>? types,
   });
+
+  Future<List<DailyNutrition>> getDailyNutrition(DateTime start, DateTime end);
 }

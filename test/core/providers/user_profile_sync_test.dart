@@ -3,6 +3,7 @@ import 'package:vitrends_ai/core/providers/user_profile_provider.dart';
 import 'package:vitrends_ai/core/providers/heart_rate_provider.dart';
 import 'package:vitrends_ai/domain/entities/vital_data.dart';
 import 'package:vitrends_ai/domain/repositories/health_repository.dart';
+import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 
@@ -17,6 +18,14 @@ class MockHealthDataSource implements HealthRepository {
     List<HealthDataType>? types,
   }) async {
     return mockData;
+  }
+
+  @override
+  Future<List<DailyNutrition>> getDailyNutrition(
+    DateTime start,
+    DateTime end,
+  ) async {
+    return [];
   }
 }
 
