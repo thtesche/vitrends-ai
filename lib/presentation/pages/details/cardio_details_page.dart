@@ -209,12 +209,15 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
               sumX2 += i * i;
             }
 
-            final slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-            final intercept = (sumY - slope * sumX) / n;
-
             final trendSpots = <FlSpot>[];
-            for (int i = 0; i < n; i++) {
-              trendSpots.add(FlSpot(i.toDouble(), slope * i + intercept));
+            if (n >= 2) {
+              final slope =
+                  (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+              final intercept = (sumY - slope * sumX) / n;
+
+              for (int i = 0; i < n; i++) {
+                trendSpots.add(FlSpot(i.toDouble(), slope * i + intercept));
+              }
             }
 
             return Column(
@@ -307,9 +310,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         LineChartBarData(
                           spots: trendSpots,
                           isCurved: false,
-                          color: Theme.of(
-                            context,
-                          ).dividerColor.withValues(alpha: 0.2),
+                          color: Colors.white.withValues(alpha: 0.5),
                           barWidth: 2,
                           isStrokeCapRound: true,
                           dashArray: [5, 5],
@@ -422,23 +423,27 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
               sumDiaXY += i * data[i].diastolic;
             }
 
-            final sysSlope =
-                (n * sumSysXY - sumX * sumSys) / (n * sumX2 - sumX * sumX);
-            final sysIntercept = (sumSys - sysSlope * sumX) / n;
-
-            final diaSlope =
-                (n * sumDiaXY - sumX * sumDia) / (n * sumX2 - sumX * sumX);
-            final diaIntercept = (sumDia - diaSlope * sumX) / n;
-
             final sysTrendSpots = <FlSpot>[];
             final diaTrendSpots = <FlSpot>[];
-            for (int i = 0; i < n; i++) {
-              sysTrendSpots.add(
-                FlSpot(i.toDouble(), sysSlope * i + sysIntercept),
-              );
-              diaTrendSpots.add(
-                FlSpot(i.toDouble(), diaSlope * i + diaIntercept),
-              );
+
+            if (n >= 2) {
+              final denominator = n * sumX2 - sumX * sumX;
+              if (denominator != 0) {
+                final sysSlope = (n * sumSysXY - sumX * sumSys) / denominator;
+                final sysIntercept = (sumSys - sysSlope * sumX) / n;
+
+                final diaSlope = (n * sumDiaXY - sumX * sumDia) / denominator;
+                final diaIntercept = (sumDia - diaSlope * sumX) / n;
+
+                for (int i = 0; i < n; i++) {
+                  sysTrendSpots.add(
+                    FlSpot(i.toDouble(), sysSlope * i + sysIntercept),
+                  );
+                  diaTrendSpots.add(
+                    FlSpot(i.toDouble(), diaSlope * i + diaIntercept),
+                  );
+                }
+              }
             }
 
             return Column(
@@ -531,9 +536,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         LineChartBarData(
                           spots: sysTrendSpots,
                           isCurved: false,
-                          color: Theme.of(
-                            context,
-                          ).dividerColor.withValues(alpha: 0.2),
+                          color: Colors.white.withValues(alpha: 0.4),
                           barWidth: 2,
                           isStrokeCapRound: true,
                           dashArray: [5, 5],
@@ -543,9 +546,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         LineChartBarData(
                           spots: diaTrendSpots,
                           isCurved: false,
-                          color: Theme.of(
-                            context,
-                          ).dividerColor.withValues(alpha: 0.2),
+                          color: Colors.white.withValues(alpha: 0.4),
                           barWidth: 2,
                           isStrokeCapRound: true,
                           dashArray: [5, 5],

@@ -25,8 +25,17 @@ Future<List<HeartRateData>> _fetchHeartRateData(Ref ref, int days) async {
   final startDate = now.subtract(Duration(days: days));
 
   try {
-    // Fetch RESTING_HEART_RATE
-    final Object allDataObj = await dataSource.getVitalData(startDate, now, '');
+    // Fetch RESTING_HEART_RATE, HEART_RATE and SLEEP_SESSION
+    final Object allDataObj = await dataSource.getVitalData(
+      startDate,
+      now,
+      '',
+      types: [
+        HealthDataType.RESTING_HEART_RATE,
+        HealthDataType.HEART_RATE,
+        HealthDataType.SLEEP_SESSION,
+      ],
+    );
     final allData = allDataObj as List<VitalData>;
 
     // Filter out resting heart rates

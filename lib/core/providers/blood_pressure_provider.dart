@@ -26,7 +26,15 @@ Future<List<BloodPressureData>> _fetchBloodPressureData(
   final startDate = now.subtract(Duration(days: days));
 
   try {
-    final Object allDataObj = await dataSource.getVitalData(startDate, now, '');
+    final Object allDataObj = await dataSource.getVitalData(
+      startDate,
+      now,
+      '',
+      types: [
+        HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
+        HealthDataType.BLOOD_PRESSURE_DIASTOLIC,
+      ],
+    );
     final allData = allDataObj as List<VitalData>;
 
     // Filter systolic and diastolic
