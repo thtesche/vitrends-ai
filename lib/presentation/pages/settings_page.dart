@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/providers/user_profile_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/services/samsung_health_import_service.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -26,10 +28,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   DietaryPreference _dietaryPreference = DietaryPreference.omnivore;
 
   bool _isSyncing = false;
+  String? _samsungHealthPath;
 
   @override
   void initState() {
     super.initState();
+    _loadSamsungHealthPath();
     // Initialize text fields after the first frame based on current provider state
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final settingsAsync = ref.read(settingsProvider);
@@ -65,6 +69,59 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     super.dispose();
   }
 
+  Future<void> _loadSamsungHealthPath() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _samsungHealthPath = prefs.getString('samsung_health_import_path');
+    });
+  }
+
+  Future<void> _runSamsungHealthImport() async {
+    setState(() {
+      _isSyncing = true;
+    });
+
+    try {
+      final importService = ref.read(samsungHealthImportServiceProvider);
+      await importService.importBloodPressureData(
+        _samsungHealthPath,
+      ); // Passes null if not set
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            content: Text(
+              'Import ausgeführt! Siehe Debug-Log für neue Werte.',
+              style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            content: Text(
+              'Fehler beim Import: $e',
+              style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSyncing = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _runSamsungHealthHealthImportDefault() async {
+    await _runSamsungHealthImport();
+  }
+
   Future<void> _syncFromHealth({bool silent = false}) async {
     setState(() {
       _isSyncing = true;
@@ -72,7 +129,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     if (!silent) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Abgleich mit Health Connect läuft...')),
+        SnackBar(
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          content: Text(
+            'Abgleich mit Health Connect läuft...',
+            style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
+          ),
+        ),
       );
     }
 
@@ -94,11 +157,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) return;
       if (result.height != null || result.weight != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Daten erfolgreich synchronisiert.')),
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            content: Text(
+              'Daten erfolgreich synchronisiert.',
+              style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
+            ),
+          ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Keine aktuellen Daten gefunden.')),
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            content: Text(
+              'Keine aktuellen Daten gefunden.',
+              style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
+            ),
+          ),
         );
       }
     }
@@ -201,6 +276,36 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: 32),
+                  _buildSectionHeader('Samsung Health Import'),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Der Import sucht automatisch im Ordner "Downloads/Samsung Health" nach dem neuesten Export.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _runSamsungHealthHealthImportDefault,
+                          icon: const Icon(Icons.download),
+                          label: const Text('Import starten'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_samsungHealthPath != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Benutzerdefinierter Pfad: $_samsungHealthPath',
+                        style: TextStyle(
+                          color: Theme.of(context).textTheme.bodySmall?.color,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 32),
                   _buildSectionHeader('Zielwerte'),
                   const SizedBox(height: 16),
