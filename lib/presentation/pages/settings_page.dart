@@ -18,7 +18,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _heartRateController = TextEditingController();
   final _activityController = TextEditingController();
   final _sleepController = TextEditingController();
-  final _nutritionController = TextEditingController();
+
+  ActivityLevel _activityLevel = ActivityLevel.moderatelyActive;
 
   // User Profile Controllers
   final _birthYearController = TextEditingController();
@@ -43,8 +44,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _activityController.text = settingsAsync.value!.activityTarget
             .toString();
         _sleepController.text = settingsAsync.value!.sleepTarget.toString();
-        _nutritionController.text = settingsAsync.value!.nutritionTarget
-            .toString();
+        _activityLevel = settingsAsync.value!.activityLevel;
 
         _birthYearController.text = settingsAsync.value!.birthYear.toString();
         _heightController.text = settingsAsync.value!.height.toStringAsFixed(2);
@@ -62,7 +62,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _heartRateController.dispose();
     _activityController.dispose();
     _sleepController.dispose();
-    _nutritionController.dispose();
     _birthYearController.dispose();
     _heightController.dispose();
     _weightController.dispose();
@@ -183,7 +182,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final heartRate = double.tryParse(_heartRateController.text);
     final activity = double.tryParse(_activityController.text);
     final sleep = double.tryParse(_sleepController.text);
-    final nutrition = double.tryParse(_nutritionController.text);
 
     final birthYear = int.tryParse(_birthYearController.text);
     final height = double.tryParse(_heightController.text);
@@ -195,11 +193,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           heartRate: heartRate,
           activity: activity,
           sleep: sleep,
-          nutrition: nutrition,
           birthYear: birthYear,
           height: height,
           weight: weight,
           dietaryPreference: _dietaryPreference,
+          activityLevel: _activityLevel,
         );
   }
 
@@ -330,12 +328,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     color: Colors.deepPurpleAccent,
                   ),
                   const SizedBox(height: 16),
-                  _buildTargetField(
-                    title: 'Ziel Kalorien (kcal)',
-                    controller: _nutritionController,
-                    icon: Icons.restaurant,
-                    color: Colors.orangeAccent,
-                  ),
+                  _buildActivityLevelDropdown(),
                   const SizedBox(height: 32),
                 ],
               ),
@@ -431,6 +424,49 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         if (value != null) {
           setState(() {
             _dietaryPreference = value;
+          });
+        }
+      },
+    );
+  }
+
+  Widget _buildActivityLevelDropdown() {
+    return DropdownButtonFormField<ActivityLevel>(
+      initialValue: _activityLevel,
+      dropdownColor: Theme.of(context).cardTheme.color,
+      style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
+      decoration: InputDecoration(
+        labelText: 'Aktivitätslevel',
+        labelStyle: TextStyle(
+          color: Theme.of(
+            context,
+          ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+        ),
+        prefixIcon: const Icon(
+          Icons.directions_run,
+          color: Colors.orangeAccent,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(
+            color: Colors.orangeAccent.withValues(alpha: 0.3),
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: Colors.orangeAccent),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      items: ActivityLevel.values.map((level) {
+        return DropdownMenuItem<ActivityLevel>(
+          value: level,
+          child: Text(level.label),
+        );
+      }).toList(),
+      onChanged: (value) {
+        if (value != null) {
+          setState(() {
+            _activityLevel = value;
           });
         }
       },

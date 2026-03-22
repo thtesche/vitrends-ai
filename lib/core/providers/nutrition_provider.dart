@@ -19,9 +19,33 @@ final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
   return await healthSource.getDailyNutrition(start, end);
 });
 
+final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
+  final settingsAsync = ref.watch(settingsProvider);
+  if (settingsAsync.value == null) return 2000.0;
+
+  final activityLevel = settingsAsync.value!.activityLevel;
+  final healthSource = LocalHealthDataSource();
+
+  double bmr = await healthSource.getLatestBMR();
+  if (bmr <= 0) bmr = 1800.0; // Fallback
+
+  double activeEnergy = await healthSource.getActiveEnergyBurnedToday();
+
+  // Baseline active energy from user's general activity level setting
+  double baseActive = bmr * (activityLevel.multiplier - 1.0);
+
+  // Use real HealthConnect tracking, but fallback to baseActive if smartwatch/data missing
+  double usedActiveEnergy = activeEnergy > baseActive
+      ? activeEnergy
+      : baseActive;
+
+  double tef = (bmr + usedActiveEnergy) * 0.10; // Thermic Effect of Food (10%)
+
+  return bmr + usedActiveEnergy + tef;
+});
+
 final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
   final nutritionData = await ref.watch(nutritionProvider.future);
-  final settings = await ref.watch(settingsProvider.future);
 
   if (nutritionData.isEmpty) {
     return 'Nicht genug Daten für Analyse.';
@@ -49,13 +73,15 @@ final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
   // Very loose check - if average is basically 0, skip
   if (avgKcal < 10) return 'Nicht genug Daten für Analyse.';
 
+  final dailyTarget = await ref.watch(dailyEnergyTargetProvider.future);
+
   final prompt =
       '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
 Analysiere die Ernährungsdaten (letzte 7 Tage) eines Nutzers und gib einen kurzen, motivierenden Insight.
 
 Nutzer-Kontext:
-- Kalorien-Ziel: ${settings.nutritionTarget} kcal
+- Kalorien-Ziel: ${dailyTarget.toStringAsFixed(0)} kcal
 - Durchschnittl. Kalorien (7 Tage): ${avgKcal.toStringAsFixed(0)} kcal
 - Durchschnittl. Protein (7 Tage): ${avgProtein.toStringAsFixed(0)} g
 - Durchschnittl. Kohlenhydrate (7 Tage): ${avgCarbs.toStringAsFixed(0)} g

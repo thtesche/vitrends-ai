@@ -440,4 +440,107 @@ class LocalHealthDataSource implements HealthRepository {
       debugPrint("DEBUG: Fehler in saveNutritionData: $e");
     }
   }
+
+  @override
+  Future<double> getLatestBMR() async {
+    // Versuche zunächst nach einem spezifischen BMR-Eintrag (z.B. in Android Health Connect)
+    List<HealthDataType> types = [];
+    try {
+      types = [
+        HealthDataType.BASAL_ENERGY_BURNED,
+      ]; // Oftmals fallback oder standard
+    } catch (_) {}
+
+    if (types.isEmpty) return 0.0;
+
+    final permissions = [HealthDataAccess.READ];
+
+    bool? hasPermissions = await _health.hasPermissions(
+      types,
+      permissions: permissions,
+    );
+    if (hasPermissions != true) {
+      bool authorized = await _health.requestAuthorization(
+        types,
+        permissions: permissions,
+      );
+      if (!authorized) return 0.0;
+    }
+
+    final now = DateTime.now();
+    // BMR ändert sich kaum, wir suchen in den letzten 7 Tagen
+    final start = now.subtract(const Duration(days: 7));
+
+    List<HealthDataPoint> data = await _health.getHealthDataFromTypes(
+      types: types,
+      startTime: start,
+      endTime: now,
+    );
+
+    data = Health().removeDuplicates(data);
+    if (data.isEmpty) return 0.0;
+
+    // Wir holen uns den aktuellsten Wert.
+    data.sort((a, b) => b.dateTo.compareTo(a.dateTo));
+    final latest = data.first;
+
+    if (latest.value is NumericHealthValue) {
+      final val = (latest.value as NumericHealthValue).numericValue.toDouble();
+      // Wenn der Wert extrem klein ist (z.B. inkrementelle kCal in HealthKit),
+      // summieren wir die Werte der letzten 24 Stunden, um einen Tages-BMR zu schätzen.
+      if (val < 500) {
+        final last24h = now.subtract(const Duration(hours: 24));
+        final recentData = data
+            .where((d) => d.dateFrom.isAfter(last24h))
+            .toList();
+        double sum = 0.0;
+        for (var point in recentData) {
+          if (point.value is NumericHealthValue) {
+            sum += (point.value as NumericHealthValue).numericValue.toDouble();
+          }
+        }
+        return sum > 500 ? sum : 1800.0; // Fallback, falls Summe unglaubhaft
+      }
+      return val;
+    }
+    return 1800.0; // Sicherer Fallback
+  }
+
+  @override
+  Future<double> getActiveEnergyBurnedToday() async {
+    final types = [HealthDataType.ACTIVE_ENERGY_BURNED];
+    final permissions = [HealthDataAccess.READ];
+
+    bool? hasPermissions = await _health.hasPermissions(
+      types,
+      permissions: permissions,
+    );
+    if (hasPermissions != true) {
+      bool authorized = await _health.requestAuthorization(
+        types,
+        permissions: permissions,
+      );
+      if (!authorized) return 0.0;
+    }
+
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day); // Heute 00:00
+
+    List<HealthDataPoint> data = await _health.getHealthDataFromTypes(
+      types: types,
+      startTime: start,
+      endTime: now,
+    );
+
+    data = Health().removeDuplicates(data);
+
+    double totalActiveEnergy = 0.0;
+    for (var point in data) {
+      if (point.value is NumericHealthValue) {
+        totalActiveEnergy += (point.value as NumericHealthValue).numericValue
+            .toDouble();
+      }
+    }
+    return totalActiveEnergy;
+  }
 }

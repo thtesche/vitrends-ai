@@ -3,6 +3,7 @@ import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
 import 'blood_pressure_provider.dart';
+import 'nutrition_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:math' as math; // Added for math.min and math.max
 
@@ -79,6 +80,7 @@ class AiInsightsNotifier extends AsyncNotifier<AiHealthBriefing?> {
 
     // Read the settings from the provider
     final settings = await ref.read(settingsProvider.future);
+    final dailyTarget = await ref.read(dailyEnergyTargetProvider.future);
 
     // Model: gemini-2.5-pro (via AiService)
     final prompt =
@@ -90,7 +92,7 @@ Berücksichtige dabei die persönlichen Ziele des Nutzers:
 - Ruhepuls-Ziel: ${settings.heartRateTarget} bpm
 - Aktivitäts-Ziel: ${settings.activityTarget} Schritte
 - Schlaf-Ziel: ${settings.sleepTarget} Stunden
-- Ernährungs-Ziel: ${settings.nutritionTarget} kcal
+- Ernährungs-Ziel: ${dailyTarget.toStringAsFixed(0)} kcal
 
 Antworte AUSSCHLIESSLICH in diesem Format (kein Markdown, keine Erklärungen):
 SUMMARY: Kurze Zusammenfassung in einem Satz.

@@ -11,4 +11,7 @@ abstract class HealthRepository {
   });
 
   Future<List<DailyNutrition>> getDailyNutrition(DateTime start, DateTime end);
+
+  Future<double> getLatestBMR();
+  Future<double> getActiveEnergyBurnedToday();
 }

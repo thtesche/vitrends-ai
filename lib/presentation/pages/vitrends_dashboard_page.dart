@@ -240,10 +240,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             error: (e, st) => 'Analyse fehlgeschlagen.',
           );
 
-          final targetNutrition = ref
-              .watch(settingsProvider)
-              .value
-              ?.nutritionTarget;
+          final dailyTargetAsync = ref.watch(dailyEnergyTargetProvider);
+          final targetNutrition = dailyTargetAsync.value;
 
           return SmartCard(
             title: 'Nutrition',
