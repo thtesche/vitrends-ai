@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../domain/entities/daily_nutrition.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/providers/ai_goal_provider.dart';
+import '../../core/services/ai_goal_service.dart';
 
 enum ChartMode { absolute, percentage }
 
-class NutritionStackedAreaChart extends StatefulWidget {
+class NutritionStackedAreaChart extends ConsumerStatefulWidget {
   final List<DailyNutrition> nutritionData;
 
   const NutritionStackedAreaChart({super.key, required this.nutritionData});
 
   @override
-  State<NutritionStackedAreaChart> createState() =>
+  ConsumerState<NutritionStackedAreaChart> createState() =>
       _NutritionStackedAreaChartState();
 }
 
-class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
-  ChartMode _currentMode = ChartMode.absolute;
+class _NutritionStackedAreaChartState
+    extends ConsumerState<NutritionStackedAreaChart> {
+  ChartMode _currentMode = ChartMode.percentage;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +36,8 @@ class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
     final data = widget.nutritionData.length > 30
         ? widget.nutritionData.sublist(widget.nutritionData.length - 30)
         : widget.nutritionData;
+
+    final macroGoalsAsync = ref.watch(macroGoalRangesProvider);
 
     double maxY = 0;
 
@@ -72,6 +78,34 @@ class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
       carbsSpots.add(FlSpot(i.toDouble(), stackCarbs));
     }
 
+    // Calculate averages over the shown period
+    double totalCarbsAbs = 0;
+    double totalProteinAbs = 0;
+    double totalFatAbs = 0;
+
+    for (final day in data) {
+      double cFat = day.fat * 9.0;
+      double cProtein = day.protein * 4.0;
+      double cCarbs = day.carbs * 4.0;
+      if (cFat == 0 && cProtein == 0 && cCarbs == 0 && day.kcal > 0) {
+        cCarbs = day.kcal;
+      }
+      totalCarbsAbs += cCarbs;
+      totalProteinAbs += cProtein;
+      totalFatAbs += cFat;
+    }
+
+    final overallTotal = totalCarbsAbs + totalProteinAbs + totalFatAbs;
+    final avgCarbsPct = overallTotal > 0
+        ? (totalCarbsAbs / overallTotal) * 100
+        : 0.0;
+    final avgProteinPct = overallTotal > 0
+        ? (totalProteinAbs / overallTotal) * 100
+        : 0.0;
+    final avgFatPct = overallTotal > 0
+        ? (totalFatAbs / overallTotal) * 100
+        : 0.0;
+
     if (_currentMode == ChartMode.percentage) {
       maxY = 100;
     } else {
@@ -89,12 +123,12 @@ class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
           child: SegmentedButton<ChartMode>(
             segments: const [
               ButtonSegment(
-                value: ChartMode.absolute,
-                label: Text('Absolut (kcal)'),
-              ),
-              ButtonSegment(
                 value: ChartMode.percentage,
                 label: Text('Relativ (%)'),
+              ),
+              ButtonSegment(
+                value: ChartMode.absolute,
+                label: Text('Absolut (kcal)'),
               ),
             ],
             selected: {_currentMode},
@@ -123,136 +157,293 @@ class _NutritionStackedAreaChartState extends State<NutritionStackedAreaChart> {
         ),
         const SizedBox(height: 24),
 
-        // Chart
+        // Chart area and right column
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(
-              right: 16.0,
-              left: 8.0,
-              bottom: 16.0,
-            ),
-            child: LineChart(
-              LineChartData(
-                minY: 0,
-                maxY: maxY,
-                minX: 0,
-                maxX: (data.length - 1).toDouble() > 0
-                    ? (data.length - 1).toDouble()
-                    : 1,
-                lineTouchData: const LineTouchData(enabled: false),
-                gridData: const FlGridData(show: false),
-                titlesData: FlTitlesData(
-                  show: true,
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    right: 8.0,
+                    left: 8.0,
+                    bottom: 16.0,
                   ),
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 30,
-                      interval: data.length > 20
-                          ? 10
-                          : (data.length > 7 ? 7 : 1),
-                      getTitlesWidget: (value, meta) {
-                        final index = value.toInt();
-                        if (index < 0 || index >= data.length) {
-                          return const SizedBox.shrink();
-                        }
-                        return SideTitleWidget(
-                          meta: meta,
-                          space: 8,
-                          child: Text(
-                            "${data[index].date.day}.${data[index].date.month}.",
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.grey,
-                            ),
+                  child: LineChart(
+                    LineChartData(
+                      minY: 0,
+                      maxY: maxY,
+                      minX: 0,
+                      maxX: (data.length - 1).toDouble() > 0
+                          ? (data.length - 1).toDouble()
+                          : 1,
+                      lineTouchData: const LineTouchData(enabled: false),
+                      gridData: const FlGridData(show: false),
+                      rangeAnnotations: _buildRangeAnnotations(
+                        _currentMode,
+                        macroGoalsAsync,
+                        fatColor,
+                        proteinColor,
+                        carbsColor,
+                      ),
+                      titlesData: FlTitlesData(
+                        show: true,
+                        rightTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        topTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        bottomTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 30,
+                            interval: data.length > 20
+                                ? 10
+                                : (data.length > 7 ? 7 : 1),
+                            getTitlesWidget: (value, meta) {
+                              final index = value.toInt();
+                              if (index < 0 || index >= data.length) {
+                                return const SizedBox.shrink();
+                              }
+                              return SideTitleWidget(
+                                meta: meta,
+                                space: 8,
+                                child: Text(
+                                  "${data[index].date.day}.${data[index].date.month}.",
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 45,
-                      getTitlesWidget: (value, meta) {
-                        if (value == 0) return const SizedBox.shrink();
+                        ),
+                        leftTitles: AxisTitles(
+                          sideTitles: SideTitles(
+                            showTitles: true,
+                            reservedSize: 45,
+                            getTitlesWidget: (value, meta) {
+                              if (value == 0) return const SizedBox.shrink();
 
-                        return SideTitleWidget(
-                          meta: meta,
-                          child: Text(
-                            _currentMode == ChartMode.percentage
-                                ? "${value.toInt()}%"
-                                : "${value.toInt()}",
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.grey,
+                              return SideTitleWidget(
+                                meta: meta,
+                                child: Text(
+                                  _currentMode == ChartMode.percentage
+                                      ? "${value.toInt()}%"
+                                      : "${value.toInt()}",
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      borderData: FlBorderData(
+                        show: true,
+                        border: const Border(
+                          bottom: BorderSide(color: Colors.grey, width: 1),
+                          left: BorderSide(color: Colors.grey, width: 1),
+                        ),
+                      ),
+                      lineBarsData: [
+                        // Top layer (Carbs)
+                        LineChartBarData(
+                          spots: carbsSpots,
+                          isCurved: true,
+                          color: carbsColor,
+                          barWidth: 2,
+                          isStrokeCapRound: true,
+                          dotData: const FlDotData(show: false),
+                          belowBarData: BarAreaData(
+                            show: true,
+                            color: carbsColor.withValues(
+                              alpha: _currentMode == ChartMode.percentage
+                                  ? 0.2
+                                  : 0.7,
                             ),
                           ),
-                        );
-                      },
+                        ),
+                        // Middle layer (Protein)
+                        LineChartBarData(
+                          spots: proteinSpots,
+                          isCurved: true,
+                          color: proteinColor,
+                          barWidth: 2,
+                          isStrokeCapRound: true,
+                          dotData: const FlDotData(show: false),
+                          belowBarData: BarAreaData(
+                            show: true,
+                            color: proteinColor.withValues(
+                              alpha: _currentMode == ChartMode.percentage
+                                  ? 0.3
+                                  : 0.8,
+                            ),
+                          ),
+                        ),
+                        // Bottom layer (Fat)
+                        LineChartBarData(
+                          spots: fatSpots,
+                          isCurved: true,
+                          color: fatColor,
+                          barWidth: 2,
+                          isStrokeCapRound: true,
+                          dotData: const FlDotData(show: false),
+                          belowBarData: BarAreaData(
+                            show: true,
+                            color: fatColor.withValues(
+                              alpha: _currentMode == ChartMode.percentage
+                                  ? 0.4
+                                  : 0.9,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: const Border(
-                    bottom: BorderSide(color: Colors.grey, width: 1),
-                    left: BorderSide(color: Colors.grey, width: 1),
-                  ),
-                ),
-                lineBarsData: [
-                  // Top layer (Carbs)
-                  LineChartBarData(
-                    spots: carbsSpots,
-                    isCurved: true,
-                    color: carbsColor,
-                    barWidth: 2,
-                    isStrokeCapRound: true,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: carbsColor.withValues(alpha: 0.7),
-                    ),
-                  ),
-                  // Middle layer (Protein)
-                  LineChartBarData(
-                    spots: proteinSpots,
-                    isCurved: true,
-                    color: proteinColor,
-                    barWidth: 2,
-                    isStrokeCapRound: true,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: proteinColor.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  // Bottom layer (Fat)
-                  LineChartBarData(
-                    spots: fatSpots,
-                    isCurved: true,
-                    color: fatColor,
-                    barWidth: 2,
-                    isStrokeCapRound: true,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: fatColor.withValues(
-                        alpha: 0.9,
-                      ), // Highest opacity at bottom
-                    ),
-                  ),
-                ],
               ),
+              if (_currentMode == ChartMode.percentage)
+                macroGoalsAsync.when(
+                  data: (goals) {
+                    final targetFat = (goals.minFatPct + goals.maxFatPct) / 2;
+                    final targetProtein =
+                        (goals.minProteinPct + goals.maxProteinPct) / 2;
+                    final targetCarbs =
+                        (goals.minCarbsPct + goals.maxCarbsPct) / 2;
+
+                    final total = targetFat + targetProtein + targetCarbs;
+                    final idealFat = (targetFat / total) * 100;
+                    final idealProtein = (targetProtein / total) * 100;
+                    final idealCarbs = (targetCarbs / total) * 100;
+
+                    final diffFat = avgFatPct - idealFat;
+                    final diffProtein = avgProteinPct - idealProtein;
+                    final diffCarbs = avgCarbsPct - idealCarbs;
+
+                    String sign(double val) => val > 0 ? "+" : "";
+
+                    return Padding(
+                      padding: const EdgeInsets.only(
+                        right: 16.0,
+                        bottom: 46.0,
+                        top: 0.0,
+                      ), // 46 aligns with bottom Titles
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          Text(
+                            "\n\n${sign(diffCarbs)}${diffCarbs.toStringAsFixed(1)}%",
+                            style: const TextStyle(
+                              color: carbsColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            "${sign(diffProtein)}${diffProtein.toStringAsFixed(1)}%",
+                            style: const TextStyle(
+                              color: proteinColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            "${sign(diffFat)}${diffFat.toStringAsFixed(1)}%\n\n",
+                            style: const TextStyle(
+                              color: fatColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                  loading: () => const SizedBox(width: 48),
+                  error: (e, st) => const SizedBox(width: 48),
+                ),
+            ], // end Row children
+          ), // end Row
+        ), // end outer Expanded
+      ], // end top Column children
+    ); // end top Column
+  } // end build method
+
+  RangeAnnotations? _buildRangeAnnotations(
+    ChartMode mode,
+    AsyncValue<MacroGoalRanges> macroGoalsAsync,
+    Color fatColor,
+    Color proteinColor,
+    Color carbsColor,
+  ) {
+    if (mode != ChartMode.percentage) return null;
+
+    return macroGoalsAsync.when(
+      data: (goals) {
+        // Berechne die idealen prozentualen Schwellenwerte basierend auf den Zielen.
+        // Wir nehmen den Mittelwert der Zielbereiche, um die optimalen Durchschnittswerte zu erhalten.
+        final targetFat = (goals.minFatPct + goals.maxFatPct) / 2;
+        final targetProtein = (goals.minProteinPct + goals.maxProteinPct) / 2;
+        final targetCarbs = (goals.minCarbsPct + goals.maxCarbsPct) / 2;
+
+        final total = targetFat + targetProtein + targetCarbs;
+
+        // Normiere auf 100%, falls die Summe der Mittelwerte nicht genau 100 ergibt
+        final fatZoneEnd = (targetFat / total) * 100;
+        final proteinZoneEnd = fatZoneEnd + ((targetProtein / total) * 100);
+
+        return RangeAnnotations(
+          horizontalRangeAnnotations: [
+            // Fett Zone (Unten)
+            HorizontalRangeAnnotation(
+              y1: 0,
+              y2: fatZoneEnd,
+              color: fatColor.withValues(alpha: 0.35),
             ),
-          ),
-        ),
-      ],
+            // Protein Zone (Mitte)
+            HorizontalRangeAnnotation(
+              y1: fatZoneEnd,
+              y2: proteinZoneEnd,
+              color: proteinColor.withValues(alpha: 0.35),
+            ),
+            // Carbs Zone (Oben)
+            HorizontalRangeAnnotation(
+              y1: proteinZoneEnd,
+              y2: 100,
+              color: carbsColor.withValues(alpha: 0.35),
+            ),
+          ],
+        );
+      },
+      loading: () {
+        // Fallback während des Ladens (sollte quasi sofort fertig sein,
+        // dient aber als Hot-Reload-Sicherheit).
+        return RangeAnnotations(
+          horizontalRangeAnnotations: [
+            HorizontalRangeAnnotation(
+              y1: 0,
+              y2: 30,
+              color: fatColor.withValues(alpha: 0.35),
+            ),
+            HorizontalRangeAnnotation(
+              y1: 30,
+              y2: 50,
+              color: proteinColor.withValues(alpha: 0.35),
+            ),
+            HorizontalRangeAnnotation(
+              y1: 50,
+              y2: 100,
+              color: carbsColor.withValues(alpha: 0.35),
+            ),
+          ],
+        );
+      },
+      error: (e, st) => null,
     );
   }
 }
