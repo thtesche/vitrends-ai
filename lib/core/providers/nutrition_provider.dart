@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/daily_nutrition.dart';
-import '../../data/datasources/local_health_datasource.dart';
 import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
