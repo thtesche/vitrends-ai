@@ -1,0 +1,20 @@
+{
+  "@@locale": "de",
+  "appTitle": "ViTrends AI",
+  "settings": "Einstellungen",
+  "heartRate": "Ruhepuls",
+  "activity": "Aktivität",
+  "sleep": "Schlaf",
+  "nutrition": "Ernährung",
+  "water": "Wasser",
+  "body": "Körper",
+  "standardDishes": "Standard",
+  "standardDishesSub": "Gerichte",
+  "foodScanner": "Foodscanner",
+  "foodScannerSub": "KI-Analyse",
+  "sleepDetails": "Schlaf Details",
+  "standardDishesTitle": "Standardgerichte",
+  "activityDetails": "Aktivität Details",
+  "cardioDetails": "Herz & Kreislauf",
+  "nutritionAndLifestyle": "Ernährung & Lifestyle"
+}

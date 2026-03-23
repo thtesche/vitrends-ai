@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 
 class ActivityDetailsPage extends StatelessWidget {
   const ActivityDetailsPage({super.key});
@@ -8,7 +9,7 @@ class ActivityDetailsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Activity Details'),
+        title: Text(AppLocalizations.of(context)!.activityDetails),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),

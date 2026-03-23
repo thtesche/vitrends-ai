@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme/vitrends_theme.dart';
 import '../widgets/smart_card.dart';
@@ -40,9 +41,9 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text(
-          'ViTrends AI',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          AppLocalizations.of(context)!.appTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: false,
         backgroundColor: Colors.transparent,
@@ -50,7 +51,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: 'Einstellungen',
+            tooltip: AppLocalizations.of(context)!.settings,
             onPressed: () => context.push('/settings'),
           ),
         ],
@@ -156,7 +157,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           final targetHr = ref.watch(settingsProvider).value?.heartRateTarget;
 
           return SmartCard(
-            title: 'Ruhepuls',
+            title: AppLocalizations.of(context)!.heartRate,
             icon: Icons.monitor_heart,
             primaryValue: '$latestHr bpm',
             secondaryLabel: 'Ø Letzte 7 Tage',
@@ -169,7 +170,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, st) => SmartCard(
-          title: 'Ruhepuls',
+          title: AppLocalizations.of(context)!.heartRate,
           icon: Icons.monitor_heart,
           primaryValue: 'Fehler',
           secondaryLabel: 'Laden fehlgeschlagen',
@@ -187,7 +188,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     return Container(
       key: const ValueKey('activity'),
       child: SmartCard(
-        title: 'Activity',
+        title: AppLocalizations.of(context)!.activity,
         icon: Icons.directions_run,
         primaryValue: '9,543',
         secondaryLabel: 'Schritte',
@@ -205,7 +206,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     return Container(
       key: const ValueKey('sleep'),
       child: SmartCard(
-        title: 'Sleep',
+        title: AppLocalizations.of(context)!.sleep,
         icon: Icons.nights_stay,
         primaryValue: '7h 20m',
         secondaryLabel: 'Schlafdauer',
@@ -244,7 +245,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           final targetNutrition = dailyTargetAsync.value;
 
           return SmartCard(
-            title: 'Nutrition',
+            title: AppLocalizations.of(context)!.nutrition,
             icon: Icons.restaurant,
             primaryValue: latestKcal,
             secondaryLabel: 'kcal',
@@ -257,7 +258,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, st) => SmartCard(
-          title: 'Nutrition',
+          title: AppLocalizations.of(context)!.nutrition,
           icon: Icons.restaurant,
           primaryValue: 'Fehler',
           secondaryLabel: 'kcal',
@@ -282,7 +283,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
               : '${latest.toStringAsFixed(1)} L';
 
           return SmartCard(
-            title: 'Wasser',
+            title: AppLocalizations.of(context)!.water,
             icon: Icons.water_drop,
             primaryValue: displayValue,
             secondaryLabel: 'Heute',
@@ -296,7 +297,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, st) => SmartCard(
-          title: 'Wasser',
+          title: AppLocalizations.of(context)!.water,
           icon: Icons.water_drop,
           primaryValue: 'Fehler',
           secondaryLabel: 'Laden fehlgeschlagen',
@@ -317,7 +318,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         data: (trendData) {
           final latest = trendData.isNotEmpty ? trendData.last : 0.0;
           return SmartCard(
-            title: 'Körper',
+            title: AppLocalizations.of(context)!.body,
             icon: Icons.scale,
             primaryValue: '${latest.toStringAsFixed(1)} kg',
             secondaryLabel: 'Gewicht',
@@ -329,7 +330,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, st) => SmartCard(
-          title: 'Körper',
+          title: AppLocalizations.of(context)!.body,
           icon: Icons.scale,
           primaryValue: 'Fehler',
           secondaryLabel: 'Laden fehlgeschlagen',
@@ -345,8 +346,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
   Widget _buildStandardDishesCard() {
     return _ActionCard(
       key: const ValueKey('standard_dishes'),
-      title: 'Standard',
-      subtitle: 'Gerichte',
+      title: AppLocalizations.of(context)!.standardDishes,
+      subtitle: AppLocalizations.of(context)!.standardDishesSub,
       icon: Icons.bookmark_outline,
       gradient: [
         ViTrendsTheme.mintGreen.withValues(alpha: 0.7),
@@ -359,8 +360,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
   Widget _buildFoodScannerCard() {
     return _ActionCard(
       key: const ValueKey('food_scanner'),
-      title: 'Foodscanner',
-      subtitle: 'KI-Analyse',
+      title: AppLocalizations.of(context)!.foodScanner,
+      subtitle: AppLocalizations.of(context)!.foodScannerSub,
       imagePath: 'assets/images/food_scanner_icon.png',
       gradient: const [ViTrendsTheme.electricBlue, ViTrendsTheme.mintGreen],
       onTap: () async {

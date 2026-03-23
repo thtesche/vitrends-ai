@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers/settings_provider.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 import '../../core/providers/user_profile_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -210,7 +211,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Einstellungen'),
+        title: Text(AppLocalizations.of(context)!.settings),
         leading: BackButton(onPressed: () => context.pop()),
       ),
       body: settingsAsync.when(

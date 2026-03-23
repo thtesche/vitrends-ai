@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 import '../../../../core/providers/nutrition_provider.dart';
 import '../../widgets/nutrition_stacked_area_chart.dart';
 import '../../widgets/nutrition_protein_chart.dart';
@@ -36,7 +37,7 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ernährung & Lifestyle'),
+        title: Text(AppLocalizations.of(context)!.nutritionAndLifestyle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
