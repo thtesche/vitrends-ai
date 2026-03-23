@@ -40,6 +40,35 @@ final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
   return bmr + usedActiveEnergy + tef;
 });
 
+final proteinMinimumTargetProvider = FutureProvider<double>((ref) async {
+  final settings = await ref.watch(settingsProvider.future);
+  final dailyTarget = await ref.watch(dailyEnergyTargetProvider.future);
+
+  double proteinFactor = 1.0;
+  switch (settings.activityLevel) {
+    case ActivityLevel.sedentary:
+      proteinFactor = 1.0;
+      break;
+    case ActivityLevel.lightlyActive:
+      proteinFactor = 1.2;
+      break;
+    case ActivityLevel.moderatelyActive:
+      proteinFactor = 1.5;
+      break;
+    case ActivityLevel.veryActive:
+      proteinFactor = 1.8;
+      break;
+    case ActivityLevel.extraActive:
+      proteinFactor = 2.0;
+      break;
+  }
+
+  final proteinBody = settings.weight * proteinFactor;
+  final proteinCals = (dailyTarget * 0.15) / 4.0;
+
+  return proteinBody > proteinCals ? proteinBody : proteinCals;
+});
+
 final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
   final nutritionData = await ref.watch(nutritionProvider.future);
 
@@ -114,7 +143,15 @@ final nutritionDetailProvider = FutureProvider<List<DailyNutrition>>((
   return await healthSource.getDailyNutrition(start, end);
 });
 
+String? _cachedMacroInsight;
+
 final nutritionMacroInsightProvider = FutureProvider<String?>((ref) async {
+  if (_cachedMacroInsight != null &&
+      _cachedMacroInsight != 'Nicht genug Daten für Analyse.' &&
+      _cachedMacroInsight != 'Analyse fehlgeschlagen.') {
+    return _cachedMacroInsight;
+  }
+
   final nutritionData = await ref.watch(nutritionDetailProvider.future);
   final heartRateData = await ref.watch(heartRateDetailProvider.future);
 
@@ -171,7 +208,8 @@ Gib NUR den blanken Text aus (kein Markdown).
   final aiService = ref.read(aiServiceProvider);
   try {
     final response = await aiService.generateText(prompt);
-    return response?.trim();
+    _cachedMacroInsight = response?.trim();
+    return _cachedMacroInsight;
   } catch (e) {
     debugPrint("Error fetching nutrition macro insight: \$e");
     return 'Analyse fehlgeschlagen.';
