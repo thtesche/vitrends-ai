@@ -8,7 +8,7 @@ import 'heart_rate_provider.dart';
 import 'package:flutter/foundation.dart';
 
 final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
-  final healthSource = LocalHealthDataSource();
+  final healthSource = ref.watch(healthDataSourceProvider);
 
   final now = DateTime.now();
   final end = DateTime(now.year, now.month, now.day, 23, 59, 59);
@@ -20,11 +20,8 @@ final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
 });
 
 final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
-  final settingsAsync = ref.watch(settingsProvider);
-  if (settingsAsync.value == null) return 2000.0;
-
-  final activityLevel = settingsAsync.value!.activityLevel;
-  final healthSource = LocalHealthDataSource();
+  final settings = await ref.watch(settingsProvider.future);
+  final healthSource = ref.watch(healthDataSourceProvider);
 
   double bmr = await healthSource.getLatestBMR();
   if (bmr <= 0) bmr = 1800.0; // Fallback
@@ -32,7 +29,7 @@ final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
   double activeEnergy = await healthSource.getActiveEnergyBurnedToday();
 
   // Baseline active energy from user's general activity level setting
-  double baseActive = bmr * (activityLevel.multiplier - 1.0);
+  double baseActive = bmr * (settings.activityLevel.multiplier - 1.0);
 
   // Use real HealthConnect tracking, but fallback to baseActive if smartwatch/data missing
   double usedActiveEnergy = activeEnergy > baseActive
@@ -107,7 +104,7 @@ Antworte NUR mit dem Text des Insights (kein Markdown, keine Emojis am Anfang, b
 final nutritionDetailProvider = FutureProvider<List<DailyNutrition>>((
   ref,
 ) async {
-  final healthSource = LocalHealthDataSource();
+  final healthSource = ref.watch(healthDataSourceProvider);
 
   final now = DateTime.now();
   final end = DateTime(now.year, now.month, now.day, 23, 59, 59);

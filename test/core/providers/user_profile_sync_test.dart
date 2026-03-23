@@ -27,6 +27,12 @@ class MockHealthDataSource implements HealthRepository {
   ) async {
     return [];
   }
+
+  @override
+  Future<double> getLatestBMR() async => 1600.0;
+
+  @override
+  Future<double> getActiveEnergyBurnedToday() async => 400.0;
 }
 
 void main() {

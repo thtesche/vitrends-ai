@@ -38,7 +38,6 @@ class MockSettingsNotifier extends SettingsNotifier {
       heartRateTarget: 60.0,
       activityTarget: 10000,
       sleepTarget: 8.0,
-      nutritionTarget: 2000,
     );
   }
 }
