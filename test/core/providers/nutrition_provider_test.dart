@@ -79,10 +79,10 @@ void main() {
       // BMR = 1500
       // activityLevel = moderatelyActive (1.55)
       // baseActive = 1500 * (1.55 - 1.0) = 1500 * 0.55 = 825
-      // usedActiveEnergy = max(800, 825) = 825
-      // tef = (1500 + 825) * 0.1 = 232.5
-      // Total = 1500 + 825 + 232.5 = 2557.5
-      expect(target, 2557.5);
+      // usedActiveEnergy = 800 (since > 0, we take health data directly per user request)
+      // tef = (1500 + 800) * 0.1 = 230.0
+      // Total = 1500 + 800 + 230.0 = 2530.0
+      expect(target, 2530.0);
     });
 
     test(

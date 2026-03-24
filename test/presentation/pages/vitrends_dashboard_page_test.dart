@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vitrends_ai/presentation/pages/vitrends_dashboard_page.dart';
 import 'package:vitrends_ai/presentation/widgets/smart_card.dart';
@@ -99,7 +101,17 @@ void main() {
               (ref) => Future.value([75.0, 74.8, 75.2]),
             ),
           ],
-          child: MaterialApp.router(routerConfig: testRouter),
+          child: MaterialApp.router(
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: const [Locale('de'), Locale('en')],
+            locale: const Locale('de'),
+            routerConfig: testRouter,
+          ),
         ),
       );
 
@@ -107,23 +119,23 @@ void main() {
 
       // Verify individual SmartCard titles
       expect(find.text('Ruhepuls'), findsOneWidget);
-      expect(find.text('Activity'), findsOneWidget);
+      expect(find.text('Aktivität'), findsOneWidget);
 
       final scrollable = find.byType(Scrollable).first;
 
       await tester.dragUntilVisible(
-        find.text('Sleep'),
+        find.text('Schlaf'),
         scrollable,
         const Offset(0, -200),
       );
-      expect(find.text('Sleep'), findsOneWidget);
+      expect(find.text('Schlaf'), findsOneWidget);
 
       await tester.dragUntilVisible(
-        find.text('Nutrition'),
+        find.text('Ernährung'),
         scrollable,
         const Offset(0, -200),
       );
-      expect(find.text('Nutrition'), findsOneWidget);
+      expect(find.text('Ernährung'), findsOneWidget);
 
       await tester.dragUntilVisible(
         find.text('Wasser'),

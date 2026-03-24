@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:vitrends_ai/presentation/pages/vitrends_dashboard_page.dart';
 import 'package:vitrends_ai/presentation/widgets/smart_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,14 +49,24 @@ void main() {
           waterProvider.overrideWith((ref) => Future.value([])),
           bodyWeightProvider.overrideWith((ref) => Future.value([])),
         ],
-        child: const MaterialApp(home: ViTrendsDashboardPage()),
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: [Locale('de'), Locale('en')],
+          locale: const Locale('de'),
+          home: ViTrendsDashboardPage(),
+        ),
       ),
     );
 
     await tester.pumpAndSettle();
 
     // 1. Verify health metric cards (SmartCard)
-    // There should be exactly 6 (Ruhepuls, Activity, Sleep, Nutrition, Wasser, Körper)
+    // There should be exactly 6 (Ruhepuls, Aktivität, Schlaf, Ernährung, Wasser, Körper)
     expect(find.byType(SmartCard, skipOffstage: false), findsNWidgets(6));
 
     // 2. Verify action cards (Custom Widget _ActionCard is private, so we look for unique text)
