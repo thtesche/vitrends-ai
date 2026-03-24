@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 
@@ -9,8 +10,43 @@ import '../../domain/entities/daily_nutrition.dart';
 
 class LocalHealthDataSource implements HealthRepository {
   final Health _health;
+  static Future<void>? _authFuture;
 
   LocalHealthDataSource({Health? health}) : _health = health ?? Health();
+
+  Future<void> _ensurePermissions(
+    List<HealthDataType> types,
+    List<HealthDataAccess> permissions,
+  ) async {
+    // 1. Wait for any existing authorization request to complete
+    while (_authFuture != null) {
+      await _authFuture;
+    }
+
+    // 2. Check if permissions are already granted
+    final hasPermissions = await _health.hasPermissions(
+      types,
+      permissions: permissions,
+    );
+    if (hasPermissions == true) return;
+
+    // 3. Start a new authorization request
+    final completer = Completer<void>();
+    _authFuture = completer.future;
+
+    try {
+      final authorized = await _health.requestAuthorization(
+        types,
+        permissions: permissions,
+      );
+      if (!authorized) {
+        throw Exception("Keine Berechtigung für Health-Daten.");
+      }
+    } finally {
+      _authFuture = null;
+      completer.complete();
+    }
+  }
 
   @override
   Future<List<VitalData>> getVitalData(
@@ -34,21 +70,7 @@ class LocalHealthDataSource implements HealthRepository {
 
     final permissions = List.filled(typesToFetch.length, HealthDataAccess.READ);
 
-    bool? hasPermissions = await _health.hasPermissions(
-      typesToFetch,
-      permissions: permissions,
-    );
-    hasPermissions ??= false;
-
-    if (!hasPermissions) {
-      bool authorized = await _health.requestAuthorization(
-        typesToFetch,
-        permissions: permissions,
-      );
-      if (!authorized) {
-        throw Exception("Keine Berechtigung für Health-Daten.");
-      }
-    }
+    await _ensurePermissions(typesToFetch, permissions);
 
     List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
       types: typesToFetch,
@@ -93,21 +115,7 @@ class LocalHealthDataSource implements HealthRepository {
     }
 
     final permissions = List.filled(types.length, HealthDataAccess.READ);
-    bool? hasPermissions = await _health.hasPermissions(
-      types,
-      permissions: permissions,
-    );
-    hasPermissions ??= false;
-
-    if (!hasPermissions) {
-      bool authorized = await _health.requestAuthorization(
-        types,
-        permissions: permissions,
-      );
-      if (!authorized) {
-        throw Exception("Keine Berechtigung für Ernährungs-Daten.");
-      }
-    }
+    await _ensurePermissions(types, permissions);
 
     List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
       types: types,
@@ -197,6 +205,7 @@ class LocalHealthDataSource implements HealthRepository {
   }
 
   /// Temporäre Funktion zum Testen der MealType-Ermittlung und Health-Speicherung (aktuell nur Debug-Print)
+  @override
   Future<void> saveNutritionData(NutritionResult result) async {
     try {
       // 1. Platform-specific permissions
@@ -235,19 +244,7 @@ class LocalHealthDataSource implements HealthRepository {
         HealthDataAccess.READ_WRITE,
       );
 
-      bool? hasPermissions = await _health.hasPermissions(
-        types,
-        permissions: permissions,
-      );
-      if (hasPermissions != true) {
-        bool authorized = await _health.requestAuthorization(
-          types,
-          permissions: permissions,
-        );
-        if (!authorized) {
-          return;
-        }
-      }
+      await _ensurePermissions(types, permissions);
 
       // 2. Prepare Timestamps (Start MUST be before End)
       final now = DateTime.now();
@@ -318,17 +315,7 @@ class LocalHealthDataSource implements HealthRepository {
 
     final permissions = [HealthDataAccess.READ];
 
-    bool? hasPermissions = await _health.hasPermissions(
-      types,
-      permissions: permissions,
-    );
-    if (hasPermissions != true) {
-      bool authorized = await _health.requestAuthorization(
-        types,
-        permissions: permissions,
-      );
-      if (!authorized) return 0.0;
-    }
+    await _ensurePermissions(types, permissions);
 
     final now = DateTime.now();
     // BMR ändert sich kaum, wir suchen in den letzten 7 Tagen
@@ -377,19 +364,7 @@ class LocalHealthDataSource implements HealthRepository {
     ];
     final permissions = [HealthDataAccess.READ, HealthDataAccess.READ];
 
-    bool? hasPermissions = await _health.hasPermissions(
-      types,
-      permissions: permissions,
-    );
-    if (hasPermissions != true) {
-      bool authorized = await _health.requestAuthorization(
-        types,
-        permissions: permissions,
-      );
-      if (!authorized) {
-        return 0.0;
-      }
-    }
+    await _ensurePermissions(types, permissions);
 
     final now = DateTime.now();
     final start = DateTime(now.year, now.month, now.day); // Heute 00:00
@@ -451,19 +426,7 @@ class LocalHealthDataSource implements HealthRepository {
     ];
     final permissions = [HealthDataAccess.READ, HealthDataAccess.READ];
 
-    bool? hasPermissions = await _health.hasPermissions(
-      types,
-      permissions: permissions,
-    );
-    if (hasPermissions != true) {
-      bool authorized = await _health.requestAuthorization(
-        types,
-        permissions: permissions,
-      );
-      if (!authorized) {
-        return {};
-      }
-    }
+    await _ensurePermissions(types, permissions);
 
     List<HealthDataPoint> data = await _health.getHealthDataFromTypes(
       types: types,
@@ -563,17 +526,7 @@ class LocalHealthDataSource implements HealthRepository {
       final types = [HealthDataType.WATER];
       final permissions = [HealthDataAccess.READ_WRITE];
 
-      bool? hasPermissions = await _health.hasPermissions(
-        types,
-        permissions: permissions,
-      );
-      if (hasPermissions != true) {
-        bool authorized = await _health.requestAuthorization(
-          types,
-          permissions: permissions,
-        );
-        if (!authorized) return;
-      }
+      await _ensurePermissions(types, permissions);
 
       final now = DateTime.now();
       await _health.writeHealthData(

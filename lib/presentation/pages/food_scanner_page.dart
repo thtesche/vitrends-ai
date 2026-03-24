@@ -9,7 +9,7 @@ import '../../core/theme/vitrends_theme.dart';
 import '../../domain/models/nutrition_result.dart';
 import '../../core/providers/refinement_provider.dart';
 import '../../core/services/favorite_dish_service.dart';
-import '../../data/datasources/local_health_datasource.dart';
+import '../../core/providers/heart_rate_provider.dart';
 import '../../core/providers/nutrition_provider.dart';
 import '../../core/providers/water_provider.dart';
 
@@ -715,11 +715,19 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                               ScaffoldMessenger.of(context);
 
                                           // 1. Always save to Health
-                                          final healthData =
-                                              LocalHealthDataSource();
-                                          await healthData.saveNutritionData(
-                                            _analysisResult!,
+                                          final healthData = ref.read(
+                                            healthDataSourceProvider,
                                           );
+                                          try {
+                                            await healthData.saveNutritionData(
+                                              _analysisResult!,
+                                            );
+                                          } catch (e) {
+                                            // TODO: Handle error
+                                            debugPrint(
+                                              'Error saving nutrition data: $e',
+                                            );
+                                          }
 
                                           // 1b. Record water intake if found
                                           if (_analysisResult!.water != null &&

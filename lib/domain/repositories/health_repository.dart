@@ -1,6 +1,7 @@
 import 'package:health/health.dart';
 import '../entities/vital_data.dart';
 import '../entities/daily_nutrition.dart';
+import '../models/nutrition_result.dart';
 
 abstract class HealthRepository {
   Future<List<VitalData>> getVitalData(
@@ -19,4 +20,5 @@ abstract class HealthRepository {
     DateTime end,
   );
   Future<void> recordWaterIntake(double liters);
+  Future<void> saveNutritionData(NutritionResult result);
 }

@@ -7,6 +7,7 @@ import 'package:vitrends_ai/domain/repositories/health_repository.dart';
 import 'package:vitrends_ai/domain/entities/vital_data.dart';
 import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
 import 'package:health/health.dart';
+import 'package:vitrends_ai/domain/models/nutrition_result.dart';
 
 class MockHealthDataSource implements HealthRepository {
   double mockBmr = 1500.0;
@@ -40,6 +41,9 @@ class MockHealthDataSource implements HealthRepository {
 
   @override
   Future<void> recordWaterIntake(double liters) async {}
+
+  @override
+  Future<void> saveNutritionData(NutritionResult result) async {}
 }
 
 class MockSettingsNotifier extends SettingsNotifier {

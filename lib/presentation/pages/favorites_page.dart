@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/vitrends_theme.dart';
 import '../../core/services/favorite_dish_service.dart';
 import '../../data/datasources/favorite_dish_db.dart';
-import '../../data/datasources/local_health_datasource.dart';
+import '../../core/providers/heart_rate_provider.dart';
 import '../../l10n/app_localizations.dart';
 
 final favoriteDishesProvider = FutureProvider.autoDispose<List<FavoriteDish>>((
@@ -131,7 +131,7 @@ class FavoritesPage extends ConsumerWidget {
                         tooltip: 'In Health speichern',
                         onPressed: () async {
                           final messenger = ScaffoldMessenger.of(context);
-                          final healthData = LocalHealthDataSource();
+                          final healthData = ref.read(healthDataSourceProvider);
                           final dishService = FavoriteDishService();
 
                           final nutritionResult = dish.toNutritionResult();

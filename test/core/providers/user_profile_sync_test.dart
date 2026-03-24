@@ -6,6 +6,7 @@ import 'package:vitrends_ai/domain/repositories/health_repository.dart';
 import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
+import 'package:vitrends_ai/domain/models/nutrition_result.dart';
 
 class MockHealthDataSource implements HealthRepository {
   List<VitalData> mockData = [];
@@ -42,6 +43,9 @@ class MockHealthDataSource implements HealthRepository {
 
   @override
   Future<void> recordWaterIntake(double liters) async {}
+
+  @override
+  Future<void> saveNutritionData(NutritionResult result) async {}
 }
 
 void main() {
