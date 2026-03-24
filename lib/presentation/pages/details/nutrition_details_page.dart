@@ -78,8 +78,9 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
 
     return aiInsight.when(
       data: (insight) {
-        if (insight == null || insight.isEmpty)
+        if (insight == null || insight.isEmpty) {
           return SizedBox.shrink(key: key);
+        }
         return Card(
           key: key,
           margin: const EdgeInsets.only(bottom: 16),

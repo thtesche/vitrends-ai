@@ -106,8 +106,9 @@ class NutritionProteinChart extends StatelessWidget {
                           : (data.length > 7 ? 7 : 1),
                       getTitlesWidget: (value, meta) {
                         final index = value.toInt();
-                        if (index < 0 || index >= data.length)
+                        if (index < 0 || index >= data.length) {
                           return const SizedBox.shrink();
+                        }
                         return SideTitleWidget(
                           meta: meta,
                           space: 8,

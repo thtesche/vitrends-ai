@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+
 import 'package:health/health.dart';
 import '../../domain/entities/vital_data.dart';
 import '../../domain/repositories/health_repository.dart';
@@ -402,15 +402,12 @@ class LocalHealthDataSource implements HealthRepository {
     data = Health().removeDuplicates(data);
 
     double totalActiveEnergy = 0.0;
-    double totalTotalEnergy = 0.0;
 
     for (var point in data) {
       if (point.value is NumericHealthValue) {
         final val = (point.value as NumericHealthValue).numericValue.toDouble();
         if (point.type == HealthDataType.ACTIVE_ENERGY_BURNED) {
           totalActiveEnergy += val;
-        } else if (point.type == HealthDataType.TOTAL_CALORIES_BURNED) {
-          totalTotalEnergy += val;
         }
       }
     }
