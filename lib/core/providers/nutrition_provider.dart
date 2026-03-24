@@ -185,10 +185,10 @@ Nutzer-Kontext:
 - Durchschnittl. Fett (6 Tage): ${avgFat.toStringAsFixed(0)} g
 
 Aufgabe:
-Gib einen motivierenden und professionellen Insight in 1-2 kurzen Sätzen.
-Bewerte inhaltlich die Werte für Protein, Kohlenhydrate und Fett.
-Lobe gute Entwicklungen oder gib einen kleinen, freundlichen Hinweis.
-Antworte NUR mit dem Text des Insights (kein Markdown, keine Emojis am Anfang, blanker Text).
+Gib einen extrem kurzen, motivierenden Insight (MAXIMAL 7 WÖRTER).
+Kommentiere kurz die Energiebilanz oder Makro-Verteilung.
+Antworte NUR mit dem nackten Text (kein Markdown, keine Emojis am Anfang).
+Beispiel: "Gute Protein-Zufuhr, achte auf das Fett."
 ''';
 
   final aiService = ref.read(aiServiceProvider);
