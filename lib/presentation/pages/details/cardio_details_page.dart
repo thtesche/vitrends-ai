@@ -71,7 +71,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
 
     return aiInsight.when(
       data: (insight) {
-        if (insight == null) return const SizedBox.shrink();
+        if (insight == null) return SizedBox.shrink(key: key);
         return Card(
           key: key,
           margin: const EdgeInsets.only(bottom: 16),
@@ -152,7 +152,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
       ),
       error: (e, st) {
         debugPrint("Error in Cardio AI Insight: $e");
-        return const SizedBox.shrink();
+        return SizedBox.shrink(key: key);
       },
     );
   }
