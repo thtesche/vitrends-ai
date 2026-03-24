@@ -276,6 +276,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
   Widget _buildWaterCard() {
     final waterAsync = ref.watch(waterProvider);
+    final hydrationGoalAsync = ref.watch(hydrationGoalProvider);
+
     return Container(
       key: const ValueKey('water'),
       child: waterAsync.when(
@@ -285,6 +287,10 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
               ? '${latest.toInt()} ml'
               : '${latest.toStringAsFixed(1)} L';
 
+          final goal = hydrationGoalAsync.value ?? 2000.0;
+          final isGoalReached =
+              latest >= goal || (latest < 10 && (latest * 1000) >= goal);
+
           return SmartCard(
             title: AppLocalizations.of(context)!.water,
             icon: Icons.water_drop,
@@ -292,9 +298,10 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             secondaryLabel: 'Heute',
             trendData: trendData,
             accentColor: Colors.lightBlueAccent,
-            aiInsightText: latest >= 2000 || latest >= 2.0
+            aiInsightText: isGoalReached
                 ? 'Ziel erreicht! Gut hydriert.'
                 : 'Trink noch ein Glas Wasser.',
+            targetValue: goal,
             onTap: () {},
           );
         },

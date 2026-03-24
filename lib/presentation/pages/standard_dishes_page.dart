@@ -135,9 +135,17 @@ class StandardDishesPage extends ConsumerWidget {
                           final healthData = LocalHealthDataSource();
                           final dishService = StandardDishService();
 
-                          await healthData.saveNutritionData(
-                            dish.toNutritionResult(),
-                          );
+                          final nutritionResult = dish.toNutritionResult();
+                          await healthData.saveNutritionData(nutritionResult);
+
+                          // Record water intake if found
+                          if (nutritionResult.water != null &&
+                              nutritionResult.water! > 0) {
+                            await healthData.recordWaterIntake(
+                              nutritionResult.water! / 1000.0,
+                            );
+                          }
+
                           if (dish.id != null) {
                             await dishService.logUsage(dish.id!);
                             ref.invalidate(standardDishesProvider);

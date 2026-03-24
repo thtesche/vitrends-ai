@@ -18,4 +18,5 @@ abstract class HealthRepository {
     DateTime start,
     DateTime end,
   );
+  Future<void> recordWaterIntake(double liters);
 }

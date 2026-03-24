@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 
 import 'package:health/health.dart';
 import '../../domain/entities/vital_data.dart';
@@ -554,5 +555,35 @@ class LocalHealthDataSource implements HealthRepository {
     }
 
     return dailyMap;
+  }
+
+  @override
+  Future<void> recordWaterIntake(double liters) async {
+    try {
+      final types = [HealthDataType.WATER];
+      final permissions = [HealthDataAccess.READ_WRITE];
+
+      bool? hasPermissions = await _health.hasPermissions(
+        types,
+        permissions: permissions,
+      );
+      if (hasPermissions != true) {
+        bool authorized = await _health.requestAuthorization(
+          types,
+          permissions: permissions,
+        );
+        if (!authorized) return;
+      }
+
+      final now = DateTime.now();
+      await _health.writeHealthData(
+        value: liters,
+        type: HealthDataType.WATER,
+        startTime: now.subtract(const Duration(seconds: 1)),
+        endTime: now,
+      );
+    } catch (e) {
+      debugPrint("Error recording water intake: $e");
+    }
   }
 }

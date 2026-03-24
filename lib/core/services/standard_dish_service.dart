@@ -48,6 +48,7 @@ class StandardDishService {
         'vitaminK': result.vitaminK,
         'zinc': result.zinc,
         'caffeine': result.caffeine,
+        'water': result.water,
       },
       imagePath: newPath,
       createdAt: DateTime.now(),

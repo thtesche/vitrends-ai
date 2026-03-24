@@ -83,6 +83,7 @@ class StandardDish {
       vitaminK: microNutrients['vitaminK'],
       zinc: microNutrients['zinc'],
       caffeine: microNutrients['caffeine'],
+      water: microNutrients['water'],
       isMainMeal: true, // Standard dishes are usually main meals
     );
   }

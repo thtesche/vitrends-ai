@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/vital_data.dart';
+import '../services/hydration_calculator_service.dart';
+import 'settings_provider.dart';
+import 'nutrition_provider.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
@@ -36,4 +39,36 @@ final waterProvider = FutureProvider<List<double>>((ref) async {
     debugPrint("Error fetching water data: $e");
     return [1.5, 2.0, 1.8, 2.2, 1.9, 2.1, 2.0]; // Mock for UI
   }
+});
+
+final hydrationGoalProvider = FutureProvider<double>((ref) async {
+  final settings = await ref.watch(settingsProvider.future);
+  final nutritionData = await ref.watch(nutritionProvider.future);
+  final healthSource = ref.watch(healthDataSourceProvider);
+
+  // 1. Get current protein and 7-day average
+  double currentProtein = 0.0;
+  double avgProtein = 0.0;
+
+  if (nutritionData.isNotEmpty) {
+    currentProtein = nutritionData.last.protein;
+
+    double totalProtein = 0;
+    for (var day in nutritionData) {
+      totalProtein += day.protein;
+    }
+    avgProtein = totalProtein / nutritionData.length;
+  }
+
+  // 2. Get active calories
+  final activeCalories = await healthSource.getActiveEnergyBurnedToday();
+
+  // 3. Calculate
+  final service = HydrationCalculatorService();
+  return service.calculateDynamicGoal(
+    weight: settings.weight,
+    currentProteinDaily: currentProtein,
+    averageProtein7Days: avgProtein,
+    activeCalories: activeCalories,
+  );
 });

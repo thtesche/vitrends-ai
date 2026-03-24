@@ -111,6 +111,7 @@ class AiService {
       - "vitaminK": double or null (estimated Vitamin K in mg)
       - "zinc": double or null (estimated zinc in mg)
       - "caffeine": double or null (estimated caffeine in mg)
+      - "water": double or null (estimated water content in ml)
       
       Do not include any other text, markdown formatting, or explanations. Just the raw JSON object.
       ''';

@@ -37,6 +37,9 @@ class MockHealthDataSource implements HealthRepository {
     DateTime start,
     DateTime end,
   ) async => [];
+
+  @override
+  Future<void> recordWaterIntake(double liters) async {}
 }
 
 class MockSettingsNotifier extends SettingsNotifier {

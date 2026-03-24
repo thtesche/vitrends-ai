@@ -10,6 +10,8 @@ import '../../domain/models/nutrition_result.dart';
 import '../../core/providers/refinement_provider.dart';
 import '../../core/services/standard_dish_service.dart';
 import '../../data/datasources/local_health_datasource.dart';
+import '../../core/providers/nutrition_provider.dart';
+import '../../core/providers/water_provider.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -572,6 +574,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                         'Vitamin C: ${_analysisResult!.vitaminC} mg',
                                       if (_analysisResult!.caffeine != null)
                                         'Koffein: ${_analysisResult!.caffeine} mg',
+                                      if (_analysisResult!.water != null &&
+                                          _analysisResult!.water! > 0)
+                                        'Wasser: ${_analysisResult!.water!.toStringAsFixed(0)} ml',
                                     ].map(
                                       (t) => Text(
                                         t,
@@ -716,6 +721,15 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                             _analysisResult!,
                                           );
 
+                                          // 1b. Record water intake if found
+                                          if (_analysisResult!.water != null &&
+                                              _analysisResult!.water! > 0) {
+                                            await healthData.recordWaterIntake(
+                                              _analysisResult!.water! /
+                                                  1000.0, // ml to liters
+                                            );
+                                          }
+
                                           // 2. Conditionally save as standard dish
                                           if (_saveAsStandardDish) {
                                             final dishService =
@@ -729,6 +743,11 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                           }
 
                                           if (context.mounted) {
+                                            ref.invalidate(nutritionProvider);
+                                            ref.invalidate(
+                                              hydrationGoalProvider,
+                                            );
+
                                             messenger.showSnackBar(
                                               SnackBar(
                                                 content: Text(

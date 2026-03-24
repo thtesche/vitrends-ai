@@ -25,7 +25,9 @@ class NutritionResult {
   final double? vitaminK; // mg
   final double? zinc; // mg
   final double? caffeine; // mg
+  final double? water; // ml
   final bool isMainMeal;
+  final bool hasProcessed; // For internal usage
 
   const NutritionResult({
     required this.name,
@@ -49,7 +51,9 @@ class NutritionResult {
     this.vitaminK,
     this.zinc,
     this.caffeine,
+    this.water,
     required this.isMainMeal,
+    this.hasProcessed = false,
   });
 
   factory NutritionResult.fromJson(Map<String, dynamic> json) =>
