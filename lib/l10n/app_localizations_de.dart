@@ -104,4 +104,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String pendingScansContent(Object count) {
     return 'Du hast $count noch nicht zugeordnete Foodscans. Möchtest du diese jetzt bearbeiten?';
   }
+
+  @override
+  String get permissionRestricted => 'Zugriff eingeschränkt';
+
+  @override
+  String get permissionOtherApps =>
+      'Bitte erlaube in den Health Connect Einstellungen den Zugriff für \"Andere Apps\".';
+
+  @override
+  String get permissionMissingOtherApps => 'Berechtigung fehlt (Andere Apps)';
 }

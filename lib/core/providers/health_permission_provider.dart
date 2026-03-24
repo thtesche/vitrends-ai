@@ -86,18 +86,31 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
         permissions: permissions,
       );
       if (authorized) {
-        state = state.copyWith(status: HealthPermissionStatus.granted);
+        state = state.copyWith(
+          status: HealthPermissionStatus.granted,
+          canReadOtherApps: true, // Reset on new authorization
+        );
         ref.invalidate(healthDataSourceProvider);
       } else {
         state = state.copyWith(status: HealthPermissionStatus.denied);
       }
     } catch (e) {
-      state = state.copyWith(status: HealthPermissionStatus.denied);
+      if (e.toString().contains('SecurityException')) {
+        state = state.copyWith(
+          status: HealthPermissionStatus
+              .granted, // Permissions might be granted but "Other apps" blocked
+          canReadOtherApps: false,
+        );
+      } else {
+        state = state.copyWith(status: HealthPermissionStatus.denied);
+      }
     }
   }
 
   void setOtherAppsAccess(bool granted) {
-    state = state.copyWith(canReadOtherApps: granted);
+    if (state.canReadOtherApps != granted) {
+      state = state.copyWith(canReadOtherApps: granted);
+    }
   }
 }
 

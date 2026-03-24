@@ -30,5 +30,8 @@
   "newScan": "New Scan",
   "processPending": "Process Pending",
   "pendingScansTitle": "Pending Food Scans",
-  "pendingScansContent": "You have {count} unassigned food scans. Would you like to process them now?"
+  "pendingScansContent": "You have {count} unassigned food scans. Would you like to process them now?",
+  "permissionRestricted": "Access Restricted",
+  "permissionOtherApps": "Please allow access for \"Other apps\" in Health Connect settings.",
+  "permissionMissingOtherApps": "Permission missing (Other apps)"
 }

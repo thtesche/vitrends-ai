@@ -60,6 +60,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
       ),
       body: Column(
         children: [
+          _buildPermissionWarning(),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {
@@ -247,8 +248,9 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
           if (permissionState.status == HealthPermissionStatus.denied ||
               !permissionState.canReadOtherApps) {
-            insightText =
-                'Berechtigungsfehler! Bitte prüfe Health Connect -> Andere Apps.';
+            insightText = AppLocalizations.of(
+              context,
+            )!.permissionMissingOtherApps;
           }
 
           return SmartCard(
@@ -320,16 +322,25 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) => SmartCard(
-          title: AppLocalizations.of(context)!.water,
-          icon: Icons.water_drop,
-          primaryValue: 'Fehler',
-          secondaryLabel: 'Laden fehlgeschlagen',
-          trendData: const [],
-          accentColor: Colors.redAccent,
-          aiInsightText: 'Bitte Berechtigung prüfen.',
-          onTap: () {},
-        ),
+        error: (e, st) {
+          final permissionState = ref.watch(healthPermissionProvider);
+          final String errMsg = (!permissionState.canReadOtherApps)
+              ? AppLocalizations.of(context)!.permissionMissingOtherApps
+              : AppLocalizations.of(context)!.loading;
+
+          return SmartCard(
+            title: AppLocalizations.of(context)!.water,
+            icon: Icons.water_drop,
+            primaryValue: 'Fehler',
+            secondaryLabel: errMsg,
+            trendData: const [],
+            accentColor: Colors.redAccent,
+            aiInsightText: 'Bitte Berechtigung prüfen.',
+            onTap: () => ref
+                .read(healthPermissionProvider.notifier)
+                .requestPermissions(),
+          );
+        },
       ),
     );
   }
@@ -353,16 +364,76 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) => SmartCard(
-          title: AppLocalizations.of(context)!.body,
-          icon: Icons.scale,
-          primaryValue: 'Fehler',
-          secondaryLabel: 'Laden fehlgeschlagen',
-          trendData: const [],
-          accentColor: Colors.redAccent,
-          aiInsightText: 'Bitte Berechtigung prüfen.',
-          onTap: () {},
-        ),
+        error: (e, st) {
+          final permissionState = ref.watch(healthPermissionProvider);
+          final String errMsg = (!permissionState.canReadOtherApps)
+              ? AppLocalizations.of(context)!.permissionMissingOtherApps
+              : AppLocalizations.of(context)!.loading;
+
+          return SmartCard(
+            title: AppLocalizations.of(context)!.body,
+            icon: Icons.scale,
+            primaryValue: 'Fehler',
+            secondaryLabel: errMsg,
+            trendData: const [],
+            accentColor: Colors.redAccent,
+            aiInsightText: 'Bitte Berechtigung prüfen.',
+            onTap: () => ref
+                .read(healthPermissionProvider.notifier)
+                .requestPermissions(),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPermissionWarning() {
+    final permissionState = ref.watch(healthPermissionProvider);
+    if (permissionState.canReadOtherApps) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 100, 16, 0),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.orangeAccent.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppLocalizations.of(context)!.permissionRestricted,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+                Text(
+                  AppLocalizations.of(context)!.permissionOtherApps,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.white.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () => ref
+                .read(healthPermissionProvider.notifier)
+                .requestPermissions(),
+            child: Text(
+              AppLocalizations.of(context)!.settings,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -425,7 +496,11 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
                     Navigator.pop(dialogCtx);
                     context.push(
                       '/food-scanner',
-                      extra: pendingScans.first.imagePath,
+                      extra: {
+                        'imagePath': pendingScans.first.imagePath,
+                        'pendingScanId': pendingScans.first.id,
+                        'createdAt': pendingScans.first.createdAt,
+                      },
                     );
                   },
                   style: ElevatedButton.styleFrom(

@@ -30,5 +30,8 @@
   "newScan": "Neuer Scan",
   "processPending": "Offene bearbeiten",
   "pendingScansTitle": "Offene Foodscans",
-  "pendingScansContent": "Du hast {count} noch nicht zugeordnete Foodscans. Möchtest du diese jetzt bearbeiten?"
+  "pendingScansContent": "Du hast {count} noch nicht zugeordnete Foodscans. Möchtest du diese jetzt bearbeiten?",
+  "permissionRestricted": "Zugriff eingeschränkt",
+  "permissionOtherApps": "Bitte erlaube in den Health Connect Einstellungen den Zugriff für \"Andere Apps\".",
+  "permissionMissingOtherApps": "Berechtigung fehlt (Andere Apps)"
 }

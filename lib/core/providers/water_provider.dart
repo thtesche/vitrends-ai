@@ -7,6 +7,7 @@ import 'nutrition_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'heart_rate_provider.dart'; // To reuse healthDataSourceProvider
+import 'health_permission_provider.dart';
 
 final waterProvider = FutureProvider<List<double>>((ref) async {
   final dataSource = ref.watch(healthDataSourceProvider);
@@ -37,6 +38,9 @@ final waterProvider = FutureProvider<List<double>>((ref) async {
     return trend;
   } catch (e) {
     debugPrint("Error fetching water data: $e");
+    if (e.toString().contains('SecurityException')) {
+      ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
+    }
     return [1.5, 2.0, 1.8, 2.2, 1.9, 2.1, 2.0]; // Mock for UI
   }
 });

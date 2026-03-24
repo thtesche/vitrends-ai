@@ -4,6 +4,7 @@ import '../../domain/entities/vital_data.dart';
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'heart_rate_provider.dart';
+import 'health_permission_provider.dart';
 
 final bodyWeightProvider = FutureProvider<List<double>>((ref) async {
   final dataSource = ref.watch(healthDataSourceProvider);
@@ -40,6 +41,9 @@ final bodyWeightProvider = FutureProvider<List<double>>((ref) async {
     return trend;
   } catch (e) {
     debugPrint("Error fetching body weight data: $e");
+    if (e.toString().contains('SecurityException')) {
+      ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
+    }
     return [75.0, 74.8, 74.5, 74.2, 74.0, 73.8, 73.5]; // Mock
   }
 });

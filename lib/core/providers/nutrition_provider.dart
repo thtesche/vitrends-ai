@@ -16,7 +16,15 @@ final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
       .subtract(const Duration(days: 6))
       .copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
 
-  return await healthSource.getDailyNutrition(start, end);
+  try {
+    return await healthSource.getDailyNutrition(start, end);
+  } catch (e) {
+    debugPrint("Error fetching nutrition data: $e");
+    if (e.toString().contains('SecurityException')) {
+      ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
+    }
+    return [];
+  }
 });
 
 final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
@@ -229,7 +237,15 @@ final nutritionDetailProvider = FutureProvider<List<DailyNutrition>>((
       .subtract(const Duration(days: 29)) // 30 days total
       .copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
 
-  return await healthSource.getDailyNutrition(start, end);
+  try {
+    return await healthSource.getDailyNutrition(start, end);
+  } catch (e) {
+    debugPrint("Error fetching nutrition detail data: $e");
+    if (e.toString().contains('SecurityException')) {
+      ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
+    }
+    return [];
+  }
 });
 
 String? _cachedMacroInsight;

@@ -283,6 +283,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Du hast {count} noch nicht zugeordnete Foodscans. Möchtest du diese jetzt bearbeiten?'**
   String pendingScansContent(Object count);
+
+  /// No description provided for @permissionRestricted.
+  ///
+  /// In de, this message translates to:
+  /// **'Zugriff eingeschränkt'**
+  String get permissionRestricted;
+
+  /// No description provided for @permissionOtherApps.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte erlaube in den Health Connect Einstellungen den Zugriff für \"Andere Apps\".'**
+  String get permissionOtherApps;
+
+  /// No description provided for @permissionMissingOtherApps.
+  ///
+  /// In de, this message translates to:
+  /// **'Berechtigung fehlt (Andere Apps)'**
+  String get permissionMissingOtherApps;
 }
 
 class _AppLocalizationsDelegate
