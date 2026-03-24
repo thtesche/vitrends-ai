@@ -152,8 +152,8 @@ void main() {
       expect(find.text('Körper'), findsOneWidget);
 
       // Verify action cards are ALWAYS visible at the bottom (fixed row)
-      expect(find.text('Standard'), findsOneWidget);
-      expect(find.text('Gerichte'), findsOneWidget);
+      expect(find.text('Favoriten'), findsOneWidget);
+      expect(find.text('Sofort hinzufügen'), findsOneWidget);
       expect(find.text('Foodscanner'), findsOneWidget);
       expect(find.text('KI-Analyse'), findsOneWidget);
 

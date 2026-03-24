@@ -74,10 +74,10 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
               color: ViTrendsTheme.electricBlue,
               child: ReorderableGridView.count(
                 crossAxisCount: 2,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
-                childAspectRatio: 0.85,
-                padding: const EdgeInsets.fromLTRB(16.0, 100, 16.0, 16.0),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 0.92,
+                padding: const EdgeInsets.fromLTRB(8.0, 100, 8.0, 8.0),
                 onReorder: (oldIndex, newIndex) {
                   setState(() {
                     final item = _cardIds.removeAt(oldIndex);
@@ -91,12 +91,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16.0,
-                0,
-                16.0,
-                24.0,
-              ), // Increased bottom padding for better clearance
+              padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 8.0),
               child: Row(
                 children: [
                   Expanded(child: _buildStandardDishesCard()),
@@ -356,15 +351,15 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
   Widget _buildStandardDishesCard() {
     return _ActionCard(
-      key: const ValueKey('standard_dishes'),
-      title: AppLocalizations.of(context)!.standardDishes,
-      subtitle: AppLocalizations.of(context)!.standardDishesSub,
+      key: const ValueKey('favorites'),
+      title: AppLocalizations.of(context)!.favorites,
+      subtitle: AppLocalizations.of(context)!.favoritesSub,
       icon: Icons.bookmark_outline,
       gradient: [
         ViTrendsTheme.mintGreen.withValues(alpha: 0.7),
         ViTrendsTheme.electricBlue.withValues(alpha: 0.4),
       ],
-      onTap: () => context.push('/standard-dishes'),
+      onTap: () => context.push('/favorites'),
     );
   }
 

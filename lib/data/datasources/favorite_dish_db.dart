@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import 'package:path_provider/path_provider.dart';
 import '../../domain/models/nutrition_result.dart';
 
-class StandardDish {
+class FavoriteDish {
   final int? id;
   final String name;
   final double kcal;
@@ -15,7 +17,7 @@ class StandardDish {
   final String? imagePath;
   final DateTime createdAt;
 
-  StandardDish({
+  FavoriteDish({
     this.id,
     required this.name,
     required this.kcal,
@@ -43,8 +45,8 @@ class StandardDish {
     };
   }
 
-  factory StandardDish.fromMap(Map<String, dynamic> map) {
-    return StandardDish(
+  factory FavoriteDish.fromMap(Map<String, dynamic> map) {
+    return FavoriteDish(
       id: map['id'] as int?,
       name: map['name'] as String,
       kcal: map['kcal'] as double,
@@ -84,12 +86,12 @@ class StandardDish {
       zinc: microNutrients['zinc'],
       caffeine: microNutrients['caffeine'],
       water: microNutrients['water'],
-      isMainMeal: true, // Standard dishes are usually main meals
+      isMainMeal: true,
     );
   }
 }
 
-class StandardDishDb {
+class FavoriteDishDb {
   static Database? _database;
 
   Future<Database> get database async {
@@ -100,54 +102,99 @@ class StandardDishDb {
 
   Future<Database> _initDb() async {
     final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'standard_dishes.db');
+    final oldPath = join(dbPath, 'standard_dishes.db');
+    final newPath = join(dbPath, 'favorite_dishes.db');
+
+    // 1. Migrate database file
+    final oldDbFile = File(oldPath);
+    if (await oldDbFile.exists() && !await File(newPath).exists()) {
+      await oldDbFile.rename(newPath);
+    }
+
+    // 2. Migrate image directory
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final oldImgDir = Directory(join(appDir.path, 'standard_dishes'));
+      final newImgDir = Directory(join(appDir.path, 'favorite_dishes'));
+      if (await oldImgDir.exists() && !await newImgDir.exists()) {
+        await oldImgDir.rename(newImgDir.path);
+      }
+    } catch (_) {
+      // Ignore directory migration errors
+    }
 
     return await openDatabase(
-      path,
-      version: 1,
+      newPath,
+      version:
+          2, // Increment version if needed, but table name change is handled below
       onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE standard_dishes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            kcal REAL NOT NULL,
-            protein REAL NOT NULL,
-            fat REAL NOT NULL,
-            carbs REAL NOT NULL,
-            micro_nutrients TEXT NOT NULL,
-            usage_count INTEGER NOT NULL,
-            image_path TEXT,
-            created_at TEXT NOT NULL
-          )
-        ''');
+        await _createTable(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          // Check if table exists (in case rename happened but table is still old)
+          final tables = await db.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='standard_dishes'",
+          );
+          if (tables.isNotEmpty) {
+            await db.execute(
+              'ALTER TABLE standard_dishes RENAME TO favorite_dishes',
+            );
+          } else {
+            // Table doesn't exist, create it if favorite_dishes doesn't exist either
+            final favTables = await db.rawQuery(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='favorite_dishes'",
+            );
+            if (favTables.isEmpty) {
+              await _createTable(db);
+            }
+          }
+        }
       },
     );
   }
 
-  Future<int> insertDish(StandardDish dish) async {
-    final db = await database;
-    return await db.insert('standard_dishes', dish.toMap());
+  Future<void> _createTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE favorite_dishes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        kcal REAL NOT NULL,
+        protein REAL NOT NULL,
+        fat REAL NOT NULL,
+        carbs REAL NOT NULL,
+        micro_nutrients TEXT NOT NULL,
+        usage_count INTEGER NOT NULL,
+        image_path TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
   }
 
-  Future<List<StandardDish>> getAllDishes() async {
+  Future<int> insertDish(FavoriteDish dish) async {
+    final db = await database;
+    return await db.insert('favorite_dishes', dish.toMap());
+  }
+
+  Future<List<FavoriteDish>> getAllDishes() async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
-      'standard_dishes',
+      'favorite_dishes',
       orderBy: 'usage_count DESC, created_at DESC',
     );
-    return List.generate(maps.length, (i) => StandardDish.fromMap(maps[i]));
+    return List.generate(maps.length, (i) => FavoriteDish.fromMap(maps[i]));
   }
 
   Future<void> incrementUsage(int id) async {
     final db = await database;
     await db.rawUpdate(
-      'UPDATE standard_dishes SET usage_count = usage_count + 1 WHERE id = ?',
+      'UPDATE favorite_dishes SET usage_count = usage_count + 1 WHERE id = ?',
       [id],
     );
   }
 
   Future<void> deleteDish(int id) async {
     final db = await database;
-    await db.delete('standard_dishes', where: 'id = ?', whereArgs: [id]);
+    await db.delete('favorite_dishes', where: 'id = ?', whereArgs: [id]);
   }
 }

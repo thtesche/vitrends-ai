@@ -33,10 +33,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get body => 'Body';
 
   @override
-  String get standardDishes => 'Standard';
+  String get favorites => 'Favorites';
 
   @override
-  String get standardDishesSub => 'Dishes';
+  String get favoritesSub => 'Tap to add';
 
   @override
   String get foodScanner => 'Food Scanner';
@@ -48,7 +48,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sleepDetails => 'Sleep Details';
 
   @override
-  String get standardDishesTitle => 'Standard Dishes';
+  String get favoritesTitle => 'Favorites';
 
   @override
   String get activityDetails => 'Activity Details';

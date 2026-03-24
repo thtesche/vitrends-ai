@@ -74,15 +74,15 @@ void main() {
     // Instead, we verify the total count of action-like buttons.
     // Since _ActionCard is private, we can't use find.byType(_ActionCard) from here.
     // But we can check for the text.
-    expect(find.text('Standard'), findsOneWidget);
+    expect(find.text('Favoriten'), findsOneWidget);
     expect(find.text('Foodscanner'), findsOneWidget);
 
     // 3. Verify they are NOT duplicated
-    expect(find.text('Standard'), findsOneWidget);
+    expect(find.text('Favoriten'), findsOneWidget);
     expect(find.text('Foodscanner'), findsOneWidget);
 
     // 4. Verify they are NOT duplicated (exist exactly once)
-    expect(find.text('Standard'), findsOneWidget);
+    expect(find.text('Favoriten'), findsOneWidget);
     expect(find.text('Foodscanner'), findsOneWidget);
 
     // 5. Verify the existence of the bottom SafeArea with top: false

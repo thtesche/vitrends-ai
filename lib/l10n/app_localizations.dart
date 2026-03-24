@@ -146,17 +146,17 @@ abstract class AppLocalizations {
   /// **'Körper'**
   String get body;
 
-  /// No description provided for @standardDishes.
+  /// No description provided for @favorites.
   ///
   /// In de, this message translates to:
-  /// **'Standard'**
-  String get standardDishes;
+  /// **'Favoriten'**
+  String get favorites;
 
-  /// No description provided for @standardDishesSub.
+  /// No description provided for @favoritesSub.
   ///
   /// In de, this message translates to:
-  /// **'Gerichte'**
-  String get standardDishesSub;
+  /// **'Sofort hinzufügen'**
+  String get favoritesSub;
 
   /// No description provided for @foodScanner.
   ///
@@ -176,11 +176,11 @@ abstract class AppLocalizations {
   /// **'Schlaf Details'**
   String get sleepDetails;
 
-  /// No description provided for @standardDishesTitle.
+  /// No description provided for @favoritesTitle.
   ///
   /// In de, this message translates to:
-  /// **'Standardgerichte'**
-  String get standardDishesTitle;
+  /// **'Favoriten'**
+  String get favoritesTitle;
 
   /// No description provided for @activityDetails.
   ///

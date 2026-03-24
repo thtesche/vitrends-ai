@@ -33,10 +33,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get body => 'Körper';
 
   @override
-  String get standardDishes => 'Standard';
+  String get favorites => 'Favoriten';
 
   @override
-  String get standardDishesSub => 'Gerichte';
+  String get favoritesSub => 'Sofort hinzufügen';
 
   @override
   String get foodScanner => 'Foodscanner';
@@ -48,7 +48,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sleepDetails => 'Schlaf Details';
 
   @override
-  String get standardDishesTitle => 'Standardgerichte';
+  String get favoritesTitle => 'Favoriten';
 
   @override
   String get activityDetails => 'Aktivität Details';

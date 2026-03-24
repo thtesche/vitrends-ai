@@ -2,27 +2,29 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/vitrends_theme.dart';
-import '../../core/services/standard_dish_service.dart';
-import '../../data/datasources/standard_dish_db.dart';
+import '../../core/services/favorite_dish_service.dart';
+import '../../data/datasources/favorite_dish_db.dart';
 import '../../data/datasources/local_health_datasource.dart';
+import '../../l10n/app_localizations.dart';
 
-final standardDishesProvider = FutureProvider.autoDispose<List<StandardDish>>((
+final favoriteDishesProvider = FutureProvider.autoDispose<List<FavoriteDish>>((
   ref,
 ) async {
-  final service = StandardDishService();
-  return await service.getStandardDishes();
+  final service = FavoriteDishService();
+  return await service.getFavoriteDishes();
 });
 
-class StandardDishesPage extends ConsumerWidget {
-  const StandardDishesPage({super.key});
+class FavoritesPage extends ConsumerWidget {
+  const FavoritesPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dishesAsync = ref.watch(standardDishesProvider);
+    final dishesAsync = ref.watch(favoriteDishesProvider);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Standardgerichte'),
+        title: Text(l10n.favoritesTitle),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -30,7 +32,7 @@ class StandardDishesPage extends ConsumerWidget {
         data: (dishes) {
           if (dishes.isEmpty) {
             return const Center(
-              child: Text('Noch keine Standardgerichte gespeichert.'),
+              child: Text('Noch keine Favoriten gespeichert.'),
             );
           }
 
@@ -45,10 +47,9 @@ class StandardDishesPage extends ConsumerWidget {
                   key: ValueKey(dish.id ?? dish.name),
                   direction: DismissDirection.endToStart,
                   onDismissed: (direction) async {
-                    final service = StandardDishService();
-                    // 1. Delete from DB but keep the image file for now
+                    final service = FavoriteDishService();
                     await service.deleteDish(dish, deleteFile: false);
-                    ref.invalidate(standardDishesProvider);
+                    ref.invalidate(favoriteDishesProvider);
 
                     if (context.mounted) {
                       final snackBarController = ScaffoldMessenger.of(context)
@@ -61,15 +62,13 @@ class StandardDishesPage extends ConsumerWidget {
                                 label: 'Rückgängig',
                                 textColor: Colors.white,
                                 onPressed: () async {
-                                  // 2. Restore dish to DB
                                   await service.addDish(dish);
-                                  ref.invalidate(standardDishesProvider);
+                                  ref.invalidate(favoriteDishesProvider);
                                 },
                               ),
                             ),
                           );
 
-                      // 3. Delayed cleanup: Delete image only if SnackBar wasn't closed by 'Undo' action
                       snackBarController.closed.then((reason) {
                         if (reason != SnackBarClosedReason.action) {
                           service.deleteImageFile(dish.imagePath);
@@ -133,12 +132,11 @@ class StandardDishesPage extends ConsumerWidget {
                         onPressed: () async {
                           final messenger = ScaffoldMessenger.of(context);
                           final healthData = LocalHealthDataSource();
-                          final dishService = StandardDishService();
+                          final dishService = FavoriteDishService();
 
                           final nutritionResult = dish.toNutritionResult();
                           await healthData.saveNutritionData(nutritionResult);
 
-                          // Record water intake if found
                           if (nutritionResult.water != null &&
                               nutritionResult.water! > 0) {
                             await healthData.recordWaterIntake(
@@ -148,7 +146,7 @@ class StandardDishesPage extends ConsumerWidget {
 
                           if (dish.id != null) {
                             await dishService.logUsage(dish.id!);
-                            ref.invalidate(standardDishesProvider);
+                            ref.invalidate(favoriteDishesProvider);
                           }
 
                           messenger.showSnackBar(

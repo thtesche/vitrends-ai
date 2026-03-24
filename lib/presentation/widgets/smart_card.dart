@@ -117,9 +117,9 @@ class SmartCard extends StatelessWidget {
                   Text(
                     primaryValue,
                     style: const TextStyle(
-                      fontSize: 24,
+                      fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: -0.5,
+                      height: 1.1,
                     ),
                   ),
                   Text(

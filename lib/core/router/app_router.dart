@@ -7,7 +7,7 @@ import '../../presentation/pages/details/sleep_details_page.dart';
 import '../../presentation/pages/details/nutrition_details_page.dart';
 import '../../presentation/pages/settings_page.dart';
 import '../../presentation/pages/food_scanner_page.dart';
-import '../../presentation/pages/standard_dishes_page.dart';
+import '../../presentation/pages/favorites_page.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/',
@@ -44,8 +44,8 @@ final appRouter = GoRouter(
       },
     ),
     GoRoute(
-      path: '/standard-dishes',
-      builder: (context, state) => const StandardDishesPage(),
+      path: '/favorites',
+      builder: (context, state) => const FavoritesPage(),
     ),
   ],
 );

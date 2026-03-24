@@ -8,7 +8,7 @@ import '../../core/providers/settings_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 import '../../domain/models/nutrition_result.dart';
 import '../../core/providers/refinement_provider.dart';
-import '../../core/services/standard_dish_service.dart';
+import '../../core/services/favorite_dish_service.dart';
 import '../../data/datasources/local_health_datasource.dart';
 import '../../core/providers/nutrition_provider.dart';
 import '../../core/providers/water_provider.dart';
@@ -27,7 +27,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   NutritionResult? _analysisResult;
   String? _errorMessage;
   final _refineController = TextEditingController();
-  bool _saveAsStandardDish = false;
+  bool _saveAsFavoriteDish = false;
 
   @override
   void dispose() {
@@ -650,14 +650,14 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               SwitchListTile(
-                                value: _saveAsStandardDish,
+                                value: _saveAsFavoriteDish,
                                 onChanged: (val) {
                                   setState(() {
-                                    _saveAsStandardDish = val;
+                                    _saveAsFavoriteDish = val;
                                   });
                                 },
                                 title: const Text(
-                                  'Als Standardgericht merken',
+                                  'Als Favorit merken',
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
@@ -731,11 +731,11 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                           }
 
                                           // 2. Conditionally save as standard dish
-                                          if (_saveAsStandardDish) {
+                                          if (_saveAsFavoriteDish) {
                                             final dishService =
-                                                StandardDishService();
+                                                FavoriteDishService();
                                             await dishService
-                                                .saveAsStandardDish(
+                                                .saveAsFavoriteDish(
                                                   result: _analysisResult!,
                                                   originalImagePath:
                                                       _currentImagePath!,
@@ -751,9 +751,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                             messenger.showSnackBar(
                                               SnackBar(
                                                 content: Text(
-                                                  _saveAsStandardDish
-                                                      ? 'Gespeichert & als Standardgericht gemerkt!'
-                                                      : 'Erfolgreich gespeichert!',
+                                                  _saveAsFavoriteDish
+                                                      ? 'Analyse & Favorit gespeichert'
+                                                      : 'Analyse gespeichert',
                                                 ),
                                                 backgroundColor:
                                                     ViTrendsTheme.mintGreen,

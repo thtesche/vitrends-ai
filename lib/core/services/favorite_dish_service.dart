@@ -1,19 +1,19 @@
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
-import '../../data/datasources/standard_dish_db.dart';
+import '../../data/datasources/favorite_dish_db.dart';
 import '../../domain/models/nutrition_result.dart';
 
-class StandardDishService {
-  final StandardDishDb _db = StandardDishDb();
+class FavoriteDishService {
+  final FavoriteDishDb _db = FavoriteDishDb();
 
-  Future<void> saveAsStandardDish({
+  Future<void> saveAsFavoriteDish({
     required NutritionResult result,
     required String originalImagePath,
   }) async {
     // 1. Copy image to permanent local storage
     final appDir = await getApplicationDocumentsDirectory();
-    final dishesDir = Directory(p.join(appDir.path, 'standard_dishes'));
+    final dishesDir = Directory(p.join(appDir.path, 'favorite_dishes'));
     if (!await dishesDir.exists()) {
       await dishesDir.create(recursive: true);
     }
@@ -24,8 +24,8 @@ class StandardDishService {
     // Copy the file
     await File(originalImagePath).copy(newPath);
 
-    // 2. Prepare StandardDish object
-    final dish = StandardDish(
+    // 2. Prepare FavoriteDish object
+    final dish = FavoriteDish(
       name: result.name,
       kcal: result.kcal,
       protein: result.protein,
@@ -58,7 +58,7 @@ class StandardDishService {
     await _db.insertDish(dish);
   }
 
-  Future<List<StandardDish>> getStandardDishes() async {
+  Future<List<FavoriteDish>> getFavoriteDishes() async {
     return await _db.getAllDishes();
   }
 
@@ -66,11 +66,11 @@ class StandardDishService {
     await _db.incrementUsage(id);
   }
 
-  Future<void> addDish(StandardDish dish) async {
+  Future<void> addDish(FavoriteDish dish) async {
     await _db.insertDish(dish);
   }
 
-  Future<void> deleteDish(StandardDish dish, {bool deleteFile = true}) async {
+  Future<void> deleteDish(FavoriteDish dish, {bool deleteFile = true}) async {
     if (dish.id != null) {
       await _db.deleteDish(dish.id!);
 
