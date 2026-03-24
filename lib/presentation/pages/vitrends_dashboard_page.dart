@@ -76,6 +76,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
                 crossAxisCount: 2,
                 mainAxisSpacing: 16,
                 crossAxisSpacing: 16,
+                childAspectRatio: 0.85,
                 padding: const EdgeInsets.fromLTRB(16.0, 100, 16.0, 16.0),
                 onReorder: (oldIndex, newIndex) {
                   setState(() {

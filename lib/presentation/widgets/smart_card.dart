@@ -90,7 +90,7 @@ class SmartCard extends StatelessWidget {
                   if (aiInsightText.isNotEmpty)
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(top: 12.0, bottom: 8.0),
+                        padding: const EdgeInsets.only(top: 2.0, bottom: 0.0),
                         child: Align(
                           alignment: Alignment.topLeft,
                           child: Text(
@@ -104,7 +104,7 @@ class SmartCard extends StatelessWidget {
                                   ?.withValues(alpha: 0.8),
                               height: 1.3,
                             ),
-                            maxLines: 4,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),

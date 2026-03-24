@@ -178,7 +178,7 @@ Heute liegt der Wert bei $latest bpm. Der Durchschnitt der Woche ist $avg bpm.
 
 Das persönliche Ruhepuls-Ziel des Nutzers liegt bei ${settings.heartRateTarget} bpm.
 
-Bitte gib mir EINEN EINZIGEN, kurzen, motivierenden oder informativen Satz (max. 10 Wörter), der diese Werte analysiert oder kommentiert.
+Bitte gib mir EINEN EINZIGEN, kurzen, motivierenden oder informativen Satz (max. 15 Wörter), der diese Werte analysiert oder kommentiert.
 Keine Begrüßung. Kein Markdown. Nur der Satz.
 ''';
 

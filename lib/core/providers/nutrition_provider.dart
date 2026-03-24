@@ -185,8 +185,7 @@ Nutzer-Kontext:
 - Durchschnittl. Fett (6 Tage): ${avgFat.toStringAsFixed(0)} g
 
 Aufgabe:
-Gib einen extrem kurzen, motivierenden Insight (MAXIMAL 7 WÖRTER).
-Kommentiere kurz die Energiebilanz oder Makro-Verteilung.
+Bitte gib mir EINEN EINZIGEN, kurzen, motivierenden oder informativen Satz (max. 15 Wörter), der diese Werte analysiert oder kommentiert.
 Antworte NUR mit dem nackten Text (kein Markdown, keine Emojis am Anfang).
 Beispiel: "Gute Protein-Zufuhr, achte auf das Fett."
 ''';
