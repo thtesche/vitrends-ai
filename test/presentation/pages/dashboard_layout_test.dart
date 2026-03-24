@@ -49,7 +49,7 @@ void main() {
           waterProvider.overrideWith((ref) => Future.value([])),
           bodyWeightProvider.overrideWith((ref) => Future.value([])),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
           localizationsDelegates: [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,
@@ -57,7 +57,7 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: [Locale('de'), Locale('en')],
-          locale: const Locale('de'),
+          locale: Locale('de'),
           home: ViTrendsDashboardPage(),
         ),
       ),
