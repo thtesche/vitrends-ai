@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import 'ai_provider.dart';
 import 'settings_provider.dart';
+import 'health_permission_provider.dart';
 
 final healthDataSourceProvider = Provider<HealthRepository>((ref) {
   return LocalHealthDataSource();
@@ -20,6 +21,11 @@ class HeartRateData {
 }
 
 Future<List<HeartRateData>> _fetchHeartRateData(Ref ref, int days) async {
+  final permissionState = ref.watch(healthPermissionProvider);
+  if (permissionState.status == HealthPermissionStatus.denied) {
+    return _mockHeartRateData(days);
+  }
+
   final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
   final startDate = now.subtract(Duration(days: days));
@@ -139,11 +145,19 @@ Future<List<HeartRateData>> _fetchHeartRateData(Ref ref, int days) async {
     return sortedDays.map((day) => dailyRestingHRs[day]!).toList();
   } catch (e) {
     debugPrint("Error fetching heart rate: $e");
-    return List.generate(days, (i) {
-      final date = now.subtract(Duration(days: days - 1 - i));
-      return HeartRateData(60.0 + math.Random().nextInt(10), date);
-    });
+    if (e.toString().contains('SecurityException')) {
+      ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
+    }
+    return _mockHeartRateData(days);
   }
+}
+
+List<HeartRateData> _mockHeartRateData(int days) {
+  final now = DateTime.now();
+  return List.generate(days, (i) {
+    final date = now.subtract(Duration(days: days - 1 - i));
+    return HeartRateData(60.0 + math.Random().nextInt(10), date);
+  });
 }
 
 final heartRateProvider = FutureProvider<List<HeartRateData>>((ref) async {

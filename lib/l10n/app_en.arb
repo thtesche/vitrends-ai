@@ -16,5 +16,19 @@
   "favoritesTitle": "Favorites",
   "activityDetails": "Activity Details",
   "cardioDetails": "Cardio & Circulation",
-  "nutritionAndLifestyle": "Nutrition & Lifestyle"
+  "nutritionAndLifestyle": "Nutrition & Lifestyle",
+  "foodScannerError": "Could not recognize the food. Server error.",
+  "foodScannerSaveForLaterSuccess": "Photo saved for later.",
+  "foodScannerDiscardConfirmTitle": "Discard scan?",
+  "foodScannerDiscardConfirmContent": "Do you really want to delete this food scan?",
+  "keep": "Keep",
+  "delete": "Delete",
+  "save": "Save",
+  "cancel": "Cancel",
+  "loading": "Loading...",
+  "foodScannerSavedToHealth": "Saved to Health!",
+  "newScan": "New Scan",
+  "processPending": "Process Pending",
+  "pendingScansTitle": "Pending Food Scans",
+  "pendingScansContent": "You have {count} unassigned food scans. Would you like to process them now?"
 }

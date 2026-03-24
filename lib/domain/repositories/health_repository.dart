@@ -19,6 +19,6 @@ abstract class HealthRepository {
     DateTime start,
     DateTime end,
   );
-  Future<void> recordWaterIntake(double liters);
-  Future<void> saveNutritionData(NutritionResult result);
+  Future<void> recordWaterIntake(double liters, {DateTime? date});
+  Future<void> saveNutritionData(NutritionResult result, {DateTime? date});
 }

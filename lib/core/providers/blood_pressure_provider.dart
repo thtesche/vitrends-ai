@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 // Reuse the existing data source provider if it's already defined elsewhere,
 // or we define it here, but usually best to import it from e.g. heart_rate_provider
 // To prevent redefining:
+import 'health_permission_provider.dart';
 import 'heart_rate_provider.dart' show healthDataSourceProvider;
 
 class BloodPressureData {
@@ -21,6 +22,11 @@ Future<List<BloodPressureData>> _fetchBloodPressureData(
   Ref ref,
   int days,
 ) async {
+  final permissionState = ref.watch(healthPermissionProvider);
+  if (permissionState.status == HealthPermissionStatus.denied) {
+    return _mockBloodPressureData(days);
+  }
+
   final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
   final startDate = now.subtract(Duration(days: days));
@@ -113,15 +119,23 @@ Future<List<BloodPressureData>> _fetchBloodPressureData(
     return finalDailyBP;
   } catch (e) {
     debugPrint("Error fetching blood pressure: $e");
-    return List.generate(days, (i) {
-      final date = now.subtract(Duration(days: days - 1 - i));
-      return BloodPressureData(
-        115.0 + math.Random().nextInt(15),
-        75.0 + math.Random().nextInt(10),
-        date,
-      );
-    });
+    if (e.toString().contains('SecurityException')) {
+      ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
+    }
+    return _mockBloodPressureData(days);
   }
+}
+
+List<BloodPressureData> _mockBloodPressureData(int days) {
+  final now = DateTime.now();
+  return List.generate(days, (i) {
+    final date = now.subtract(Duration(days: days - 1 - i));
+    return BloodPressureData(
+      115.0 + math.Random().nextInt(15),
+      75.0 + math.Random().nextInt(10),
+      date,
+    );
+  });
 }
 
 final bloodPressureProvider = FutureProvider<List<BloodPressureData>>((

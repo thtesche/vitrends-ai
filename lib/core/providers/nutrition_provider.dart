@@ -4,6 +4,7 @@ import '../../domain/entities/daily_nutrition.dart';
 import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
+import 'health_permission_provider.dart';
 import 'package:flutter/foundation.dart';
 
 final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
@@ -19,6 +20,11 @@ final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
 });
 
 final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
+  final permissionState = ref.watch(healthPermissionProvider);
+  if (permissionState.status == HealthPermissionStatus.denied) {
+    throw Exception('Health permissions denied');
+  }
+
   try {
     final settings = await ref.watch(settingsProvider.future);
     final healthSource = ref.watch(healthDataSourceProvider);
@@ -39,7 +45,11 @@ final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
     return target;
   } catch (e) {
     debugPrint('Error calculating daily energy target: $e');
-    // Fallback to a sensible default if the entire pipeline fails
+    if (e.toString().contains('SecurityException')) {
+      ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
+      rethrow;
+    }
+    // Fallback to a sensible default if the entire pipeline fails but it's not a security issue
     return 2000.0;
   }
 });
@@ -47,6 +57,11 @@ final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
 final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
   ref,
 ) async {
+  final permissionState = ref.watch(healthPermissionProvider);
+  if (permissionState.status == HealthPermissionStatus.denied) {
+    return List.filled(7, 2000.0);
+  }
+
   try {
     // Await the daily target first. This ensures we don't trigger concurrent
     // permission requests for Health Connect which can crash the plugin.
@@ -96,6 +111,9 @@ final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
     return targets;
   } catch (e) {
     debugPrint('Error fetching historical energy targets: $e');
+    if (e.toString().contains('SecurityException')) {
+      ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
+    }
     // Always fall back safely so we don't break the UI
     return List.filled(7, 2000.0);
   }

@@ -8,8 +8,10 @@ import '../widgets/smart_card.dart';
 import '../../core/providers/heart_rate_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/providers/nutrition_provider.dart';
+import '../../core/providers/health_permission_provider.dart';
 import '../../core/providers/water_provider.dart';
 import '../../core/providers/body_provider.dart';
+import '../../core/providers/pending_scan_provider.dart';
 import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 
 class ViTrendsDashboardPage extends ConsumerStatefulWidget {
@@ -231,16 +233,23 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
               ? nutritionData.map((e) => e.kcal).toList()
               : const [0.0];
 
-          final String insightText = nutritionInsightAsync.when(
+          final permissionState = ref.watch(healthPermissionProvider);
+          final historicalTargetsAsync = ref.watch(
+            historicalEnergyTargetsProvider,
+          );
+          final targetTrendData = historicalTargetsAsync.value;
+
+          String insightText = nutritionInsightAsync.when(
             data: (text) => text ?? 'Keine Daten für KI-Analyse.',
             loading: () => 'Analysiere Ernährung...',
             error: (e, st) => 'Analyse fehlgeschlagen.',
           );
 
-          final historicalTargetsAsync = ref.watch(
-            historicalEnergyTargetsProvider,
-          );
-          final targetTrendData = historicalTargetsAsync.value;
+          if (permissionState.status == HealthPermissionStatus.denied ||
+              !permissionState.canReadOtherApps) {
+            insightText =
+                'Berechtigungsfehler! Bitte prüfe Health Connect -> Andere Apps.';
+          }
 
           return SmartCard(
             title: AppLocalizations.of(context)!.nutrition,
@@ -252,7 +261,16 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             aiInsightText: latestKcal == '--' ? 'Keine Daten' : insightText,
             targetValue: null,
             targetTrendData: targetTrendData,
-            onTap: () => context.push('/nutrition'),
+            onTap: () {
+              if (permissionState.status == HealthPermissionStatus.denied ||
+                  !permissionState.canReadOtherApps) {
+                ref
+                    .read(healthPermissionProvider.notifier)
+                    .requestPermissions();
+              } else {
+                context.push('/nutrition');
+              }
+            },
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -371,6 +389,57 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
       imagePath: 'assets/images/food_scanner_icon.png',
       gradient: const [ViTrendsTheme.electricBlue, ViTrendsTheme.mintGreen],
       onTap: () async {
+        // Await the future to ensure we have the latest state from the database,
+        // especially on app start where the provider might still be loading.
+        final pendingScans = await ref.read(pendingScansProvider.future);
+        if (pendingScans.isNotEmpty) {
+          if (!mounted) return;
+          showDialog(
+            context: context,
+            builder: (dialogCtx) => AlertDialog(
+              title: Text(AppLocalizations.of(context)!.pendingScansTitle),
+              content: Text(
+                AppLocalizations.of(
+                  context,
+                )!.pendingScansContent(pendingScans.length),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () async {
+                    Navigator.pop(dialogCtx);
+                    final picker = ImagePicker();
+                    final XFile? image = await picker.pickImage(
+                      source: ImageSource.camera,
+                      maxWidth: 1024,
+                      maxHeight: 1024,
+                      imageQuality: 85,
+                    );
+                    if (image != null && mounted) {
+                      context.push('/food-scanner', extra: image.path);
+                    }
+                  },
+                  child: Text(AppLocalizations.of(context)!.newScan),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(dialogCtx);
+                    context.push(
+                      '/food-scanner',
+                      extra: pendingScans.first.imagePath,
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ViTrendsTheme.electricBlue,
+                    foregroundColor: Colors.black,
+                  ),
+                  child: Text(AppLocalizations.of(context)!.processPending),
+                ),
+              ],
+            ),
+          );
+          return;
+        }
+
         final picker = ImagePicker();
         final XFile? image = await picker.pickImage(
           source: ImageSource.camera,
@@ -379,8 +448,9 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           imageQuality: 85,
         );
         if (image != null) {
-          if (!mounted) return;
-          context.push('/food-scanner', extra: image.path);
+          if (mounted) {
+            context.push('/food-scanner', extra: image.path);
+          }
         }
       },
     );

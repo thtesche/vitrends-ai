@@ -58,4 +58,50 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get nutritionAndLifestyle => 'Ernährung & Lifestyle';
+
+  @override
+  String get foodScannerError =>
+      'Das Essen konnte leider nicht erkannt werden. Serverfehler.';
+
+  @override
+  String get foodScannerSaveForLaterSuccess => 'Foto für später gespeichert.';
+
+  @override
+  String get foodScannerDiscardConfirmTitle => 'Scan verwerfen?';
+
+  @override
+  String get foodScannerDiscardConfirmContent =>
+      'Möchtest du diesen Foodscan wirklich löschen?';
+
+  @override
+  String get keep => 'Behalten';
+
+  @override
+  String get delete => 'Löschen';
+
+  @override
+  String get save => 'Speichern';
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String get loading => 'Laden...';
+
+  @override
+  String get foodScannerSavedToHealth => 'In Health gespeichert!';
+
+  @override
+  String get newScan => 'Neuer Scan';
+
+  @override
+  String get processPending => 'Offene bearbeiten';
+
+  @override
+  String get pendingScansTitle => 'Offene Foodscans';
+
+  @override
+  String pendingScansContent(Object count) {
+    return 'Du hast $count noch nicht zugeordnete Foodscans. Möchtest du diese jetzt bearbeiten?';
+  }
 }

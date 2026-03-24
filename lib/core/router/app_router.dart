@@ -39,6 +39,14 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/food-scanner',
       builder: (context, state) {
+        if (state.extra is Map<String, dynamic>) {
+          final data = state.extra as Map<String, dynamic>;
+          return FoodScannerPage(
+            imagePath: data['imagePath'] as String?,
+            pendingScanId: data['pendingScanId'] as int?,
+            createdAt: data['createdAt'] as DateTime?,
+          );
+        }
         final imagePath = state.extra as String?;
         return FoodScannerPage(imagePath: imagePath);
       },

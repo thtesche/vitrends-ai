@@ -8,6 +8,7 @@ import 'package:vitrends_ai/domain/entities/vital_data.dart';
 import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
 import 'package:health/health.dart';
 import 'package:vitrends_ai/domain/models/nutrition_result.dart';
+import 'package:vitrends_ai/core/providers/health_permission_provider.dart';
 
 class MockHealthDataSource implements HealthRepository {
   double mockBmr = 1500.0;
@@ -40,10 +41,13 @@ class MockHealthDataSource implements HealthRepository {
   ) async => [];
 
   @override
-  Future<void> recordWaterIntake(double liters) async {}
+  Future<void> recordWaterIntake(double liters, {DateTime? date}) async {}
 
   @override
-  Future<void> saveNutritionData(NutritionResult result) async {}
+  Future<void> saveNutritionData(
+    NutritionResult result, {
+    DateTime? date,
+  }) async {}
 }
 
 class MockSettingsNotifier extends SettingsNotifier {
@@ -52,6 +56,19 @@ class MockSettingsNotifier extends SettingsNotifier {
 
   @override
   Future<UserSettings> build() async => settings;
+}
+
+class MockHealthPermissionNotifier extends HealthPermissionNotifier {
+  @override
+  HealthPermissionState build() {
+    return HealthPermissionState(
+      status: HealthPermissionStatus.granted,
+      canReadOtherApps: true,
+    );
+  }
+
+  @override
+  Future<void> checkPermissions() async {}
 }
 
 void main() {
@@ -68,6 +85,9 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          healthPermissionProvider.overrideWith(
+            () => MockHealthPermissionNotifier(),
+          ),
           healthDataSourceProvider.overrideWithValue(mockDataSource),
           settingsProvider.overrideWith(
             () => MockSettingsNotifier(
@@ -100,6 +120,9 @@ void main() {
 
         final container = ProviderContainer(
           overrides: [
+            healthPermissionProvider.overrideWith(
+              () => MockHealthPermissionNotifier(),
+            ),
             healthDataSourceProvider.overrideWithValue(mockDataSource),
             settingsProvider.overrideWith(
               () => MockSettingsNotifier(
@@ -125,6 +148,9 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          healthPermissionProvider.overrideWith(
+            () => MockHealthPermissionNotifier(),
+          ),
           healthDataSourceProvider.overrideWithValue(mockDataSource),
           settingsProvider.overrideWith(
             () => MockSettingsNotifier(

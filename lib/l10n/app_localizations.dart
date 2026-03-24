@@ -199,6 +199,90 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Ernährung & Lifestyle'**
   String get nutritionAndLifestyle;
+
+  /// No description provided for @foodScannerError.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Essen konnte leider nicht erkannt werden. Serverfehler.'**
+  String get foodScannerError;
+
+  /// No description provided for @foodScannerSaveForLaterSuccess.
+  ///
+  /// In de, this message translates to:
+  /// **'Foto für später gespeichert.'**
+  String get foodScannerSaveForLaterSuccess;
+
+  /// No description provided for @foodScannerDiscardConfirmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Scan verwerfen?'**
+  String get foodScannerDiscardConfirmTitle;
+
+  /// No description provided for @foodScannerDiscardConfirmContent.
+  ///
+  /// In de, this message translates to:
+  /// **'Möchtest du diesen Foodscan wirklich löschen?'**
+  String get foodScannerDiscardConfirmContent;
+
+  /// No description provided for @keep.
+  ///
+  /// In de, this message translates to:
+  /// **'Behalten'**
+  String get keep;
+
+  /// No description provided for @delete.
+  ///
+  /// In de, this message translates to:
+  /// **'Löschen'**
+  String get delete;
+
+  /// No description provided for @save.
+  ///
+  /// In de, this message translates to:
+  /// **'Speichern'**
+  String get save;
+
+  /// No description provided for @cancel.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get cancel;
+
+  /// No description provided for @loading.
+  ///
+  /// In de, this message translates to:
+  /// **'Laden...'**
+  String get loading;
+
+  /// No description provided for @foodScannerSavedToHealth.
+  ///
+  /// In de, this message translates to:
+  /// **'In Health gespeichert!'**
+  String get foodScannerSavedToHealth;
+
+  /// No description provided for @newScan.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Scan'**
+  String get newScan;
+
+  /// No description provided for @processPending.
+  ///
+  /// In de, this message translates to:
+  /// **'Offene bearbeiten'**
+  String get processPending;
+
+  /// No description provided for @pendingScansTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Offene Foodscans'**
+  String get pendingScansTitle;
+
+  /// No description provided for @pendingScansContent.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast {count} noch nicht zugeordnete Foodscans. Möchtest du diese jetzt bearbeiten?'**
+  String pendingScansContent(Object count);
 }
 
 class _AppLocalizationsDelegate

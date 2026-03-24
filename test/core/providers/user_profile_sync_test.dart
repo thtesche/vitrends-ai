@@ -42,10 +42,13 @@ class MockHealthDataSource implements HealthRepository {
   ) async => {};
 
   @override
-  Future<void> recordWaterIntake(double liters) async {}
+  Future<void> recordWaterIntake(double liters, {DateTime? date}) async {}
 
   @override
-  Future<void> saveNutritionData(NutritionResult result) async {}
+  Future<void> saveNutritionData(
+    NutritionResult result, {
+    DateTime? date,
+  }) async {}
 }
 
 void main() {

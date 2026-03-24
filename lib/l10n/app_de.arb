@@ -16,5 +16,19 @@
   "favoritesTitle": "Favoriten",
   "activityDetails": "Aktivität Details",
   "cardioDetails": "Herz & Kreislauf",
-  "nutritionAndLifestyle": "Ernährung & Lifestyle"
+  "nutritionAndLifestyle": "Ernährung & Lifestyle",
+  "foodScannerError": "Das Essen konnte leider nicht erkannt werden. Serverfehler.",
+  "foodScannerSaveForLaterSuccess": "Foto für später gespeichert.",
+  "foodScannerDiscardConfirmTitle": "Scan verwerfen?",
+  "foodScannerDiscardConfirmContent": "Möchtest du diesen Foodscan wirklich löschen?",
+  "keep": "Behalten",
+  "delete": "Löschen",
+  "save": "Speichern",
+  "cancel": "Abbrechen",
+  "loading": "Laden...",
+  "foodScannerSavedToHealth": "In Health gespeichert!",
+  "newScan": "Neuer Scan",
+  "processPending": "Offene bearbeiten",
+  "pendingScansTitle": "Offene Foodscans",
+  "pendingScansContent": "Du hast {count} noch nicht zugeordnete Foodscans. Möchtest du diese jetzt bearbeiten?"
 }

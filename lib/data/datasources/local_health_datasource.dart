@@ -42,6 +42,14 @@ class LocalHealthDataSource implements HealthRepository {
       if (!authorized) {
         throw Exception("Keine Berechtigung für Health-Daten.");
       }
+    } catch (e) {
+      debugPrint("HEALTH ERROR: $e");
+      if (e.toString().contains('SecurityException')) {
+        throw Exception(
+          "Berechtigungsfehler (SecurityException). Bitte prüfe die Health Connect Einstellungen für 'andere Apps'.",
+        );
+      }
+      rethrow;
     } finally {
       _authFuture = null;
       completer.complete();
@@ -206,7 +214,10 @@ class LocalHealthDataSource implements HealthRepository {
 
   /// Temporäre Funktion zum Testen der MealType-Ermittlung und Health-Speicherung (aktuell nur Debug-Print)
   @override
-  Future<void> saveNutritionData(NutritionResult result) async {
+  Future<void> saveNutritionData(
+    NutritionResult result, {
+    DateTime? date,
+  }) async {
     try {
       // 1. Platform-specific permissions
       List<HealthDataType> types;
@@ -247,7 +258,7 @@ class LocalHealthDataSource implements HealthRepository {
       await _ensurePermissions(types, permissions);
 
       // 2. Prepare Timestamps (Start MUST be before End)
-      final now = DateTime.now();
+      final now = date ?? DateTime.now();
       final startTime = now.subtract(const Duration(minutes: 1));
       final endTime = now;
 
@@ -521,14 +532,14 @@ class LocalHealthDataSource implements HealthRepository {
   }
 
   @override
-  Future<void> recordWaterIntake(double liters) async {
+  Future<void> recordWaterIntake(double liters, {DateTime? date}) async {
     try {
       final types = [HealthDataType.WATER];
       final permissions = [HealthDataAccess.READ_WRITE];
 
       await _ensurePermissions(types, permissions);
 
-      final now = DateTime.now();
+      final now = date ?? DateTime.now();
       await _health.writeHealthData(
         value: liters,
         type: HealthDataType.WATER,

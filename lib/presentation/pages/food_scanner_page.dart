@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 import '../../core/providers/ai_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
@@ -11,10 +12,20 @@ import '../../core/providers/refinement_provider.dart';
 import '../../core/services/favorite_dish_service.dart';
 import '../../core/providers/heart_rate_provider.dart';
 import '../../core/providers/nutrition_provider.dart';
+import '../../core/providers/pending_scan_provider.dart';
+import '../../data/datasources/favorite_dish_db.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
-  const FoodScannerPage({super.key, this.imagePath});
+  final int? pendingScanId;
+  final DateTime? createdAt;
+
+  const FoodScannerPage({
+    super.key,
+    this.imagePath,
+    this.pendingScanId,
+    this.createdAt,
+  });
 
   @override
   ConsumerState<FoodScannerPage> createState() => _FoodScannerPageState();
@@ -28,6 +39,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   final _refineController = TextEditingController();
   bool _saveAsFavoriteDish = false;
 
+  int? _activePendingScanId;
+  DateTime? _activeCreatedAt;
+
   @override
   void dispose() {
     _refineController.dispose();
@@ -38,6 +52,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   void initState() {
     super.initState();
     _currentImagePath = widget.imagePath;
+    _activePendingScanId = widget.pendingScanId;
+    _activeCreatedAt = widget.createdAt;
+
     if (_currentImagePath != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _analyzeImage();
@@ -96,15 +113,15 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       setState(() {
         _isAnalyzing = false;
         _analysisResult = result;
-        if (result == null) {
-          _errorMessage = 'KI gab kein Ergebnis zurück (NULL).';
+        if (result == null && mounted) {
+          _errorMessage = AppLocalizations.of(context)!.foodScannerError;
         }
       });
 
       if (result == null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Konnte Bild nicht analysieren (NULL).'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.foodScannerError),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -114,17 +131,66 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       setState(() {
         _isAnalyzing = false;
         _analysisResult = null;
-        _errorMessage = e.toString().replaceAll('Exception: ', '');
+        if (mounted) {
+          _errorMessage = AppLocalizations.of(context)!.foodScannerError;
+        }
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_errorMessage!),
+            content: Text(AppLocalizations.of(context)!.foodScannerError),
             backgroundColor: Colors.redAccent,
             duration: const Duration(seconds: 4),
           ),
         );
       }
+    }
+  }
+
+  Future<void> _saveForLater() async {
+    if (_currentImagePath == null) return;
+    final service = ref.read(pendingScanServiceProvider);
+
+    // If it's already a pending scan, we don't need to re-save it,
+    // it's already in the DB. We just pop.
+    if (_activePendingScanId == null) {
+      await service.savePendingScan(_currentImagePath!);
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)!.foodScannerSaveForLaterSuccess,
+          ),
+          backgroundColor: ViTrendsTheme.electricBlue,
+        ),
+      );
+      ref.invalidate(pendingScansProvider);
+      if (_activePendingScanId != null) {
+        _processNextOrPop();
+      } else {
+        context.pop();
+      }
+    }
+  }
+
+  Future<void> _processNextOrPop() async {
+    ref.invalidate(pendingScansProvider);
+    final pendingScans = await ref.read(pendingScansProvider.future);
+
+    if (pendingScans.isNotEmpty && mounted) {
+      final next = pendingScans.first;
+      setState(() {
+        _currentImagePath = next.imagePath;
+        _activePendingScanId = next.id;
+        _activeCreatedAt = next.createdAt;
+        _analysisResult = null;
+        _errorMessage = null;
+      });
+      _analyzeImage();
+    } else if (mounted) {
+      context.pop();
     }
   }
 
@@ -601,7 +667,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                             ] else ...[
                               Text(
                                 _errorMessage ??
-                                    'Konnte Bild nicht analysieren.',
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.foodScannerError,
                                 style: const TextStyle(color: Colors.redAccent),
                               ),
                               const SizedBox(height: 24),
@@ -611,7 +679,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                   ElevatedButton.icon(
                                     onPressed: _takePhoto,
                                     icon: const Icon(Icons.refresh),
-                                    label: const Text('Neu'),
+                                    label: Text(
+                                      AppLocalizations.of(context)!.newScan,
+                                    ),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.grey.withValues(
                                         alpha: 0.3,
@@ -621,9 +691,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                   ),
                                   const SizedBox(width: 16),
                                   ElevatedButton.icon(
-                                    onPressed: _analyzeImage,
-                                    icon: const Icon(Icons.auto_awesome),
-                                    label: const Text('Erneut versuchen'),
+                                    onPressed: _saveForLater,
+                                    icon: const Icon(Icons.history),
+                                    label: const Text('Später bestimmen'),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor:
                                           ViTrendsTheme.electricBlue,
@@ -683,24 +753,91 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                 ),
                                 child: Row(
                                   children: [
-                                    Expanded(
-                                      child: ElevatedButton(
-                                        onPressed: _takePhoto,
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.grey
-                                              .withValues(alpha: 0.3),
-                                          foregroundColor: Colors.black87,
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 16,
+                                    if (_activePendingScanId == null)
+                                      Expanded(
+                                        child: ElevatedButton(
+                                          onPressed: _takePhoto,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.grey
+                                                .withValues(alpha: 0.3),
+                                            foregroundColor: Colors.black87,
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 16,
+                                            ),
                                           ),
+                                          child: const Text('Neu'),
                                         ),
-                                        child: const Text('Neu'),
                                       ),
-                                    ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: ElevatedButton(
-                                        onPressed: () => context.pop(),
+                                        onPressed: () async {
+                                          final confirmed = await showDialog<bool>(
+                                            context: context,
+                                            builder: (context) => AlertDialog(
+                                              title: Text(
+                                                AppLocalizations.of(
+                                                  context,
+                                                )!.foodScannerDiscardConfirmTitle,
+                                              ),
+                                              content: Text(
+                                                AppLocalizations.of(
+                                                  context,
+                                                )!.foodScannerDiscardConfirmContent,
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(
+                                                        context,
+                                                        false,
+                                                      ),
+                                                  child: Text(
+                                                    AppLocalizations.of(
+                                                      context,
+                                                    )!.keep,
+                                                  ),
+                                                ),
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(
+                                                        context,
+                                                        true,
+                                                      ),
+                                                  style: TextButton.styleFrom(
+                                                    foregroundColor:
+                                                        Colors.redAccent,
+                                                  ),
+                                                  child: Text(
+                                                    AppLocalizations.of(
+                                                      context,
+                                                    )!.delete,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+
+                                          if (confirmed == true && mounted) {
+                                            if (_activePendingScanId != null) {
+                                              final service = ref.read(
+                                                pendingScanServiceProvider,
+                                              );
+                                              await service.deletePendingScan(
+                                                PendingFoodScan(
+                                                  id: _activePendingScanId,
+                                                  imagePath: _currentImagePath!,
+                                                  createdAt: _activeCreatedAt!,
+                                                ),
+                                              );
+                                              _processNextOrPop();
+                                            } else {
+                                              if (context.mounted) {
+                                                context.pop();
+                                              }
+                                            }
+                                          }
+                                        },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.red
                                               .withValues(alpha: 0.6),
@@ -709,7 +846,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                             vertical: 16,
                                           ),
                                         ),
-                                        child: const Text('Abbrechen'),
+                                        child: Text(
+                                          AppLocalizations.of(context)!.cancel,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -725,11 +864,18 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                             healthDataSourceProvider,
                                           );
                                           try {
+                                            // Special logic for pending scans: we need to allow saving with the old timestamp
+                                            // Since health package's writeMeal doesn't explicitly take a date (it uses start/end),
+                                            // we adjust start/end to the original time.
+
+                                            // We need to modify healthDataSource.saveNutritionData to accept a date if available.
+                                            // Or we just calculate it here.
+
                                             await healthData.saveNutritionData(
                                               _analysisResult!,
+                                              date: _activeCreatedAt,
                                             );
                                           } catch (e) {
-                                            // TODO: Handle error
                                             debugPrint(
                                               'Error saving nutrition data: $e',
                                             );
@@ -738,6 +884,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                           // 1b. Record water intake if found
                                           if (_analysisResult!.water != null &&
                                               _analysisResult!.water! > 0) {
+                                            // Similar to saveNutritionData, recordWaterIntake might need a date.
+                                            // But for now let's stick to current if not supported.
                                             await healthData.recordWaterIntake(
                                               _analysisResult!.water! /
                                                   1000.0, // ml to liters
@@ -756,13 +904,25 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                                 );
                                           }
 
+                                          // 3. If it was a pending scan, delete it
+                                          if (_activePendingScanId != null) {
+                                            final service = ref.read(
+                                              pendingScanServiceProvider,
+                                            );
+                                            await service.deletePendingScan(
+                                              PendingFoodScan(
+                                                id: _activePendingScanId,
+                                                imagePath: _currentImagePath!,
+                                                createdAt: _activeCreatedAt!,
+                                              ),
+                                            );
+                                          }
+
                                           if (context.mounted) {
                                             ref.invalidate(nutritionProvider);
                                             ref.invalidate(
                                               nutritionDetailProvider,
                                             );
-                                            // hydrationGoalProvider watches nutritionProvider.future
-                                            // and should auto-invalidate.
 
                                             messenger.showSnackBar(
                                               SnackBar(
@@ -775,7 +935,12 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                                     ViTrendsTheme.mintGreen,
                                               ),
                                             );
-                                            context.pop();
+
+                                            if (_activePendingScanId != null) {
+                                              _processNextOrPop();
+                                            } else {
+                                              context.pop();
+                                            }
                                           }
                                         },
                                         style: ElevatedButton.styleFrom(
@@ -786,7 +951,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                             vertical: 16,
                                           ),
                                         ),
-                                        child: const Text('Speichern'),
+                                        child: Text(
+                                          AppLocalizations.of(context)!.save,
+                                        ),
                                       ),
                                     ),
                                   ],

@@ -91,8 +91,33 @@ class FavoriteDish {
   }
 }
 
+class PendingFoodScan {
+  final int? id;
+  final String imagePath;
+  final DateTime createdAt;
+
+  PendingFoodScan({this.id, required this.imagePath, required this.createdAt});
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'image_path': imagePath,
+      'created_at': createdAt.toIso8601String(),
+    };
+  }
+
+  factory PendingFoodScan.fromMap(Map<String, dynamic> map) {
+    return PendingFoodScan(
+      id: map['id'] as int?,
+      imagePath: map['image_path'] as String,
+      createdAt: DateTime.parse(map['created_at'] as String),
+    );
+  }
+}
+
 class FavoriteDishDb {
   static Database? _database;
+  static String? dbPathOverride;
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -101,7 +126,7 @@ class FavoriteDishDb {
   }
 
   Future<Database> _initDb() async {
-    final dbPath = await getDatabasesPath();
+    final dbPath = dbPathOverride ?? await getDatabasesPath();
     final oldPath = join(dbPath, 'standard_dishes.db');
     final newPath = join(dbPath, 'favorite_dishes.db');
 
@@ -125,10 +150,10 @@ class FavoriteDishDb {
 
     return await openDatabase(
       newPath,
-      version:
-          2, // Increment version if needed, but table name change is handled below
+      version: 3, // Increment to 3 for pending_food_scans
       onCreate: (db, version) async {
         await _createTable(db);
+        await _createPendingScansTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -141,7 +166,6 @@ class FavoriteDishDb {
               'ALTER TABLE standard_dishes RENAME TO favorite_dishes',
             );
           } else {
-            // Table doesn't exist, create it if favorite_dishes doesn't exist either
             final favTables = await db.rawQuery(
               "SELECT name FROM sqlite_master WHERE type='table' AND name='favorite_dishes'",
             );
@@ -150,8 +174,21 @@ class FavoriteDishDb {
             }
           }
         }
+        if (oldVersion < 3) {
+          await _createPendingScansTable(db);
+        }
       },
     );
+  }
+
+  Future<void> _createPendingScansTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE pending_food_scans (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        image_path TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _createTable(Database db) async {
@@ -196,5 +233,25 @@ class FavoriteDishDb {
   Future<void> deleteDish(int id) async {
     final db = await database;
     await db.delete('favorite_dishes', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // Pending Scans
+  Future<int> insertPendingScan(PendingFoodScan scan) async {
+    final db = await database;
+    return await db.insert('pending_food_scans', scan.toMap());
+  }
+
+  Future<List<PendingFoodScan>> getPendingScans() async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'pending_food_scans',
+      orderBy: 'created_at ASC', // Process oldest first
+    );
+    return List.generate(maps.length, (i) => PendingFoodScan.fromMap(maps[i]));
+  }
+
+  Future<void> deletePendingScan(int id) async {
+    final db = await database;
+    await db.delete('pending_food_scans', where: 'id = ?', whereArgs: [id]);
   }
 }
