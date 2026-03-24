@@ -58,6 +58,7 @@ class AiService {
     String imagePath, {
     DietaryPreference? dietaryPreference,
     String? additionalContext,
+    String? previousResultName,
   }) async {
     try {
       final bytes = await File(imagePath).readAsBytes();
@@ -74,7 +75,9 @@ class AiService {
       }
 
       final contextText = additionalContext != null
-          ? 'Additional user context: $additionalContext'
+          ? previousResultName != null
+                ? 'The previous analysis identified this as "$previousResultName". Additional user context for adjustment: $additionalContext'
+                : 'Additional user context: $additionalContext'
           : '';
 
       final prompt =

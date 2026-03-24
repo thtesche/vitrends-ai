@@ -25,6 +25,7 @@ class MockAiService implements AiService {
     String imagePath, {
     DietaryPreference? dietaryPreference,
     String? additionalContext,
+    String? previousResultName,
   }) async => null;
 }
 

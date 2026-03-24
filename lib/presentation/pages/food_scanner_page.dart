@@ -11,7 +11,6 @@ import '../../core/providers/refinement_provider.dart';
 import '../../core/services/favorite_dish_service.dart';
 import '../../core/providers/heart_rate_provider.dart';
 import '../../core/providers/nutrition_provider.dart';
-import '../../core/providers/water_provider.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -65,7 +64,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     }
   }
 
-  Future<void> _analyzeImage({String? extraInfo}) async {
+  Future<void> _analyzeImage({
+    String? extraInfo,
+    String? previousResultName,
+  }) async {
     if (_currentImagePath == null) return;
 
     debugPrint('FoodScanner: Starting _analyzeImage()');
@@ -85,6 +87,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         _currentImagePath!,
         dietaryPreference: dietaryPref,
         additionalContext: extraInfo,
+        previousResultName: previousResultName,
       );
 
       debugPrint(
@@ -126,7 +129,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   }
 
   void _showRefineSheet() {
-    _refineController.clear();
+    // We no longer clear the controller so the user can see/edit previous info
     final scrollController = ScrollController();
 
     showModalBottomSheet(
@@ -206,7 +209,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                   }
                                   if (context.mounted) {
                                     Navigator.pop(context);
-                                    _analyzeImage(extraInfo: fullText);
+                                    _analyzeImage(
+                                      extraInfo: fullText,
+                                      previousResultName: _analysisResult?.name,
+                                    );
                                   }
                                 }
                               },
@@ -753,8 +759,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                           if (context.mounted) {
                                             ref.invalidate(nutritionProvider);
                                             ref.invalidate(
-                                              hydrationGoalProvider,
+                                              nutritionDetailProvider,
                                             );
+                                            // hydrationGoalProvider watches nutritionProvider.future
+                                            // and should auto-invalidate.
 
                                             messenger.showSnackBar(
                                               SnackBar(
