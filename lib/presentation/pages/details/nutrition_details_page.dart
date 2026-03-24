@@ -78,7 +78,8 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
 
     return aiInsight.when(
       data: (insight) {
-        if (insight == null || insight.isEmpty) return const SizedBox.shrink();
+        if (insight == null || insight.isEmpty)
+          return SizedBox.shrink(key: key);
         return Card(
           key: key,
           margin: const EdgeInsets.only(bottom: 16),
@@ -159,7 +160,7 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
       ),
       error: (e, st) {
         debugPrint("Error in Nutrition AI Insight: \$e");
-        return const SizedBox.shrink();
+        return SizedBox.shrink(key: key);
       },
     );
   }

@@ -33,6 +33,12 @@ class MockHealthDataSource implements HealthRepository {
 
   @override
   Future<double> getActiveEnergyBurnedToday() async => 400.0;
+
+  @override
+  Future<Map<DateTime, double>> getHistoricalActiveEnergyBurned(
+    DateTime start,
+    DateTime end,
+  ) async => {};
 }
 
 void main() {

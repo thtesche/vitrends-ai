@@ -19,25 +19,86 @@ final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
 });
 
 final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
-  final settings = await ref.watch(settingsProvider.future);
-  final healthSource = ref.watch(healthDataSourceProvider);
+  try {
+    final settings = await ref.watch(settingsProvider.future);
+    final healthSource = ref.watch(healthDataSourceProvider);
 
-  double bmr = await healthSource.getLatestBMR();
-  if (bmr <= 0) bmr = 1800.0; // Fallback
+    double bmr = await healthSource.getLatestBMR();
+    if (bmr <= 0) bmr = 1800.0; // Fallback
+    double activeEnergy = await healthSource.getActiveEnergyBurnedToday();
 
-  double activeEnergy = await healthSource.getActiveEnergyBurnedToday();
+    // Baseline active energy from user's general activity level setting
+    double baseActive = bmr * (settings.activityLevel.multiplier - 1.0);
 
-  // Baseline active energy from user's general activity level setting
-  double baseActive = bmr * (settings.activityLevel.multiplier - 1.0);
+    // Use real HealthConnect tracking, but fallback to baseActive if data is missing (0)
+    double usedActiveEnergy = activeEnergy > 0 ? activeEnergy : baseActive;
 
-  // Use real HealthConnect tracking, but fallback to baseActive if smartwatch/data missing
-  double usedActiveEnergy = activeEnergy > baseActive
-      ? activeEnergy
-      : baseActive;
+    double tef =
+        (bmr + usedActiveEnergy) * 0.10; // Thermic Effect of Food (10%)
+    final target = bmr + usedActiveEnergy + tef;
+    return target;
+  } catch (e) {
+    debugPrint('Error calculating daily energy target: $e');
+    // Fallback to a sensible default if the entire pipeline fails
+    return 2000.0;
+  }
+});
 
-  double tef = (bmr + usedActiveEnergy) * 0.10; // Thermic Effect of Food (10%)
+final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
+  ref,
+) async {
+  try {
+    // Await the daily target first. This ensures we don't trigger concurrent
+    // permission requests for Health Connect which can crash the plugin.
+    final todayTarget = await ref.watch(dailyEnergyTargetProvider.future);
 
-  return bmr + usedActiveEnergy + tef;
+    final settings = await ref.watch(settingsProvider.future);
+    final healthSource = ref.watch(healthDataSourceProvider);
+
+    double bmr = await healthSource.getLatestBMR();
+    if (bmr <= 0) bmr = 1800.0; // Fallback
+
+    final now = DateTime.now();
+    final end = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    final start = end
+        .subtract(const Duration(days: 6))
+        .copyWith(
+          hour: 0,
+          minute: 0,
+          second: 0,
+          millisecond: 0,
+          microsecond: 0,
+        );
+
+    final historicalActive = await healthSource.getHistoricalActiveEnergyBurned(
+      start,
+      end,
+    );
+
+    double baseActive = bmr * (settings.activityLevel.multiplier - 1.0);
+
+    final sortedDates = historicalActive.keys.toList()..sort();
+
+    List<double> targets = [];
+    for (final date in sortedDates) {
+      double activeEnergy = historicalActive[date] ?? 0.0;
+      double usedActiveEnergy = activeEnergy > 0 ? activeEnergy : baseActive;
+      double tef = (bmr + usedActiveEnergy) * 0.10;
+      final target = bmr + usedActiveEnergy + tef;
+      targets.add(target);
+    }
+
+    // Fallback safely if empty
+    if (targets.isEmpty) {
+      return List.filled(7, todayTarget);
+    }
+
+    return targets;
+  } catch (e) {
+    debugPrint('Error fetching historical energy targets: $e');
+    // Always fall back safely so we don't break the UI
+    return List.filled(7, 2000.0);
+  }
 });
 
 final proteinMinimumTargetProvider = FutureProvider<double>((ref) async {
@@ -76,20 +137,24 @@ final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
     return 'Nicht genug Daten für Analyse.';
   }
 
-  // Calculate 7-day averages
+  // Calculate averages for the last 6 FULL days (excluding today)
+  final fullDaysData = nutritionData.length > 1
+      ? nutritionData.sublist(0, nutritionData.length - 1)
+      : nutritionData;
+
   double totalKcal = 0;
   double totalProtein = 0;
   double totalCarbs = 0;
   double totalFat = 0;
 
-  for (final day in nutritionData) {
+  for (final day in fullDaysData) {
     totalKcal += day.kcal;
     totalProtein += day.protein;
     totalCarbs += day.carbs;
     totalFat += day.fat;
   }
 
-  final days = nutritionData.length;
+  final days = fullDaysData.length;
   final avgKcal = totalKcal / days;
   final avgProtein = totalProtein / days;
   final avgCarbs = totalCarbs / days;
@@ -98,19 +163,26 @@ final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
   // Very loose check - if average is basically 0, skip
   if (avgKcal < 10) return 'Nicht genug Daten für Analyse.';
 
-  final dailyTarget = await ref.watch(dailyEnergyTargetProvider.future);
+  final historicalTargets = await ref.watch(
+    historicalEnergyTargetsProvider.future,
+  );
+  final fullDaysTargets = historicalTargets.length > 1
+      ? historicalTargets.sublist(0, historicalTargets.length - 1)
+      : historicalTargets;
+  final avgTarget =
+      fullDaysTargets.reduce((a, b) => a + b) / fullDaysTargets.length;
 
   final prompt =
       '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
-Analysiere die Ernährungsdaten (letzte 7 Tage) eines Nutzers und gib einen kurzen, motivierenden Insight.
+Analysiere die Ernährungsdaten (letzte 6 volle Tage, ohne heute) eines Nutzers und gib einen kurzen, motivierenden Insight.
 
 Nutzer-Kontext:
-- Kalorien-Ziel: ${dailyTarget.toStringAsFixed(0)} kcal
-- Durchschnittl. Kalorien (7 Tage): ${avgKcal.toStringAsFixed(0)} kcal
-- Durchschnittl. Protein (7 Tage): ${avgProtein.toStringAsFixed(0)} g
-- Durchschnittl. Kohlenhydrate (7 Tage): ${avgCarbs.toStringAsFixed(0)} g
-- Durchschnittl. Fett (7 Tage): ${avgFat.toStringAsFixed(0)} g
+- Kalorien-Ziel (ø 6 Tage): ${avgTarget.toStringAsFixed(0)} kcal
+- Durchschnittl. Kalorien (6 Tage): ${avgKcal.toStringAsFixed(0)} kcal
+- Durchschnittl. Protein (6 Tage): ${avgProtein.toStringAsFixed(0)} g
+- Durchschnittl. Kohlenhydrate (6 Tage): ${avgCarbs.toStringAsFixed(0)} g
+- Durchschnittl. Fett (6 Tage): ${avgFat.toStringAsFixed(0)} g
 
 Aufgabe:
 Gib einen motivierenden und professionellen Insight in 1-2 kurzen Sätzen.
@@ -124,7 +196,7 @@ Antworte NUR mit dem Text des Insights (kein Markdown, keine Emojis am Anfang, b
     final response = await aiService.generateText(prompt);
     return response?.trim();
   } catch (e) {
-    debugPrint("Error fetching nutrition AI insight: \$e");
+    debugPrint("Error fetching nutrition AI insight: $e");
     return 'Analyse fehlgeschlagen.';
   }
 });
@@ -197,7 +269,7 @@ Nutzer-Daten (30 Tage Durchschnitt):
 - Protein: ${avgProtein.toStringAsFixed(0)} g
 - Kohlenhydrate: ${avgCarbs.toStringAsFixed(0)} g
 - Fett: ${avgFat.toStringAsFixed(0)} g
-- Ruheherzfrequenz: ${avgHr > 0 ? "\${avgHr.toStringAsFixed(0)} bpm" : "Nicht verfügbar"}
+- Ruheherzfrequenz: ${avgHr > 0 ? "${avgHr.toStringAsFixed(0)} bpm" : "Nicht verfügbar"}
 
 Aufgabe:
 Erstelle eine einzige motivierende Insight-Card (2-3 Sätze). 
@@ -211,7 +283,7 @@ Gib NUR den blanken Text aus (kein Markdown).
     _cachedMacroInsight = response?.trim();
     return _cachedMacroInsight;
   } catch (e) {
-    debugPrint("Error fetching nutrition macro insight: \$e");
+    debugPrint("Error fetching nutrition macro insight: $e");
     return 'Analyse fehlgeschlagen.';
   }
 });

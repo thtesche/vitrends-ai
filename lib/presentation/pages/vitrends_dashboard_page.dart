@@ -241,8 +241,10 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             error: (e, st) => 'Analyse fehlgeschlagen.',
           );
 
-          final dailyTargetAsync = ref.watch(dailyEnergyTargetProvider);
-          final targetNutrition = dailyTargetAsync.value;
+          final historicalTargetsAsync = ref.watch(
+            historicalEnergyTargetsProvider,
+          );
+          final targetTrendData = historicalTargetsAsync.value;
 
           return SmartCard(
             title: AppLocalizations.of(context)!.nutrition,
@@ -252,7 +254,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             trendData: trendData,
             accentColor: Colors.orangeAccent,
             aiInsightText: latestKcal == '--' ? 'Keine Daten' : insightText,
-            targetValue: targetNutrition,
+            targetValue: null,
+            targetTrendData: targetTrendData,
             onTap: () => context.push('/nutrition'),
           );
         },

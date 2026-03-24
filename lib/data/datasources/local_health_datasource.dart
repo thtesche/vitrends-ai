@@ -195,137 +195,6 @@ class LocalHealthDataSource implements HealthRepository {
     return sortedKeys.map((k) => dailyMap[k]!).toList();
   }
 
-  /// Temporäre Debug-Funktion, um gezielt Herzfrequenz-Daten abzurufen
-  Future<void> debugPrintHeartRate() async {
-    final types = [HealthDataType.HEART_RATE];
-    final permissions = [HealthDataAccess.READ];
-
-    try {
-      // 1. Berechtigungen prüfen
-      bool? hasPermissions = await _health.hasPermissions(
-        types,
-        permissions: permissions,
-      );
-      hasPermissions ??= false;
-
-      // 2. Berechtigung anfordern, falls nicht vorhanden
-      if (!hasPermissions) {
-        debugPrint("DEBUG: Fordere Berechtigung für Herzfrequenz an...");
-        bool authorized = await _health.requestAuthorization(
-          types,
-          permissions: permissions,
-        );
-        if (!authorized) {
-          debugPrint("DEBUG: Berechtigung abgelehnt!");
-          return;
-        }
-      }
-
-      debugPrint(
-        "DEBUG: Berechtigung erteilt. Hole Daten der letzten 7 Tage...",
-      );
-
-      // 3. Daten abrufen (Letzte 7 Tage)
-      final now = DateTime.now();
-      final lastWeek = now.subtract(const Duration(days: 7));
-
-      List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
-        types: types,
-        startTime: lastWeek,
-        endTime: now,
-      );
-
-      healthData = Health().removeDuplicates(healthData);
-
-      // 4. Daten ausgeben
-      debugPrint("DEBUG: === Herzfrequenz der letzten 7 Tage ===");
-      if (healthData.isEmpty) {
-        debugPrint("DEBUG: Keine Herzfrequenz-Daten gefunden.");
-      } else {
-        debugPrint("DEBUG: ${healthData.length} Datensätze gefunden.");
-        for (var data in healthData.take(20)) {
-          // Zeige nur die ersten 20 zur Übersicht
-          double value = 0;
-          if (data.value is NumericHealthValue) {
-            value = (data.value as NumericHealthValue).numericValue.toDouble();
-          }
-          debugPrint(
-            "DEBUG: ${data.dateFrom.toLocal()} - $value ${data.unit.name}",
-          );
-        }
-      }
-      debugPrint("DEBUG: =======================================");
-    } catch (e) {
-      debugPrint("DEBUG: Fehler beim Abrufen der Herfrequenz: $e");
-    }
-  }
-
-  /// Temporäre Debug-Funktion, um gezielt Schlafdaten abzurufen
-  Future<void> debugPrintSleepData() async {
-    final types = [HealthDataType.SLEEP_SESSION];
-    final permissions = [HealthDataAccess.READ];
-
-    try {
-      // 1. Berechtigungen prüfen
-      bool? hasPermissions = await _health.hasPermissions(
-        types,
-        permissions: permissions,
-      );
-      hasPermissions ??= false;
-
-      // 2. Berechtigung anfordern, falls nicht vorhanden
-      if (!hasPermissions) {
-        debugPrint("DEBUG: Fordere Berechtigung für Schlafdaten an...");
-        bool authorized = await _health.requestAuthorization(
-          types,
-          permissions: permissions,
-        );
-        if (!authorized) {
-          debugPrint("DEBUG: Berechtigung für Schlafdaten abgelehnt!");
-          return;
-        }
-      }
-
-      debugPrint(
-        "DEBUG: Berechtigung erteilt. Hole Schlafdaten der letzten 7 Tage...",
-      );
-
-      // 3. Daten abrufen (Letzte 7 Tage)
-      final now = DateTime.now();
-      final lastWeek = now.subtract(const Duration(days: 7));
-
-      List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
-        types: types,
-        startTime: lastWeek,
-        endTime: now,
-      );
-
-      healthData = Health().removeDuplicates(healthData);
-
-      // 4. Daten ausgeben
-      debugPrint("DEBUG: === Schlafdaten der letzten 7 Tage ===");
-      if (healthData.isEmpty) {
-        debugPrint("DEBUG: Keine Schlafdaten gefunden.");
-      } else {
-        debugPrint("DEBUG: ${healthData.length} Schlaf-Datensätze gefunden.");
-        for (var data in healthData.take(20)) {
-          // Zeige nur die ersten 20 zur Übersicht
-          String valueStr = data.value.toString();
-          if (data.value is NumericHealthValue) {
-            valueStr = (data.value as NumericHealthValue).numericValue
-                .toString();
-          }
-          debugPrint(
-            "DEBUG: Start: ${data.dateFrom.toLocal()} | Ende: ${data.dateTo.toLocal()} | Wert: $valueStr",
-          );
-        }
-      }
-      debugPrint("DEBUG: =======================================");
-    } catch (e) {
-      debugPrint("DEBUG: Fehler beim Abrufen der Schlafdaten: $e");
-    }
-  }
-
   /// Temporäre Funktion zum Testen der MealType-Ermittlung und Health-Speicherung (aktuell nur Debug-Print)
   Future<void> saveNutritionData(NutritionResult result) async {
     try {
@@ -375,7 +244,6 @@ class LocalHealthDataSource implements HealthRepository {
           permissions: permissions,
         );
         if (!authorized) {
-          debugPrint("DEBUG: Keine Schreibrechte für Nutrition.");
           return;
         }
       }
@@ -384,8 +252,6 @@ class LocalHealthDataSource implements HealthRepository {
       final now = DateTime.now();
       final startTime = now.subtract(const Duration(minutes: 1));
       final endTime = now;
-
-      debugPrint("DEBUG: Speichere Mahlzeit '${result.name}' via writeMeal...");
 
       // 3. Helper for mg to g conversion
       // Health dietary data (except energy) is expected in GRAMS
@@ -428,16 +294,12 @@ class LocalHealthDataSource implements HealthRepository {
       );
 
       if (success) {
-        debugPrint(
-          "DEBUG: Mahlzeit '${result.name}' erfolgreich in Health Connect/HealthKit gespeichert.",
-        );
+        // Log removed
       } else {
-        debugPrint(
-          "DEBUG: health.writeMeal gab 'false' zurück für '${result.name}'.",
-        );
+        // Log removed
       }
     } catch (e) {
-      debugPrint("DEBUG: Fehler in saveNutritionData: $e");
+      // Error log removed
     }
   }
 
@@ -508,8 +370,11 @@ class LocalHealthDataSource implements HealthRepository {
 
   @override
   Future<double> getActiveEnergyBurnedToday() async {
-    final types = [HealthDataType.ACTIVE_ENERGY_BURNED];
-    final permissions = [HealthDataAccess.READ];
+    final types = [
+      HealthDataType.ACTIVE_ENERGY_BURNED,
+      HealthDataType.TOTAL_CALORIES_BURNED,
+    ];
+    final permissions = [HealthDataAccess.READ, HealthDataAccess.READ];
 
     bool? hasPermissions = await _health.hasPermissions(
       types,
@@ -520,7 +385,9 @@ class LocalHealthDataSource implements HealthRepository {
         types,
         permissions: permissions,
       );
-      if (!authorized) return 0.0;
+      if (!authorized) {
+        return 0.0;
+      }
     }
 
     final now = DateTime.now();
@@ -535,12 +402,160 @@ class LocalHealthDataSource implements HealthRepository {
     data = Health().removeDuplicates(data);
 
     double totalActiveEnergy = 0.0;
+    double totalTotalEnergy = 0.0;
+
     for (var point in data) {
       if (point.value is NumericHealthValue) {
-        totalActiveEnergy += (point.value as NumericHealthValue).numericValue
-            .toDouble();
+        final val = (point.value as NumericHealthValue).numericValue.toDouble();
+        if (point.type == HealthDataType.ACTIVE_ENERGY_BURNED) {
+          totalActiveEnergy += val;
+        } else if (point.type == HealthDataType.TOTAL_CALORIES_BURNED) {
+          totalTotalEnergy += val;
+        }
       }
     }
+
+    if (totalActiveEnergy == 0.0) {
+      // Fallback to step count
+      final stepTypes = [HealthDataType.STEPS];
+      bool? hasStepPerms = await _health.hasPermissions(
+        stepTypes,
+        permissions: [HealthDataAccess.READ],
+      );
+      if (hasStepPerms == true) {
+        List<HealthDataPoint> stepData = await _health.getHealthDataFromTypes(
+          types: stepTypes,
+          startTime: start,
+          endTime: now,
+        );
+        double totalSteps = 0.0;
+        for (var point in Health().removeDuplicates(stepData)) {
+          if (point.value is NumericHealthValue) {
+            totalSteps += (point.value as NumericHealthValue).numericValue
+                .toDouble();
+          }
+        }
+        totalActiveEnergy = totalSteps * 0.04; // ~0.04 kcal per step
+      }
+    }
+
     return totalActiveEnergy;
+  }
+
+  @override
+  Future<Map<DateTime, double>> getHistoricalActiveEnergyBurned(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final types = [
+      HealthDataType.ACTIVE_ENERGY_BURNED,
+      HealthDataType.TOTAL_CALORIES_BURNED,
+    ];
+    final permissions = [HealthDataAccess.READ, HealthDataAccess.READ];
+
+    bool? hasPermissions = await _health.hasPermissions(
+      types,
+      permissions: permissions,
+    );
+    if (hasPermissions != true) {
+      bool authorized = await _health.requestAuthorization(
+        types,
+        permissions: permissions,
+      );
+      if (!authorized) {
+        return {};
+      }
+    }
+
+    List<HealthDataPoint> data = await _health.getHealthDataFromTypes(
+      types: types,
+      startTime: start,
+      endTime: end,
+    );
+
+    data = Health().removeDuplicates(data);
+
+    final Map<DateTime, double> dailyMap = {};
+    final Map<DateTime, double> stepMap = {};
+
+    // Initialize all days in range with 0.0
+    for (
+      var currentDay = start.copyWith(
+        hour: 0,
+        minute: 0,
+        second: 0,
+        millisecond: 0,
+        microsecond: 0,
+      );
+      currentDay.isBefore(end);
+      currentDay = currentDay.add(const Duration(days: 1))
+    ) {
+      dailyMap[currentDay] = 0.0;
+      stepMap[currentDay] = 0.0;
+    }
+
+    for (var point in data) {
+      if (point.value is NumericHealthValue) {
+        final val = (point.value as NumericHealthValue).numericValue.toDouble();
+
+        if (point.type == HealthDataType.ACTIVE_ENERGY_BURNED) {
+          final localDate = point.dateFrom.toLocal();
+          final dayKey = DateTime(
+            localDate.year,
+            localDate.month,
+            localDate.day,
+          );
+
+          if (!dailyMap.containsKey(dayKey)) {
+            dailyMap[dayKey] = 0.0;
+          }
+          dailyMap[dayKey] = dailyMap[dayKey]! + val;
+        }
+      }
+    }
+
+    // Checking if we have days with 0.0 active energy, and backfilling them with steps
+    bool needsStepsFallback = dailyMap.values.any((val) => val == 0.0);
+    if (needsStepsFallback) {
+      final stepTypes = [HealthDataType.STEPS];
+      bool? hasStepPerms = await _health.hasPermissions(
+        stepTypes,
+        permissions: [HealthDataAccess.READ],
+      );
+
+      if (hasStepPerms == true) {
+        List<HealthDataPoint> stepData = await _health.getHealthDataFromTypes(
+          types: stepTypes,
+          startTime: start,
+          endTime: end,
+        );
+
+        for (var point in Health().removeDuplicates(stepData)) {
+          if (point.value is NumericHealthValue) {
+            final val = (point.value as NumericHealthValue).numericValue
+                .toDouble();
+            final localDate = point.dateFrom.toLocal();
+            final dayKey = DateTime(
+              localDate.year,
+              localDate.month,
+              localDate.day,
+            );
+
+            if (stepMap.containsKey(dayKey)) {
+              stepMap[dayKey] = stepMap[dayKey]! + val;
+            }
+          }
+        }
+
+        // Apply fallback calculation
+        for (final dayKey in dailyMap.keys.toList()) {
+          if (dailyMap[dayKey] == 0.0 && stepMap[dayKey]! > 0) {
+            dailyMap[dayKey] = stepMap[dayKey]! * 0.04; // rough estimate
+          }
+        }
+      }
+    }
+
+    return dailyMap;
   }
 }

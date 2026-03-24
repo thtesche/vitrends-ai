@@ -10,6 +10,7 @@ class SmartCard extends StatelessWidget {
   final Color accentColor;
   final String aiInsightText;
   final double? targetValue;
+  final List<double>? targetTrendData;
   final VoidCallback onTap;
 
   const SmartCard({
@@ -22,6 +23,7 @@ class SmartCard extends StatelessWidget {
     required this.accentColor,
     required this.aiInsightText,
     this.targetValue,
+    this.targetTrendData,
     required this.onTap,
   });
 
@@ -51,6 +53,7 @@ class SmartCard extends StatelessWidget {
                     lineColor: accentColor,
                     gradientColor: accentColor,
                     targetValue: targetValue,
+                    targetTrendData: targetTrendData,
                     targetLineColor: Theme.of(context).dividerColor,
                   ),
                 ),

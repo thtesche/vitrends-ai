@@ -14,4 +14,8 @@ abstract class HealthRepository {
 
   Future<double> getLatestBMR();
   Future<double> getActiveEnergyBurnedToday();
+  Future<Map<DateTime, double>> getHistoricalActiveEnergyBurned(
+    DateTime start,
+    DateTime end,
+  );
 }

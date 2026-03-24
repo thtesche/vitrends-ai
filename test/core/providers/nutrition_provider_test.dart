@@ -19,6 +19,12 @@ class MockHealthDataSource implements HealthRepository {
   Future<double> getActiveEnergyBurnedToday() async => mockActiveEnergy;
 
   @override
+  Future<Map<DateTime, double>> getHistoricalActiveEnergyBurned(
+    DateTime start,
+    DateTime end,
+  ) async => {};
+
+  @override
   Future<List<VitalData>> getVitalData(
     DateTime start,
     DateTime end,
