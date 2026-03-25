@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
@@ -400,8 +401,8 @@ class SamsungHealthImportService {
         continue;
       }
 
-      // 6. For each relevant hourly entry, read JSON and average RMSSD
-      final List<double> hourlyRmssd = [];
+      // 6. For each relevant hourly entry, read JSON and collect all raw RMSSD values
+      final List<double> allRmssdValues = [];
       final jsonBaseDir = '${latestDir.path}/jsons/com.samsung.health.hrv';
 
       for (final entry in relevantEntries) {
@@ -420,48 +421,66 @@ class SamsungHealthImportService {
         try {
           final content = await jsonFile.readAsString();
           final List<dynamic> readings = json.decode(content) as List<dynamic>;
-
           if (readings.isEmpty) continue;
 
-          // Each reading has start_time (ms epoch), rmssd, sdnn
-          // Filter readings to those within the sleep session
           final sleepStartMs = sleepStart.millisecondsSinceEpoch;
           final sleepEndMs = sleepEnd.millisecondsSinceEpoch;
 
-          final List<double> rmssdValues = [];
           for (final reading in readings) {
             final rMs = reading['start_time'] as int?;
             final rmssd = (reading['rmssd'] as num?)?.toDouble();
-            if (rMs == null || rmssd == null) continue;
+            if (rMs == null || rmssd == null || rmssd <= 0) continue;
             if (rMs >= sleepStartMs && rMs <= sleepEndMs) {
-              rmssdValues.add(rmssd);
+              allRmssdValues.add(rmssd);
             }
-          }
-
-          if (rmssdValues.isNotEmpty) {
-            final hourAvg =
-                rmssdValues.reduce((a, b) => a + b) / rmssdValues.length;
-            hourlyRmssd.add(hourAvg);
-            debugPrint(
-              '[HRV] $binFile: ${rmssdValues.length} readings, avg RMSSD = ${hourAvg.toStringAsFixed(1)} ms',
-            );
           }
         } catch (e) {
           debugPrint('[HRV] Error parsing $jsonPath: $e');
         }
       }
 
-      if (hourlyRmssd.isEmpty) {
+      if (allRmssdValues.isEmpty) {
         debugPrint(
           '[HRV] No valid RMSSD data within sleep window for $dateKey.',
         );
         continue;
       }
 
-      // 7. Sleep HRV = mean of all hourly averages
-      final sleepHrv = hourlyRmssd.reduce((a, b) => a + b) / hourlyRmssd.length;
+      // 7. Outlier filter: remove values > 2 standard deviations from the median
+      final sorted = List<double>.from(allRmssdValues)..sort();
+      final n = sorted.length;
+      final median = n.isOdd
+          ? sorted[n ~/ 2]
+          : (sorted[n ~/ 2 - 1] + sorted[n ~/ 2]) / 2.0;
+      final mean0 = allRmssdValues.reduce((a, b) => a + b) / n;
+      final variance =
+          allRmssdValues
+              .map((v) => (v - mean0) * (v - mean0))
+              .reduce((a, b) => a + b) /
+          n;
+      final stdDev = math.sqrt(variance);
+      final filteredValues = allRmssdValues
+          .where((v) => v >= median - 2 * stdDev && v <= median + 2 * stdDev)
+          .toList();
+
       debugPrint(
-        '[HRV] Sleep $dateKey: ${hourlyRmssd.length} hourly bins, HRV (RMSSD) = ${sleepHrv.toStringAsFixed(1)} ms',
+        '[HRV] $dateKey: $n raw readings → ${filteredValues.length} after outlier filter '
+        '(median=${median.toStringAsFixed(1)}, σ=${stdDev.toStringAsFixed(1)})',
+      );
+
+      if (filteredValues.isEmpty) {
+        debugPrint('[HRV] All values were outliers for $dateKey – skipping.');
+        continue;
+      }
+
+      // 8. RMSSD_night = sqrt( mean( RMSSD_i² ) )  — quadratic mean
+      final sumOfSquares = filteredValues
+          .map((v) => v * v)
+          .reduce((a, b) => a + b);
+      final sleepHrv = math.sqrt(sumOfSquares / filteredValues.length);
+      debugPrint(
+        '[HRV] Sleep $dateKey: RMS-RMSSD = ${sleepHrv.toStringAsFixed(1)} ms '
+        '(n=${filteredValues.length})',
       );
 
       // 8. Write to Health Connect
