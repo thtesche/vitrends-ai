@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ final samsungHealthImportServiceProvider = Provider<SamsungHealthImportService>(
 class SamsungHealthImportService {
   static const String _lastImportedTimeKey =
       'samsung_health_last_bp_import_time';
+  static const String _importedHrvDatesKey = 'samsung_hrv_imported_dates';
   final Health _health = Health();
 
   Future<String?> _getDefaultDownloadsPath() async {
@@ -207,5 +209,287 @@ class SamsungHealthImportService {
     } else {
       debugPrint('No new blood pressure records to import.');
     }
+  }
+
+  /// Imports HRV data (RMSSD averaged per sleep session) from Samsung Health export
+  /// into Health Connect as HEART_RATE_VARIABILITY_SDNN.
+  Future<void> importHrvData(String? customPath) async {
+    final rootPath = customPath ?? await _getDefaultDownloadsPath();
+    if (rootPath == null) {
+      debugPrint('[HRV] Could not determine Samsung Health directory.');
+      return;
+    }
+
+    final rootDir = Directory(rootPath);
+    if (!await rootDir.exists()) {
+      debugPrint('[HRV] Samsung Health directory not found: $rootPath');
+      return;
+    }
+
+    // Find latest samsunghealth_ export directory
+    final List<Directory> samsungHealthDirs = [];
+    await for (final entity in rootDir.list(followLinks: false)) {
+      if (entity is Directory &&
+          entity.path.split('/').last.startsWith('samsunghealth_')) {
+        samsungHealthDirs.add(entity);
+      }
+    }
+
+    if (samsungHealthDirs.isEmpty) {
+      debugPrint('[HRV] No samsunghealth_ directories found.');
+      return;
+    }
+
+    samsungHealthDirs.sort((a, b) {
+      final aParts = a.path.split('/').last.split('_');
+      final bParts = b.path.split('/').last.split('_');
+      final aTime = aParts.length > 2 ? (int.tryParse(aParts.last) ?? 0) : 0;
+      final bTime = bParts.length > 2 ? (int.tryParse(bParts.last) ?? 0) : 0;
+      return aTime.compareTo(bTime);
+    });
+    final latestDir = samsungHealthDirs.last;
+    debugPrint('[HRV] Using directory: ${latestDir.path}');
+
+    // 1. Find the HRV CSV file
+    File? hrvCsvFile;
+    await for (final entity in latestDir.list(recursive: false)) {
+      if (entity is File) {
+        final name = entity.path.split('/').last;
+        if (name.contains('com.samsung.health.hrv') && name.endsWith('.csv')) {
+          hrvCsvFile = entity;
+          break;
+        }
+      }
+    }
+
+    if (hrvCsvFile == null) {
+      debugPrint('[HRV] HRV CSV file not found in ${latestDir.path}');
+      return;
+    }
+
+    debugPrint('[HRV] Reading CSV: ${hrvCsvFile.path}');
+    final lines = await hrvCsvFile.readAsLines();
+    if (lines.length < 3) {
+      debugPrint('[HRV] CSV has insufficient data.');
+      return;
+    }
+
+    // 2. Parse CSV header (row index 1) and build hourly HRV map
+    // Columns: create_sh_ver, start_time, custom, binning_data, ..., end_time, datauuid
+    final headers = lines[1].split(',');
+    final startTimeIdx = headers.indexOf('start_time');
+    final binningDataIdx = headers.indexOf('binning_data');
+    final endTimeIdx = headers.indexOf('end_time');
+
+    if (startTimeIdx == -1 || binningDataIdx == -1 || endTimeIdx == -1) {
+      debugPrint('[HRV] CSV missing required columns. Headers: $headers');
+      return;
+    }
+
+    // Map of hourly start -> {binningFile, start, end}
+    final List<Map<String, dynamic>> hourlyEntries = [];
+    for (int i = 2; i < lines.length; i++) {
+      final line = lines[i].trim();
+      if (line.isEmpty) continue;
+      final values = line.split(',');
+      if (values.length <= binningDataIdx) continue;
+
+      final startStr = values[startTimeIdx].trim();
+      final binFile = values[binningDataIdx].trim();
+      final endStr = endTimeIdx < values.length
+          ? values[endTimeIdx].trim()
+          : '';
+
+      if (startStr.isEmpty || binFile.isEmpty) continue;
+
+      try {
+        // times in CSV are like "2024-12-02 19:00:00.000" (local UTC+0100)
+        final start = DateTime.parse(startStr);
+        final end = endStr.isNotEmpty
+            ? DateTime.parse(endStr)
+            : start.add(const Duration(hours: 1));
+        hourlyEntries.add({'start': start, 'end': end, 'binFile': binFile});
+      } catch (_) {
+        continue;
+      }
+    }
+
+    debugPrint(
+      '[HRV] Parsed ${hourlyEntries.length} hourly HRV entries from CSV.',
+    );
+
+    if (hourlyEntries.isEmpty) return;
+
+    // 3. Authorize: reading sleep sessions (required) and writing HRV (best-effort)
+    final sleepAuthorized = await _health.requestAuthorization(
+      [HealthDataType.SLEEP_SESSION],
+      permissions: [HealthDataAccess.READ],
+    );
+    if (!sleepAuthorized) {
+      debugPrint(
+        '[HRV] Health Connect authorization denied for SLEEP_SESSION.',
+      );
+      return;
+    }
+
+    // HRV write permission is best-effort – some Health Connect versions may not support it
+    bool hrvWriteAuthorized = false;
+    try {
+      hrvWriteAuthorized = await _health.requestAuthorization(
+        [HealthDataType.HEART_RATE_VARIABILITY_RMSSD],
+        permissions: [HealthDataAccess.READ_WRITE],
+      );
+    } catch (e) {
+      debugPrint(
+        '[HRV] HEART_RATE_VARIABILITY_SDNN not supported by HC on this device: $e',
+      );
+    }
+    if (!hrvWriteAuthorized) {
+      debugPrint(
+        '[HRV] HRV write permission not granted – will attempt write anyway.',
+      );
+    }
+
+    final earliest = hourlyEntries
+        .map((e) => e['start'] as DateTime)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+    final now = DateTime.now();
+
+    final sleepData = await _health.getHealthDataFromTypes(
+      startTime: earliest.subtract(const Duration(days: 1)),
+      endTime: now,
+      types: [HealthDataType.SLEEP_SESSION],
+    );
+
+    debugPrint(
+      '[HRV] Found ${sleepData.length} sleep sessions in Health Connect.',
+    );
+
+    // 4. Load already-imported HRV dates to skip duplicates
+    final prefs = await SharedPreferences.getInstance();
+    final importedDates = prefs.getStringList(_importedHrvDatesKey) ?? [];
+    final Set<String> importedSet = importedDates.toSet();
+
+    int importedCount = 0;
+
+    // 5. Process each sleep session
+    for (final sleepEntry in sleepData) {
+      final sleepStart = sleepEntry.dateFrom;
+      final sleepEnd = sleepEntry.dateTo;
+
+      // Key = date of wake-up (sleep end)
+      final dateKey =
+          '${sleepEnd.year}-${sleepEnd.month.toString().padLeft(2, '0')}-${sleepEnd.day.toString().padLeft(2, '0')}';
+
+      if (importedSet.contains(dateKey)) {
+        debugPrint('[HRV] Skipping $dateKey – already imported.');
+        continue;
+      }
+
+      // Find all hourly HRV entries that overlap with this sleep session
+      final relevantEntries = hourlyEntries.where((entry) {
+        final entryStart = entry['start'] as DateTime;
+        final entryEnd = entry['end'] as DateTime;
+        return entryStart.isBefore(sleepEnd) && entryEnd.isAfter(sleepStart);
+      }).toList();
+
+      if (relevantEntries.isEmpty) {
+        debugPrint(
+          '[HRV] No HRV data found for sleep session ending $dateKey.',
+        );
+        continue;
+      }
+
+      // 6. For each relevant hourly entry, read JSON and average RMSSD
+      final List<double> hourlyRmssd = [];
+      final jsonBaseDir = '${latestDir.path}/jsons/com.samsung.health.hrv';
+
+      for (final entry in relevantEntries) {
+        final binFile = entry['binFile'] as String;
+        if (binFile.isEmpty) continue;
+
+        final firstChar = binFile[0].toLowerCase();
+        final jsonPath = '$jsonBaseDir/$firstChar/$binFile';
+        final jsonFile = File(jsonPath);
+
+        if (!await jsonFile.exists()) {
+          debugPrint('[HRV] JSON not found: $jsonPath');
+          continue;
+        }
+
+        try {
+          final content = await jsonFile.readAsString();
+          final List<dynamic> readings = json.decode(content) as List<dynamic>;
+
+          if (readings.isEmpty) continue;
+
+          // Each reading has start_time (ms epoch), rmssd, sdnn
+          // Filter readings to those within the sleep session
+          final sleepStartMs = sleepStart.millisecondsSinceEpoch;
+          final sleepEndMs = sleepEnd.millisecondsSinceEpoch;
+
+          final List<double> rmssdValues = [];
+          for (final reading in readings) {
+            final rMs = reading['start_time'] as int?;
+            final rmssd = (reading['rmssd'] as num?)?.toDouble();
+            if (rMs == null || rmssd == null) continue;
+            if (rMs >= sleepStartMs && rMs <= sleepEndMs) {
+              rmssdValues.add(rmssd);
+            }
+          }
+
+          if (rmssdValues.isNotEmpty) {
+            final hourAvg =
+                rmssdValues.reduce((a, b) => a + b) / rmssdValues.length;
+            hourlyRmssd.add(hourAvg);
+            debugPrint(
+              '[HRV] $binFile: ${rmssdValues.length} readings, avg RMSSD = ${hourAvg.toStringAsFixed(1)} ms',
+            );
+          }
+        } catch (e) {
+          debugPrint('[HRV] Error parsing $jsonPath: $e');
+        }
+      }
+
+      if (hourlyRmssd.isEmpty) {
+        debugPrint(
+          '[HRV] No valid RMSSD data within sleep window for $dateKey.',
+        );
+        continue;
+      }
+
+      // 7. Sleep HRV = mean of all hourly averages
+      final sleepHrv = hourlyRmssd.reduce((a, b) => a + b) / hourlyRmssd.length;
+      debugPrint(
+        '[HRV] Sleep $dateKey: ${hourlyRmssd.length} hourly bins, HRV (RMSSD) = ${sleepHrv.toStringAsFixed(1)} ms',
+      );
+
+      // 8. Write to Health Connect
+      try {
+        final success = await _health.writeHealthData(
+          value: sleepHrv,
+          type: HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
+          startTime: sleepEnd,
+          endTime: sleepEnd,
+          recordingMethod: RecordingMethod.manual,
+        );
+
+        if (success) {
+          debugPrint('[HRV] ✅ Written HRV $sleepHrv ms for $dateKey');
+          importedSet.add(dateKey);
+          importedCount++;
+        } else {
+          debugPrint('[HRV] ❌ Failed to write HRV for $dateKey');
+        }
+      } catch (e) {
+        debugPrint('[HRV] Error writing to Health Connect for $dateKey: $e');
+      }
+    }
+
+    // 9. Persist imported dates
+    await prefs.setStringList(_importedHrvDatesKey, importedSet.toList());
+    debugPrint(
+      '[HRV] Import complete. $importedCount new HRV records written.',
+    );
   }
 }

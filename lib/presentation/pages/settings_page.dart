@@ -83,9 +83,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     try {
       final importService = ref.read(samsungHealthImportServiceProvider);
-      await importService.importBloodPressureData(
-        _samsungHealthPath,
-      ); // Passes null if not set
+      await importService.importBloodPressureData(_samsungHealthPath);
+      await importService.importHrvData(_samsungHealthPath);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
