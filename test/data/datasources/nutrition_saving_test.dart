@@ -117,6 +117,7 @@ void main() {
             phosphorus: any(named: 'phosphorus'),
             selenium: any(named: 'selenium'),
             sodium: any(named: 'sodium'),
+            water: any(named: 'water'),
           ),
         ).thenAnswer((_) async => true);
 
@@ -174,6 +175,7 @@ void main() {
             phosphorus: 0.0,
             selenium: 0.0,
             sodium: 0.0,
+            water: 0.0,
           ),
         ).called(1);
       },
@@ -238,6 +240,7 @@ void main() {
           phosphorus: any(named: 'phosphorus'),
           selenium: any(named: 'selenium'),
           sodium: any(named: 'sodium'),
+          water: any(named: 'water'),
         ),
       ).thenAnswer((_) async => true);
 

@@ -92,6 +92,11 @@ class LocalHealthDataSource implements HealthRepository {
       double value = 0;
       if (data.value is NumericHealthValue) {
         value = (data.value as NumericHealthValue).numericValue.toDouble();
+      } else if (data.value is NutritionHealthValue) {
+        final nv = data.value as NutritionHealthValue;
+        if (data.type == HealthDataType.WATER) {
+          value = nv.water ?? 0.0;
+        }
       }
       return VitalData(
         id: data.uuid,
@@ -112,7 +117,7 @@ class LocalHealthDataSource implements HealthRepository {
     // 1. Platform-specific types
     List<HealthDataType> types;
     if (Platform.isAndroid) {
-      types = [HealthDataType.NUTRITION];
+      types = [HealthDataType.NUTRITION, HealthDataType.WATER];
     } else {
       types = [
         HealthDataType.DIETARY_ENERGY_CONSUMED,
@@ -120,6 +125,7 @@ class LocalHealthDataSource implements HealthRepository {
         HealthDataType.DIETARY_PROTEIN_CONSUMED,
         HealthDataType.DIETARY_FATS_CONSUMED,
         HealthDataType.DIETARY_MAGNESIUM,
+        HealthDataType.WATER,
       ];
     }
 
@@ -185,6 +191,7 @@ class LocalHealthDataSource implements HealthRepository {
                 (nv.magnesium != null
                     ? nv.magnesium! * 1000.0
                     : 0.0), // g to mg
+            water: dn.water + (nv.water ?? 0.0),
           );
         }
       } else {
@@ -210,6 +217,9 @@ class LocalHealthDataSource implements HealthRepository {
               dn = dn.copyWith(
                 magnesium: dn.magnesium + (val * 1000.0),
               ); // g to mg
+              break;
+            case HealthDataType.WATER:
+              dn = dn.copyWith(water: dn.water + val);
               break;
             default:
               break;
@@ -349,6 +359,7 @@ class LocalHealthDataSource implements HealthRepository {
         phosphorus: toGrams(result.phosphorus),
         selenium: (result.selenium ?? 0) / 1000000.0,
         sodium: toGrams(result.sodium),
+        water: toGrams(result.water),
       );
 
       if (success) {

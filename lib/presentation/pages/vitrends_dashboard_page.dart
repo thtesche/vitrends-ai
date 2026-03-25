@@ -307,17 +307,24 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           final isGoalReached =
               latest >= goal || (latest < 10 && (latest * 1000) >= goal);
 
+          // Normalize trendData to ml for the chart if it looks like liters
+          final chartTrendData = trendData
+              .map((v) => v < 15.0 ? v * 1000.0 : v)
+              .toList();
+          // Normalize goal to ml as well (it already is usually 2000+)
+          final chartGoal = goal;
+
           return SmartCard(
             title: AppLocalizations.of(context)!.water,
             icon: Icons.water_drop,
             primaryValue: displayValue,
             secondaryLabel: 'Heute',
-            trendData: trendData,
+            trendData: chartTrendData,
             accentColor: Colors.lightBlueAccent,
             aiInsightText: isGoalReached
                 ? 'Ziel erreicht! Gut hydriert.'
                 : 'Trink noch ein Glas Wasser.',
-            targetValue: goal,
+            targetValue: chartGoal,
             onTap: () {},
           );
         },
