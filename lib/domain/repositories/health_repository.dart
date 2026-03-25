@@ -21,4 +21,5 @@ abstract class HealthRepository {
   );
   Future<void> recordWaterIntake(double liters, {DateTime? date});
   Future<void> saveNutritionData(NutritionResult result, {DateTime? date});
+  Future<bool> hasHighIntensityWorkoutToday();
 }

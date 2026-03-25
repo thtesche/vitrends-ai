@@ -156,6 +156,17 @@ final proteinMinimumTargetProvider = FutureProvider<double>((ref) async {
   return proteinBody > proteinCals ? proteinBody : proteinCals;
 });
 
+final magnesiumTargetProvider = FutureProvider<double>((ref) async {
+  final healthSource = ref.watch(healthDataSourceProvider);
+  final isWorkoutToday = await healthSource.hasHighIntensityWorkoutToday();
+
+  double baseTarget = 350.0; // mg
+  if (isWorkoutToday) {
+    baseTarget += 100.0;
+  }
+  return baseTarget;
+});
+
 final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
   final nutritionData = await ref.watch(nutritionProvider.future);
 
@@ -172,12 +183,14 @@ final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
   double totalProtein = 0;
   double totalCarbs = 0;
   double totalFat = 0;
+  double totalMagnesium = 0;
 
   for (final day in fullDaysData) {
     totalKcal += day.kcal;
     totalProtein += day.protein;
     totalCarbs += day.carbs;
     totalFat += day.fat;
+    totalMagnesium += day.magnesium;
   }
 
   final days = fullDaysData.length;
@@ -185,6 +198,7 @@ final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
   final avgProtein = totalProtein / days;
   final avgCarbs = totalCarbs / days;
   final avgFat = totalFat / days;
+  final avgMagnesium = totalMagnesium / days;
 
   // Very loose check - if average is basically 0, skip
   if (avgKcal < 10) return 'Nicht genug Daten für Analyse.';
@@ -209,6 +223,7 @@ Nutzer-Kontext:
 - Durchschnittl. Protein (6 Tage): ${avgProtein.toStringAsFixed(0)} g
 - Durchschnittl. Kohlenhydrate (6 Tage): ${avgCarbs.toStringAsFixed(0)} g
 - Durchschnittl. Fett (6 Tage): ${avgFat.toStringAsFixed(0)} g
+- Durchschnittl. Magnesium (6 Tage): ${avgMagnesium.toStringAsFixed(0)} mg
 
 Aufgabe:
 Bitte gib mir EINEN EINZIGEN, kurzen, motivierenden oder informativen Satz (max. 15 Wörter), der diese Werte analysiert oder kommentiert.
@@ -269,12 +284,14 @@ final nutritionMacroInsightProvider = FutureProvider<String?>((ref) async {
   double totalProtein = 0;
   double totalCarbs = 0;
   double totalFat = 0;
+  double totalMagnesium = 0;
 
   for (final day in nutritionData) {
     totalKcal += day.kcal;
     totalProtein += day.protein;
     totalCarbs += day.carbs;
     totalFat += day.fat;
+    totalMagnesium += day.magnesium;
   }
 
   final days = nutritionData.length;
@@ -286,6 +303,7 @@ final nutritionMacroInsightProvider = FutureProvider<String?>((ref) async {
   final avgProtein = totalProtein / days;
   final avgCarbs = totalCarbs / days;
   final avgFat = totalFat / days;
+  final avgMagnesium = totalMagnesium / days;
 
   final avgHr = heartRateData.isEmpty
       ? 0.0
@@ -302,6 +320,7 @@ Nutzer-Daten (30 Tage Durchschnitt):
 - Protein: ${avgProtein.toStringAsFixed(0)} g
 - Kohlenhydrate: ${avgCarbs.toStringAsFixed(0)} g
 - Fett: ${avgFat.toStringAsFixed(0)} g
+- Magnesium: ${avgMagnesium.toStringAsFixed(0)} mg
 - Ruheherzfrequenz: ${avgHr > 0 ? "${avgHr.toStringAsFixed(0)} bpm" : "Nicht verfügbar"}
 
 Aufgabe:

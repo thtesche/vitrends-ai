@@ -49,6 +49,9 @@ class MockHealthDataSource implements HealthRepository {
     NutritionResult result, {
     DateTime? date,
   }) async {}
+
+  @override
+  Future<bool> hasHighIntensityWorkoutToday() async => false;
 }
 
 void main() {

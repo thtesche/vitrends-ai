@@ -119,6 +119,7 @@ class LocalHealthDataSource implements HealthRepository {
         HealthDataType.DIETARY_CARBS_CONSUMED,
         HealthDataType.DIETARY_PROTEIN_CONSUMED,
         HealthDataType.DIETARY_FATS_CONSUMED,
+        HealthDataType.DIETARY_MAGNESIUM,
       ];
     }
 
@@ -179,6 +180,11 @@ class LocalHealthDataSource implements HealthRepository {
             carbs: dn.carbs + (nv.carbs ?? 0.0),
             protein: dn.protein + (nv.protein ?? 0.0),
             fat: dn.fat + (nv.fat ?? 0.0),
+            magnesium:
+                dn.magnesium +
+                (nv.magnesium != null
+                    ? nv.magnesium! * 1000.0
+                    : 0.0), // g to mg
           );
         }
       } else {
@@ -199,6 +205,11 @@ class LocalHealthDataSource implements HealthRepository {
               break;
             case HealthDataType.DIETARY_FATS_CONSUMED:
               dn = dn.copyWith(fat: dn.fat + val);
+              break;
+            case HealthDataType.DIETARY_MAGNESIUM:
+              dn = dn.copyWith(
+                magnesium: dn.magnesium + (val * 1000.0),
+              ); // g to mg
               break;
             default:
               break;
@@ -586,6 +597,53 @@ class LocalHealthDataSource implements HealthRepository {
       );
     } catch (e) {
       debugPrint("Error recording water intake: $e");
+    }
+  }
+
+  @override
+  Future<bool> hasHighIntensityWorkoutToday() async {
+    try {
+      final types = [
+        HealthDataType.WORKOUT,
+        HealthDataType.ACTIVE_ENERGY_BURNED,
+      ];
+      final permissions = [HealthDataAccess.READ, HealthDataAccess.READ];
+
+      await _ensurePermissions(types, permissions);
+
+      final now = DateTime.now();
+      final start = DateTime(now.year, now.month, now.day);
+
+      final data = await _health.getHealthDataFromTypes(
+        types: types,
+        startTime: start,
+        endTime: now,
+      );
+
+      // Check 1: Any workout with duration > 30 minutes
+      for (var point in data) {
+        if (point.type == HealthDataType.WORKOUT) {
+          final duration = point.dateTo.difference(point.dateFrom).inMinutes;
+          if (duration >= 30) return true;
+        }
+      }
+
+      // Check 2: High active energy (> 400 kcal)
+      double totalActiveEnergy = 0.0;
+      for (var point in Health().removeDuplicates(data)) {
+        if (point.type == HealthDataType.ACTIVE_ENERGY_BURNED &&
+            point.value is NumericHealthValue) {
+          totalActiveEnergy += (point.value as NumericHealthValue).numericValue
+              .toDouble();
+        }
+      }
+
+      if (totalActiveEnergy > 400) return true;
+
+      return false;
+    } catch (e) {
+      debugPrint("Error checking workouts: $e");
+      return false;
     }
   }
 }

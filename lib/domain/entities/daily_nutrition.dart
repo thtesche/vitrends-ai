@@ -4,6 +4,7 @@ class DailyNutrition {
   final double protein;
   final double carbs;
   final double fat;
+  final double magnesium;
 
   const DailyNutrition({
     required this.date,
@@ -11,6 +12,7 @@ class DailyNutrition {
     this.protein = 0.0,
     this.carbs = 0.0,
     this.fat = 0.0,
+    this.magnesium = 0.0,
   });
 
   DailyNutrition copyWith({
@@ -19,6 +21,7 @@ class DailyNutrition {
     double? protein,
     double? carbs,
     double? fat,
+    double? magnesium,
   }) {
     return DailyNutrition(
       date: date ?? this.date,
@@ -26,6 +29,7 @@ class DailyNutrition {
       protein: protein ?? this.protein,
       carbs: carbs ?? this.carbs,
       fat: fat ?? this.fat,
+      magnesium: magnesium ?? this.magnesium,
     );
   }
 
@@ -36,6 +40,7 @@ class DailyNutrition {
       protein: (json['protein'] as num?)?.toDouble() ?? 0.0,
       carbs: (json['carbs'] as num?)?.toDouble() ?? 0.0,
       fat: (json['fat'] as num?)?.toDouble() ?? 0.0,
+      magnesium: (json['magnesium'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
@@ -46,6 +51,7 @@ class DailyNutrition {
       'protein': protein,
       'carbs': carbs,
       'fat': fat,
+      'magnesium': magnesium,
     };
   }
 }
