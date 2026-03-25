@@ -113,6 +113,7 @@ class AiService {
       - "vitaminB6": double or null (estimated Vitamin B6 in mg)
       - "vitaminK": double or null (estimated Vitamin K in mg)
       - "zinc": double or null (estimated zinc in mg)
+      - "magnesium": double or null (estimated magnesium in mg)
       - "caffeine": double or null (estimated caffeine in mg)
       - "water": double or null (estimated water content in ml)
       

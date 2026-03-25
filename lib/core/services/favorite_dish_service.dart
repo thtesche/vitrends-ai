@@ -49,6 +49,26 @@ class FavoriteDishService {
         'zinc': result.zinc,
         'caffeine': result.caffeine,
         'water': result.water,
+        'vitaminB1': result.vitaminB1,
+        'vitaminB2': result.vitaminB2,
+        'vitaminB3': result.vitaminB3,
+        'vitaminB5': result.vitaminB5,
+        'biotin': result.biotin,
+        'folate': result.folate,
+        'magnesium': result.magnesium,
+        'manganese': result.manganese,
+        'phosphorus': result.phosphorus,
+        'iodine': result.iodine,
+        'selenium': result.selenium,
+        'copper': result.copper,
+        'chloride': result.chloride,
+        'chromium': result.chromium,
+        'molybdenum': result.molybdenum,
+        'monounsaturatedFat': result.monounsaturatedFat,
+        'polyunsaturatedFat': result.polyunsaturatedFat,
+        'transFat': result.transFat,
+        'unsaturatedFat': result.unsaturatedFat,
+        'sodium': result.sodium,
       },
       imagePath: newPath,
       createdAt: DateTime.now(),
@@ -64,6 +84,10 @@ class FavoriteDishService {
 
   Future<void> logUsage(int id) async {
     await _db.incrementUsage(id);
+  }
+
+  Future<void> updateDish(FavoriteDish dish) async {
+    await _db.updateDish(dish);
   }
 
   Future<void> addDish(FavoriteDish dish) async {

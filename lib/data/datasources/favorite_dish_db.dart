@@ -86,6 +86,26 @@ class FavoriteDish {
       zinc: microNutrients['zinc'],
       caffeine: microNutrients['caffeine'],
       water: microNutrients['water'],
+      vitaminB1: microNutrients['vitaminB1'],
+      vitaminB2: microNutrients['vitaminB2'],
+      vitaminB3: microNutrients['vitaminB3'],
+      vitaminB5: microNutrients['vitaminB5'],
+      biotin: microNutrients['biotin'],
+      folate: microNutrients['folate'],
+      magnesium: microNutrients['magnesium'],
+      manganese: microNutrients['manganese'],
+      phosphorus: microNutrients['phosphorus'],
+      iodine: microNutrients['iodine'],
+      selenium: microNutrients['selenium'],
+      copper: microNutrients['copper'],
+      chloride: microNutrients['chloride'],
+      chromium: microNutrients['chromium'],
+      molybdenum: microNutrients['molybdenum'],
+      monounsaturatedFat: microNutrients['monounsaturatedFat'],
+      polyunsaturatedFat: microNutrients['polyunsaturatedFat'],
+      transFat: microNutrients['transFat'],
+      unsaturatedFat: microNutrients['unsaturatedFat'],
+      sodium: microNutrients['sodium'],
       isMainMeal: true,
     );
   }
@@ -123,6 +143,13 @@ class FavoriteDishDb {
     if (_database != null) return _database!;
     _database = await _initDb();
     return _database!;
+  }
+
+  static Future<void> reset() async {
+    if (_database != null) {
+      await _database!.close();
+      _database = null;
+    }
   }
 
   Future<Database> _initDb() async {
@@ -228,6 +255,18 @@ class FavoriteDishDb {
       'UPDATE favorite_dishes SET usage_count = usage_count + 1 WHERE id = ?',
       [id],
     );
+  }
+
+  Future<void> updateDish(FavoriteDish dish) async {
+    final db = await database;
+    if (dish.id != null) {
+      await db.update(
+        'favorite_dishes',
+        dish.toMap(),
+        where: 'id = ?',
+        whereArgs: [dish.id],
+      );
+    }
   }
 
   Future<void> deleteDish(int id) async {

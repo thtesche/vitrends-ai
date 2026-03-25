@@ -17,13 +17,11 @@ void main() {
   });
 
   tearDown(() async {
+    await FavoriteDishDb.reset();
     final dbFile = File(p.join(dbDir, 'favorite_dishes.db'));
     if (await dbFile.exists()) {
       await dbFile.delete();
     }
-    // Note: Database singleton _database is still cached in memory,
-    // we need a way to reset it for clean tests if needed.
-    // However, for this simple test it's fine.
   });
 
   test('PendingFoodScan CRUD operations', () async {
@@ -52,5 +50,43 @@ void main() {
     final remaining = await dbHandler.getPendingScans();
     expect(remaining.length, 1);
     expect(remaining.first.imagePath, 'path/1.jpg');
+  });
+
+  test('FavoriteDish CRUD operations', () async {
+    final dbHandler = FavoriteDishDb();
+
+    final dish = FavoriteDish(
+      name: 'Test Dish',
+      kcal: 500,
+      protein: 20,
+      fat: 10,
+      carbs: 80,
+      microNutrients: {'vitaminC': 50.0},
+      createdAt: DateTime.now(),
+    );
+
+    final id = await dbHandler.insertDish(dish);
+    final dishes = await dbHandler.getAllDishes();
+    expect(dishes.any((d) => d.id == id), true);
+
+    final toUpdate = FavoriteDish(
+      id: id,
+      name: 'Updated Dish',
+      kcal: 600,
+      protein: 25,
+      fat: 15,
+      carbs: 90,
+      microNutrients: {'vitaminC': 60.0},
+      createdAt: dish.createdAt,
+    );
+
+    await dbHandler.updateDish(toUpdate);
+    final updatedDishes = await dbHandler.getAllDishes();
+    final updated = updatedDishes.firstWhere((d) => d.id == id);
+
+    expect(updated.name, 'Updated Dish');
+    expect(updated.kcal, 600);
+    expect(updated.protein, 25);
+    expect(updated.microNutrients['vitaminC'], 60.0);
   });
 }
