@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 import 'package:flutter/foundation.dart';
 import 'health_permission_provider.dart';
-import 'heart_rate_provider.dart';
 
 class HrvDataPoint {
   final double rmssd; // ms
@@ -17,7 +16,6 @@ final hrvProvider = FutureProvider<List<HrvDataPoint>>((ref) async {
     return [];
   }
 
-  final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
   final startDate = now.subtract(const Duration(days: 30));
 
