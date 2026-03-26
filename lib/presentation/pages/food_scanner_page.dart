@@ -71,6 +71,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       imageQuality: 85,
     );
     if (image != null) {
+      if (!mounted) return;
       setState(() {
         _currentImagePath = image.path;
         _analysisResult = null;
@@ -88,6 +89,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     if (_currentImagePath == null) return;
 
     debugPrint('FoodScanner: Starting _analyzeImage()');
+    if (!mounted) return;
     setState(() {
       _isAnalyzing = true;
       _analysisResult = null;
@@ -110,10 +112,11 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       debugPrint(
         'FoodScanner: AI service returned successfully. result is null? ${result == null}',
       );
+      if (!mounted) return;
       setState(() {
         _isAnalyzing = false;
         _analysisResult = result;
-        if (result == null && mounted) {
+        if (result == null) {
           _errorMessage = AppLocalizations.of(context)!.foodScannerError;
         }
       });
@@ -128,12 +131,11 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       }
     } catch (e, st) {
       debugPrint('FoodScanner: Exception caught in _analyzeImage: $e\n$st');
+      if (!mounted) return;
       setState(() {
         _isAnalyzing = false;
         _analysisResult = null;
-        if (mounted) {
-          _errorMessage = AppLocalizations.of(context)!.foodScannerError;
-        }
+        _errorMessage = AppLocalizations.of(context)!.foodScannerError;
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
