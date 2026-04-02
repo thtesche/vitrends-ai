@@ -203,7 +203,7 @@ class SamsungHealthImportService {
           // Parse DateTime from "2026-01-12 13:56:06.289"
           // Samsung Health CSV exports start_time in UTC format but without 'Z'
           final parsedDate = DateTime.parse(
-            startTimeStr.endsWith("Z") ? startTimeStr : startTimeStr + "Z",
+            startTimeStr.endsWith("Z") ? startTimeStr : "${startTimeStr}Z",
           );
           final dateTime = parsedDate.toLocal();
 
@@ -340,13 +340,13 @@ class SamsungHealthImportService {
       try {
         // times in CSV are like "2024-12-02 19:00:00.000" (Samsung exports as UTC)
         final parsedStart = DateTime.parse(
-          startStr.endsWith("Z") ? startStr : startStr + "Z",
+          startStr.endsWith("Z") ? startStr : "${startStr}Z",
         );
         final start = parsedStart.toLocal();
 
         final end = endStr.isNotEmpty
             ? DateTime.parse(
-                endStr.endsWith("Z") ? endStr : endStr + "Z",
+                endStr.endsWith("Z") ? endStr : "${endStr}Z",
               ).toLocal()
             : start.add(const Duration(hours: 1));
 
