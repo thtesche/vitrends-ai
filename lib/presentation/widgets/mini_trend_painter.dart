@@ -100,6 +100,58 @@ class MiniTrendPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
       ..style = PaintingStyle.fill;
 
+    // Draw Target Trend Area (Background)
+    if (targetTrendData != null && targetTrendData!.isNotEmpty) {
+      final paintTargetArea = Paint()
+        ..color =
+            targetLineColor?.withValues(alpha: 0.15) ??
+            Colors.white.withValues(alpha: 0.1)
+        ..style = PaintingStyle.fill;
+
+      final targetStepX = targetTrendData!.length > 1
+          ? size.width / (targetTrendData!.length - 1)
+          : 0.0;
+
+      final targetPath = Path();
+      for (var i = 0; i < targetTrendData!.length; i++) {
+        final x = i * targetStepX;
+        var y =
+            size.height -
+            ((targetTrendData![i] - minVal) / adjustedRange) * size.height;
+
+        // Ensure y is within bounds
+        if (y < 0) y = 0;
+        if (y > size.height) y = size.height;
+
+        if (i == 0) {
+          targetPath.moveTo(x, y);
+        } else {
+          final prevX = (i - 1) * targetStepX;
+          var prevY =
+              size.height -
+              ((targetTrendData![i - 1] - minVal) / adjustedRange) *
+                  size.height;
+          if (prevY < 0) prevY = 0;
+          if (prevY > size.height) prevY = size.height;
+
+          // Simple curve to match the main line
+          final controlX1 = prevX + (x - prevX) / 2;
+          final controlY1 = prevY;
+          final controlX2 = prevX + (x - prevX) / 2;
+          final controlY2 = y;
+
+          targetPath.cubicTo(controlX1, controlY1, controlX2, controlY2, x, y);
+        }
+      }
+
+      // Close the path down to the bottom
+      targetPath.lineTo(size.width, size.height);
+      targetPath.lineTo(0, size.height);
+      targetPath.close();
+
+      canvas.drawPath(targetPath, paintTargetArea);
+    }
+
     canvas.drawPath(fillPath, paintFill);
     canvas.drawPath(path, paintLine);
 
@@ -124,56 +176,6 @@ class MiniTrendPainter extends CustomPainter {
           );
           currentX += dashWidth + dashSpace;
         }
-      }
-    }
-
-    // Draw Target Trend Line (dynamic dashed line)
-    if (targetTrendData != null && targetTrendData!.isNotEmpty) {
-      final paintTarget = Paint()
-        ..color = targetLineColor ?? Colors.white.withValues(alpha: 0.5)
-        ..strokeWidth = 1.5
-        ..style = PaintingStyle.stroke;
-
-      final targetStepX = targetTrendData!.length > 1
-          ? size.width / (targetTrendData!.length - 1)
-          : 0.0;
-
-      void drawDashedLine(Canvas canvas, Offset p1, Offset p2, Paint paint) {
-        const int dashWidth = 5;
-        const int dashSpace = 5;
-        double dx = p2.dx - p1.dx;
-        double dy = p2.dy - p1.dy;
-        double distance = math.sqrt(dx * dx + dy * dy);
-
-        // Vermeide Division durch Null
-        if (distance == 0) return;
-
-        int dashes = (distance / (dashWidth + dashSpace)).floor();
-
-        for (int i = 0; i < dashes; i++) {
-          double startX =
-              p1.dx + (dx / distance) * (i * (dashWidth + dashSpace));
-          double startY =
-              p1.dy + (dy / distance) * (i * (dashWidth + dashSpace));
-          double endX = startX + (dx / distance) * dashWidth;
-          double endY = startY + (dy / distance) * dashWidth;
-          canvas.drawLine(Offset(startX, startY), Offset(endX, endY), paint);
-        }
-      }
-
-      Offset? previousPoint;
-      for (var i = 0; i < targetTrendData!.length; i++) {
-        final x = i * targetStepX;
-        var y =
-            size.height -
-            ((targetTrendData![i] - minVal) / adjustedRange) * size.height;
-
-        final currentPoint = Offset(x, y);
-
-        if (previousPoint != null) {
-          drawDashedLine(canvas, previousPoint, currentPoint, paintTarget);
-        }
-        previousPoint = currentPoint;
       }
     }
   }

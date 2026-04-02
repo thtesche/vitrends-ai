@@ -12,29 +12,43 @@ import 'health_permission_provider.dart';
 final waterProvider = FutureProvider<List<double>>((ref) async {
   final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
-  final startDate = now.subtract(const Duration(days: 7));
+  // Midnight 6 days ago (to get 7 full calendar days including today)
+  final startDate = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).subtract(const Duration(days: 6));
+  final endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
 
   try {
     final List<VitalData> allData = await dataSource.getVitalData(
       startDate,
-      now,
+      endDate,
       '',
       types: [HealthDataType.WATER],
     );
 
-    // Group by day
+    // Group by day - prefill 7 days to always have a point per day
     Map<String, double> dailyWater = {};
+    for (int i = 0; i < 7; i++) {
+      final day = startDate.add(Duration(days: i));
+      final dateKey =
+          '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+      dailyWater[dateKey] = 0.0;
+    }
+
     for (var d in allData) {
       final dateKey =
           '${d.timestamp.year}-${d.timestamp.month.toString().padLeft(2, '0')}-${d.timestamp.day.toString().padLeft(2, '0')}';
-      dailyWater[dateKey] = (dailyWater[dateKey] ?? 0.0) + d.value;
+      if (dailyWater.containsKey(dateKey)) {
+        dailyWater[dateKey] = dailyWater[dateKey]! + d.value;
+      }
     }
 
     // Convert to sorted list of volumes (liters or ml depends on platform, usually ml in HealthConnect)
     final sortedKeys = dailyWater.keys.toList()..sort();
     List<double> trend = sortedKeys.map((k) => dailyWater[k]!).toList();
 
-    if (trend.isEmpty) return [0.0, 0.0, 0.0];
     return trend;
   } catch (e) {
     debugPrint("Error fetching water data: $e");

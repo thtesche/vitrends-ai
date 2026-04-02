@@ -13,7 +13,7 @@ final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
   final now = DateTime.now();
   final end = DateTime(now.year, now.month, now.day, 23, 59, 59);
   final start = end
-      .subtract(const Duration(days: 6))
+      .subtract(const Duration(days: 13))
       .copyWith(hour: 0, minute: 0, second: 0, millisecond: 0, microsecond: 0);
 
   try {
@@ -67,7 +67,7 @@ final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
 ) async {
   final permissionState = ref.watch(healthPermissionProvider);
   if (permissionState.status == HealthPermissionStatus.denied) {
-    return List.filled(7, 2000.0);
+    return List.filled(14, 2000.0);
   }
 
   try {
@@ -84,7 +84,7 @@ final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
     final now = DateTime.now();
     final end = DateTime(now.year, now.month, now.day, 23, 59, 59);
     final start = end
-        .subtract(const Duration(days: 6))
+        .subtract(const Duration(days: 13))
         .copyWith(
           hour: 0,
           minute: 0,
@@ -113,7 +113,7 @@ final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
 
     // Fallback safely if empty
     if (targets.isEmpty) {
-      return List.filled(7, todayTarget);
+      return List.filled(14, todayTarget);
     }
 
     return targets;
@@ -123,7 +123,7 @@ final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
       ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
     }
     // Always fall back safely so we don't break the UI
-    return List.filled(7, 2000.0);
+    return List.filled(14, 2000.0);
   }
 });
 
@@ -174,7 +174,7 @@ final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
     return 'Nicht genug Daten für Analyse.';
   }
 
-  // Calculate averages for the last 6 FULL days (excluding today)
+  // Calculate averages for the last 13 FULL days (excluding today)
   final fullDaysData = nutritionData.length > 1
       ? nutritionData.sublist(0, nutritionData.length - 1)
       : nutritionData;
@@ -215,15 +215,15 @@ final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
   final prompt =
       '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
-Analysiere die Ernährungsdaten (letzte 6 volle Tage, ohne heute) eines Nutzers und gib einen kurzen, motivierenden Insight.
+Analysiere die Ernährungsdaten (letzte 13 volle Tage, ohne heute) eines Nutzers und gib einen kurzen, motivierenden Insight.
 
 Nutzer-Kontext:
-- Kalorien-Ziel (ø 6 Tage): ${avgTarget.toStringAsFixed(0)} kcal
-- Durchschnittl. Kalorien (6 Tage): ${avgKcal.toStringAsFixed(0)} kcal
-- Durchschnittl. Protein (6 Tage): ${avgProtein.toStringAsFixed(0)} g
-- Durchschnittl. Kohlenhydrate (6 Tage): ${avgCarbs.toStringAsFixed(0)} g
-- Durchschnittl. Fett (6 Tage): ${avgFat.toStringAsFixed(0)} g
-- Durchschnittl. Magnesium (6 Tage): ${avgMagnesium.toStringAsFixed(0)} mg
+- Kalorien-Ziel (ø 13 Tage): ${avgTarget.toStringAsFixed(0)} kcal
+- Durchschnittl. Kalorien (13 Tage): ${avgKcal.toStringAsFixed(0)} kcal
+- Durchschnittl. Protein (13 Tage): ${avgProtein.toStringAsFixed(0)} g
+- Durchschnittl. Kohlenhydrate (13 Tage): ${avgCarbs.toStringAsFixed(0)} g
+- Durchschnittl. Fett (13 Tage): ${avgFat.toStringAsFixed(0)} g
+- Durchschnittl. Magnesium (13 Tage): ${avgMagnesium.toStringAsFixed(0)} mg
 
 Aufgabe:
 Bitte gib mir EINEN EINZIGEN, kurzen, motivierenden oder informativen Satz (max. 15 Wörter), der diese Werte analysiert oder kommentiert.
