@@ -14,6 +14,22 @@ class LocalHealthDataSource implements HealthRepository {
 
   LocalHealthDataSource({Health? health}) : _health = health ?? Health();
 
+  void _logOffset(String operation, DateTime dateTime) {
+    if (kDebugMode) {
+      final offset = dateTime.timeZoneOffset;
+      final hours = offset.inHours.abs().toString().padLeft(2, '0');
+      final minutes = (offset.inMinutes % 60).abs().toString().padLeft(2, '0');
+      final sign = offset.isNegative ? '-' : '+';
+      final formattedOffset = "$sign$hours:$minutes";
+
+      debugPrint(
+        "[HEALTH $operation] Local: ${dateTime.toIso8601String()} | "
+        "UTC: ${dateTime.toUtc().toIso8601String()} | "
+        "Offset: $formattedOffset",
+      );
+    }
+  }
+
   Future<void> _ensurePermissions(
     List<HealthDataType> types,
     List<HealthDataAccess> permissions,
@@ -80,6 +96,8 @@ class LocalHealthDataSource implements HealthRepository {
 
     await _ensurePermissions(typesToFetch, permissions);
 
+    _logOffset("READ (VITAL_DATA)", start);
+
     List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
       types: typesToFetch,
       startTime: start,
@@ -131,6 +149,8 @@ class LocalHealthDataSource implements HealthRepository {
 
     final permissions = List.filled(types.length, HealthDataAccess.READ);
     await _ensurePermissions(types, permissions);
+
+    _logOffset("READ (DAILY_NUTRITION)", start);
 
     List<HealthDataPoint> healthData = await _health.getHealthDataFromTypes(
       types: types,
@@ -312,6 +332,9 @@ class LocalHealthDataSource implements HealthRepository {
       final recMethod = Platform.isAndroid
           ? RecordingMethod.active
           : RecordingMethod.manual;
+
+      _logOffset("WRITE (MEAL)", startTime);
+
       final success = await _health.writeMeal(
         mealType: MealType.SNACK, // Using SNACK instead of UNKNOWN
         recordingMethod: recMethod,
@@ -600,6 +623,7 @@ class LocalHealthDataSource implements HealthRepository {
       await _ensurePermissions(types, permissions);
 
       final now = date ?? DateTime.now();
+      _logOffset("WRITE (WATER)", now);
       await _health.writeHealthData(
         value: liters,
         type: HealthDataType.WATER,
