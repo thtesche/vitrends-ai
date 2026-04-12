@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart';
@@ -36,64 +37,86 @@ class AiService {
     );
   }
 
+  // Sperre, um sicherzustellen, dass nur eine KI-Anfrage gleichzeitig läuft.
+  // Dies verhindert Überlastungen bei parallelen Aufrufen (z.B. durch Dashboard + Cardio).
+  Future<void>? _lock;
+
+  Future<T> _synchronized<T>(Future<T> Function() action) async {
+    while (_lock != null) {
+      await _lock;
+    }
+    final completer = Completer<void>();
+    _lock = completer.future;
+    try {
+      return await action();
+    } finally {
+      completer.complete();
+      _lock = null;
+    }
+  }
+
   /// Generates text from a simple prompt string.
   Future<String?> generateText(String prompt) async {
-    // 1. Try Ollama if configured
-    if (_ollama != null) {
-      try {
-        debugPrint('Versuche Text-Generierung mit Ollama...');
-        return await _ollama.generate(
-          prompt: prompt,
-          manualUrl: _ollamaBaseUrl,
-        );
-      } catch (e) {
-        debugPrint(
-          'Ollama Text-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
-        );
+    return _synchronized(() async {
+      // 1. Try Ollama if configured
+      if (_ollama != null) {
+        try {
+          debugPrint('Versuche Text-Generierung mit Ollama...');
+          return await _ollama.generate(
+            prompt: prompt,
+            manualUrl: _ollamaBaseUrl,
+          );
+        } catch (e) {
+          debugPrint(
+            'Ollama Text-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
+          );
+        }
       }
-    }
 
-    // 2. Fallback to Gemini
-    try {
-      final response = await _model.generateContent([Content.text(prompt)]);
-      return response.text;
-    } catch (e) {
-      debugPrint('Error generating text with Gemini: $e');
-      return null;
-    }
+      // 2. Fallback to Gemini
+      try {
+        final response = await _model.generateContent([Content.text(prompt)]);
+        return response.text;
+      } catch (e) {
+        debugPrint('Error generating text with Gemini: $e');
+        return null;
+      }
+    });
   }
 
   /// Generates a response from a multi-turn chat history or multi-part content.
   Future<String?> generateContent(List<Content> contents) async {
-    // 1. Try Ollama if configured (simple text conversion for now)
-    if (_ollama != null) {
-      try {
-        debugPrint('Versuche Content-Generierung mit Ollama...');
-        final fullPrompt = contents
-            .map(
-              (c) =>
-                  c.parts.whereType<TextPart>().map((p) => p.text).join('\n'),
-            )
-            .join('\n');
-        return await _ollama.generate(
-          prompt: fullPrompt,
-          manualUrl: _ollamaBaseUrl,
-        );
-      } catch (e) {
-        debugPrint(
-          'Ollama Content-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
-        );
+    return _synchronized(() async {
+      // 1. Try Ollama if configured (simple text conversion for now)
+      if (_ollama != null) {
+        try {
+          debugPrint('Versuche Content-Generierung mit Ollama...');
+          final fullPrompt = contents
+              .map(
+                (c) =>
+                    c.parts.whereType<TextPart>().map((p) => p.text).join('\n'),
+              )
+              .join('\n');
+          return await _ollama.generate(
+            prompt: fullPrompt,
+            manualUrl: _ollamaBaseUrl,
+          );
+        } catch (e) {
+          debugPrint(
+            'Ollama Content-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
+          );
+        }
       }
-    }
 
-    // 2. Fallback to Gemini
-    try {
-      final response = await _model.generateContent(contents);
-      return response.text;
-    } catch (e) {
-      debugPrint('Error generating content with Gemini: $e');
-      return null;
-    }
+      // 2. Fallback to Gemini
+      try {
+        final response = await _model.generateContent(contents);
+        return response.text;
+      } catch (e) {
+        debugPrint('Error generating content with Gemini: $e');
+        return null;
+      }
+    });
   }
 
   /// Analyzes a food image and returns nutritional information.
@@ -103,32 +126,36 @@ class AiService {
     String? additionalContext,
     String? previousResultName,
   }) async {
-    final bytes = await File(imagePath).readAsBytes();
+    return _synchronized(() async {
+      final bytes = await File(imagePath).readAsBytes();
 
-    String preferenceText = '';
-    if (dietaryPreference != null) {
-      preferenceText =
-          '''
+      String preferenceText = '';
+      if (dietaryPreference != null) {
+        preferenceText =
+            '''
         CRITICAL dietary requirement: The user is ${dietaryPreference.label.toUpperCase()}. 
         You MUST prioritize food identifications that strictly adhere to this dietary preference.
         - If the food looks like a meat-based item but the user is Vegan/Vegetarian, assume it is the plant-based/meat-alternative version (e.g., "Vegan Burger" or "Tofu Pieces").
         - Ensure all estimated ingredients and nutritional values reflect this ${dietaryPreference.label} choice.
         ''';
-    }
+      }
 
-    final contextText = additionalContext != null
-        ? previousResultName != null
-              ? 'The previous analysis identified this as "$previousResultName". Additional user context for adjustment: $additionalContext'
-              : 'Additional user context: $additionalContext'
-        : '';
+      final contextText = additionalContext != null
+          ? previousResultName != null
+                ? 'The previous analysis identified this as "$previousResultName". Additional user context for adjustment: $additionalContext'
+                : 'Additional user context: $additionalContext'
+          : '';
 
-    final prompt =
-        '''
-      Analyze this image of food. Identify the food and estimate its nutritional value per serving.
+      final prompt =
+          '''
+      Analyze this image of food or drink. Identify the item and estimate its nutritional value per serving.
       
       $preferenceText
       $contextText
 
+      Special Recognition Rules:
+      - If you see a glass, bottle, or container with a clear, transparent liquid, assume it is plain water unless there are clear indicators otherwise (like a lemon slice or labels).
+      
       Portion Control:
       If the image shows a portion or pieces of a larger item (e.g., specific pieces of a chocolate bar), calculate the nutritional value ONLY for the specific portion/pieces shown in the image, NOT for the entire item.
       
@@ -162,44 +189,45 @@ class AiService {
       Do not include any other text, markdown formatting, or explanations. Just the raw JSON object.
       ''';
 
-    // 1. Try Ollama (Vision) if configured
-    if (_ollama != null) {
+      // 1. Try Ollama (Vision) if configured
+      if (_ollama != null) {
+        try {
+          debugPrint('Versuche Bild-Analyse mit Ollama...');
+          final base64Image = base64Encode(bytes);
+          final responseText = await _ollama.generate(
+            prompt: prompt,
+            imagesBase64: [base64Image],
+            manualUrl: _ollamaBaseUrl,
+          );
+          return _parseNutritionResult(responseText, source: 'Ollama');
+        } catch (e) {
+          debugPrint(
+            'Ollama Bild-Analyse fehlgeschlagen: $e. Falle auf Gemini zurück.',
+          );
+        }
+      }
+
+      // 2. Fallback to Gemini
       try {
-        debugPrint('Versuche Bild-Analyse mit Ollama...');
-        final base64Image = base64Encode(bytes);
-        final responseText = await _ollama.generate(
-          prompt: prompt,
-          imagesBase64: [base64Image],
-          manualUrl: _ollamaBaseUrl,
-        );
-        return _parseNutritionResult(responseText);
+        final response = await _model.generateContent([
+          Content.multi([TextPart(prompt), DataPart('image/jpeg', bytes)]),
+        ]);
+
+        final textResult = response.text;
+        if (textResult == null || textResult.isEmpty) {
+          throw Exception('KI lieferte leeres Ergebnis.');
+        }
+
+        return _parseNutritionResult(textResult, source: 'Cloud');
       } catch (e) {
-        debugPrint(
-          'Ollama Bild-Analyse fehlgeschlagen: $e. Falle auf Gemini zurück.',
-        );
+        debugPrint('Error analyzing food image with Gemini: $e');
+        throw Exception('KI Analyse fehlgeschlagen: $e');
       }
-    }
-
-    // 2. Fallback to Gemini
-    try {
-      final response = await _model.generateContent([
-        Content.multi([TextPart(prompt), DataPart('image/jpeg', bytes)]),
-      ]);
-
-      final textResult = response.text;
-      if (textResult == null || textResult.isEmpty) {
-        throw Exception('KI lieferte leeres Ergebnis.');
-      }
-
-      return _parseNutritionResult(textResult);
-    } catch (e) {
-      debugPrint('Error analyzing food image with Gemini: $e');
-      throw Exception('KI Analyse fehlgeschlagen: $e');
-    }
+    });
   }
 
   /// Hilfsmethode zum Parsen des JSON-Results
-  NutritionResult? _parseNutritionResult(String textResult) {
+  NutritionResult? _parseNutritionResult(String textResult, {String? source}) {
     // Clean up the text to ensure it's valid JSON (find first { and last })
     String cleanJson = textResult;
     final startIndex = cleanJson.indexOf('{');
@@ -213,6 +241,7 @@ class AiService {
 
     debugPrint('DEBUG: Cleaned AI Response: $cleanJson');
     final Map<String, dynamic> jsonMap = jsonDecode(cleanJson);
-    return NutritionResult.fromJson(jsonMap);
+    final result = NutritionResult.fromJson(jsonMap);
+    return result.copyWith(aiSource: source);
   }
 }

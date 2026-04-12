@@ -184,15 +184,19 @@ final heartRateInsightProvider = FutureProvider<String>((ref) async {
               heartRates.length)
           .toInt();
 
+  final age = DateTime.now().year - settings.birthYear;
+
   final prompt =
       '''
 Du bist ein persönlicher KI-Fitness-Coach.
+Der Nutzer ist $age Jahre alt.
 Die durchschnittliche tägliche Herzfrequenz (Ruhepuls) des Nutzers der letzten Tage war: ${heartRates.map((e) => e.value.toInt()).join(', ')} bpm.
 Heute liegt der Wert bei $latest bpm. Der Durchschnitt der Woche ist $avg bpm.
 
 Das persönliche Ruhepuls-Ziel des Nutzers liegt bei ${settings.heartRateTarget} bpm.
 
 Bitte gib mir EINEN EINZIGEN, kurzen, motivierenden oder informativen Satz (max. 15 Wörter), der diese Werte analysiert oder kommentiert.
+Berücksichtige dabei das Alter des Nutzers für eine medizinisch plausiblere Einordnung.
 Keine Begrüßung. Kein Markdown. Nur der Satz.
 ''';
 

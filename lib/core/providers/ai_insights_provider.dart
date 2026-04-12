@@ -81,18 +81,22 @@ class AiInsightsNotifier extends AsyncNotifier<AiHealthBriefing?> {
     // Read the settings from the provider
     final settings = await ref.read(settingsProvider.future);
     final dailyTarget = await ref.read(dailyEnergyTargetProvider.future);
+    final age = DateTime.now().year - settings.birthYear;
 
     // Model: gemini-2.5-pro (via AiService)
     final prompt =
         '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
-Analysiere hypothetische Gesundheitsdaten einer Person und gib dir heute 3 Insights.
+Der Nutzer ist $age Jahre alt.
+Analysiere die Gesundheitsdaten und gib heute 3 Insights.
 
 Berücksichtige dabei die persönlichen Ziele des Nutzers:
 - Ruhepuls-Ziel: ${settings.heartRateTarget} bpm
 - Aktivitäts-Ziel: ${settings.activityTarget} Schritte
 - Schlaf-Ziel: ${settings.sleepTarget} Stunden
 - Ernährungs-Ziel: ${dailyTarget.toStringAsFixed(0)} kcal
+
+Berücksichtige das Alter des Nutzers für eine medizinisch plausible Einordnung der Trends.
 
 Antworte AUSSCHLIESSLICH in diesem Format (kein Markdown, keine Erklärungen):
 SUMMARY: Kurze Zusammenfassung in einem Satz.
@@ -168,7 +172,7 @@ Nutzer-Kontext:
 
 Aufgabe:
 Gib einen professionellen, motivierenden Insight in 2-3 Sätzen. Beziehe dich auf die Trends oder das Erreichen von Zielen. 
-Berücksichtige das Alter und den BMI für eine personalisierte Einschätzung.
+Nutze das Alter ($age Jahre) und den BMI (${bmi.toStringAsFixed(1)}) explizit für eine medizinisch fundierte und personalisierte Einschätzung.
 
 Antworte NUR mit dem Text des Insights (kein Markdown, keine Formatierung).
 ''';

@@ -636,33 +636,59 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                     ),
                                     ...[
-                                      if (_analysisResult!.calcium != null)
-                                        'Kalzium: ${_analysisResult!.calcium} mg',
-                                      if (_analysisResult!.iron != null)
-                                        'Eisen: ${_analysisResult!.iron} mg',
-                                      if (_analysisResult!.potassium != null)
-                                        'Kalium: ${_analysisResult!.potassium} mg',
-                                      if (_analysisResult!.zinc != null)
-                                        'Zink: ${_analysisResult!.zinc} mg',
-                                      if (_analysisResult!.vitaminC != null)
-                                        'Vitamin C: ${_analysisResult!.vitaminC} mg',
-                                      if (_analysisResult!.caffeine != null)
-                                        'Koffein: ${_analysisResult!.caffeine} mg',
-                                      if (_analysisResult!.water != null &&
-                                          _analysisResult!.water! > 0)
-                                        'Wasser: ${_analysisResult!.water!.toStringAsFixed(0)} ml',
-                                    ].map(
-                                      (t) => Text(
-                                        t,
+                                          if (_analysisResult!.calcium != null)
+                                            'Kalzium: ${_analysisResult!.calcium} mg',
+                                          if (_analysisResult!.iron != null)
+                                            'Eisen: ${_analysisResult!.iron} mg',
+                                          if (_analysisResult!.potassium !=
+                                              null)
+                                            'Kalium: ${_analysisResult!.potassium} mg',
+                                          if (_analysisResult!.zinc != null)
+                                            'Zink: ${_analysisResult!.zinc} mg',
+                                          if (_analysisResult!.vitaminC != null)
+                                            'Vitamin C: ${_analysisResult!.vitaminC} mg',
+                                          if (_analysisResult!.caffeine != null)
+                                            'Koffein: ${_analysisResult!.caffeine} mg',
+                                          if (_analysisResult!.water != null &&
+                                              _analysisResult!.water! > 0)
+                                            'Wasser: ${_analysisResult!.water!.toStringAsFixed(0)} ml',
+                                        ]
+                                        .map(
+                                          (t) => Text(
+                                            t,
+                                            style: TextStyle(
+                                              color: Theme.of(context)
+                                                  .textTheme
+                                                  .bodyMedium
+                                                  ?.color
+                                                  ?.withValues(alpha: 0.7),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                    if (_analysisResult!.aiSource != null) ...[
+                                      const SizedBox(height: 12),
+                                      Divider(
+                                        height: 1,
+                                        thickness: 0.5,
+                                        color: Theme.of(
+                                          context,
+                                        ).dividerColor.withValues(alpha: 0.2),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Quelle: ${_analysisResult!.aiSource == 'Cloud' ? 'ViTrends Cloud (Gemini)' : 'Lokale KI (Ollama)'}',
                                         style: TextStyle(
+                                          fontSize: 10,
+                                          fontStyle: FontStyle.italic,
                                           color: Theme.of(context)
                                               .textTheme
-                                              .bodyMedium
+                                              .bodySmall
                                               ?.color
-                                              ?.withValues(alpha: 0.7),
+                                              ?.withValues(alpha: 0.5),
                                         ),
                                       ),
-                                    ),
+                                    ],
                                   ],
                                 ),
                               ),
