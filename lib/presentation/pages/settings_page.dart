@@ -7,6 +7,7 @@ import '../../core/providers/user_profile_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/samsung_health_import_service.dart';
+import '../../core/services/ollama_service.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -119,6 +120,54 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   Future<void> _runSamsungHealthHealthImportDefault() async {
     await _runSamsungHealthImport();
+  }
+
+  Future<void> _runOllamaPing() async {
+    setState(() {
+      _isSyncing = true;
+    });
+
+    try {
+      final ollama = OllamaService();
+      final result = await ollama.pingOllama();
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Ollama Ping'),
+            content: Text(result),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Ollama Ping Fehler'),
+            content: Text(e.toString()),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSyncing = false;
+        });
+      }
+    }
   }
 
   Future<void> _syncFromHealth({bool silent = false}) async {
@@ -304,6 +353,29 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         ),
                       ),
                     ),
+                  const SizedBox(height: 32),
+                  _buildSectionHeader('Ollama Backend Test'),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Teste die Verbindung zum lokalen Ollama Backend (Ping auf "Hallo"). Sucht im Netzwerk nach Port 11434 oder nutzt OLLAMA_BASE_URL aus .env.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _runOllamaPing,
+                          icon: const Icon(Icons.hub),
+                          label: const Text('Ollama Ping senden'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ViTrendsTheme.electricBlue
+                                .withValues(alpha: 0.2),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 32),
                   _buildSectionHeader('Zielwerte'),
                   const SizedBox(height: 16),
