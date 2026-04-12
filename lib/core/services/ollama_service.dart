@@ -5,6 +5,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
 class OllamaService {
+  static String? _cachedUrl;
+  static Future<String?>? _discoveryFuture;
+
   /// Ermittelt die Basis-URL anhand der .env ODER durch einen Netzwerkscan.
   Future<String?> discoverOllamaUrl({String? manualUrl}) async {
     if (manualUrl != null && manualUrl.isNotEmpty) {
@@ -12,6 +15,26 @@ class OllamaService {
       return manualUrl;
     }
 
+    if (_cachedUrl != null) {
+      return _cachedUrl;
+    }
+
+    // Wenn bereits ein Scan läuft, hänge dich an diesen an
+    if (_discoveryFuture != null) {
+      debugPrint('Warte auf laufenden Netzwerk-Scan...');
+      return _discoveryFuture;
+    }
+
+    _discoveryFuture = _performDiscovery();
+    try {
+      _cachedUrl = await _discoveryFuture;
+      return _cachedUrl;
+    } finally {
+      _discoveryFuture = null;
+    }
+  }
+
+  Future<String?> _performDiscovery() async {
     final envUrl = dotenv.env['OLLAMA_BASE_URL'];
     if (envUrl != null && envUrl.isNotEmpty) {
       debugPrint('Nutze Ollama Base URL aus .env: $envUrl');
@@ -99,66 +122,98 @@ class OllamaService {
     return null;
   }
 
-  /// Führt einen einfachen HTTP-Ping (Generierung) durch
-  Future<String> pingOllama({String? manualUrl}) async {
+  /// Generiert eine Antwort basierend auf einem Prompt und optionalen Bildern (Base64)
+  Future<String> generate({
+    required String prompt,
+    List<String>? imagesBase64,
+    String? manualUrl,
+  }) async {
     final baseUrl = await discoverOllamaUrl(manualUrl: manualUrl);
-
     if (baseUrl == null) {
-      throw Exception(
-        'Keine Ollama Instanz im Netzwerk gefunden und OLLAMA_BASE_URL nicht gesetzt.',
-      );
+      throw Exception('Ollama nicht erreichbar.');
     }
 
-    // 1. Installierte Modelle abfragen
-    final tagsUrl = Uri.parse('$baseUrl/api/tags');
-    debugPrint('Frage Modelle ab: $tagsUrl');
-
-    final tagsResponse = await http
-        .get(tagsUrl)
-        .timeout(const Duration(seconds: 3));
+    // 1. Modelle abfragen
+    final tagsResponse = await http.get(Uri.parse('$baseUrl/api/tags'));
     if (tagsResponse.statusCode != 200) {
-      throw Exception(
-        'Fehler beim Abfragen der Modelle: ${tagsResponse.statusCode}',
-      );
+      throw Exception('Fehler beim Abfragen der Modelle');
     }
 
     final tagsJson = jsonDecode(tagsResponse.body);
     final models = tagsJson['models'] as List<dynamic>?;
 
     if (models == null || models.isEmpty) {
-      throw Exception(
-        'Ollama Instanz erreichbar, aber es sind keine Modelle installiert.',
-      );
+      throw Exception('Keine Modelle in Ollama installiert.');
     }
 
-    final modelName = models[0]['name'] as String;
-    debugPrint('Nutze Ollama-Modell: $modelName');
+    // 2. Modell auswählen
+    String modelName = models[0]['name'] as String; // Fallback: Erstes Modell
 
-    // 2. Ping Senden ('Hallo')
+    final hasImages = imagesBase64 != null && imagesBase64.isNotEmpty;
+
+    if (hasImages) {
+      // Priorisiere Vision-Modelle, wenn Bilder vorhanden sind
+      // Gemma wird hier ebenfalls gesucht, da es in einigen Versionen Bildanalyse unterstützt
+      final visionModel = models.firstWhere(
+        (m) =>
+            (m['name'] as String).contains('llava') ||
+            (m['name'] as String).contains('moondream') ||
+            (m['name'] as String).contains('gemma'),
+        orElse: () => null,
+      );
+      if (visionModel != null) {
+        modelName = visionModel['name'];
+        debugPrint(
+          'Nutze Vision-kompatibles Modell für Bildanalyse: $modelName',
+        );
+      }
+    } else {
+      // Priorisiere Gemma für Textanfragen
+      final gemmaModel = models.firstWhere(
+        (m) => (m['name'] as String).contains('gemma'),
+        orElse: () => null,
+      );
+      if (gemmaModel != null) {
+        modelName = gemmaModel['name'];
+        debugPrint('Nutze Gemma-Modell für Text: $modelName');
+      }
+    }
+
     final generateUrl = Uri.parse('$baseUrl/api/generate');
-    final payload = {"model": modelName, "prompt": "Hallo", "stream": false};
+    final payload = {
+      "model": modelName,
+      "prompt": prompt,
+      "stream": false,
+      if (imagesBase64 != null && imagesBase64.isNotEmpty)
+        "images": imagesBase64,
+    };
 
-    debugPrint('Sende Ping an Ollama: $payload');
-    final start = DateTime.now();
-
-    final generateResponse = await http
+    final response = await http
         .post(
           generateUrl,
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         )
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
 
-    final duration = DateTime.now().difference(start).inMilliseconds;
-
-    if (generateResponse.statusCode == 200) {
-      final resJson = jsonDecode(generateResponse.body);
-      final responseText = resJson['response'] ?? '';
-      return 'Erfolg! Modell: $modelName\nAntwort: $responseText\nDauer: $duration ms';
+    if (response.statusCode == 200) {
+      final resJson = jsonDecode(response.body);
+      return resJson['response'] ?? '';
     } else {
-      throw Exception(
-        'Ollama API Fehler: ${generateResponse.statusCode}\nResponse: ${generateResponse.body}',
+      throw Exception('Ollama API Fehler: ${response.statusCode}');
+    }
+  }
+
+  /// Führt einen einfachen HTTP-Ping (Generierung) durch
+  Future<String> pingOllama({String? manualUrl}) async {
+    try {
+      final responseText = await generate(
+        prompt: "Hallo",
+        manualUrl: manualUrl,
       );
+      return 'Erfolg! Antwort: $responseText';
+    } catch (e) {
+      rethrow;
     }
   }
 }

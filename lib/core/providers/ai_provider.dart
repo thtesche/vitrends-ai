@@ -1,9 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/ai_service.dart';
 
+import '../services/ollama_service.dart';
+import 'settings_provider.dart';
+
 /// Provides a single instance of AiService across the app.
 final aiServiceProvider = Provider<AiService>((ref) {
-  return AiService();
+  final settings = ref.watch(settingsProvider).value;
+  return AiService(
+    ollamaService: OllamaService(),
+    ollamaBaseUrl: settings?.ollamaBaseUrl,
+  );
 });
 
 /// A simple example provider that could hold the state of a chat conversation,

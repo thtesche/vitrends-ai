@@ -1,6 +1,7 @@
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart';
+import 'ollama_service.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -9,11 +10,15 @@ import '../providers/settings_provider.dart';
 
 class AiService {
   late final GenerativeModel _model;
+  final OllamaService? _ollama;
+  final String? _ollamaBaseUrl;
 
-  AiService() {
+  AiService({OllamaService? ollamaService, String? ollamaBaseUrl})
+    : _ollama = ollamaService,
+      _ollamaBaseUrl = ollamaBaseUrl {
     final apiKey = dotenv.env['GEMINI_API_KEY'];
     if (apiKey == null || apiKey.isEmpty) {
-      debugPrint('No \\\$GEMINI_API_KEY environment variable provided.');
+      debugPrint('No \$GEMINI_API_KEY environment variable provided.');
       // Handle missing API key gracefully, or throw an exception if required
     }
 
@@ -33,6 +38,22 @@ class AiService {
 
   /// Generates text from a simple prompt string.
   Future<String?> generateText(String prompt) async {
+    // 1. Try Ollama if configured
+    if (_ollama != null) {
+      try {
+        debugPrint('Versuche Text-Generierung mit Ollama...');
+        return await _ollama.generate(
+          prompt: prompt,
+          manualUrl: _ollamaBaseUrl,
+        );
+      } catch (e) {
+        debugPrint(
+          'Ollama Text-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
+        );
+      }
+    }
+
+    // 2. Fallback to Gemini
     try {
       final response = await _model.generateContent([Content.text(prompt)]);
       return response.text;
@@ -44,6 +65,28 @@ class AiService {
 
   /// Generates a response from a multi-turn chat history or multi-part content.
   Future<String?> generateContent(List<Content> contents) async {
+    // 1. Try Ollama if configured (simple text conversion for now)
+    if (_ollama != null) {
+      try {
+        debugPrint('Versuche Content-Generierung mit Ollama...');
+        final fullPrompt = contents
+            .map(
+              (c) =>
+                  c.parts.whereType<TextPart>().map((p) => p.text).join('\n'),
+            )
+            .join('\n');
+        return await _ollama.generate(
+          prompt: fullPrompt,
+          manualUrl: _ollamaBaseUrl,
+        );
+      } catch (e) {
+        debugPrint(
+          'Ollama Content-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
+        );
+      }
+    }
+
+    // 2. Fallback to Gemini
     try {
       final response = await _model.generateContent(contents);
       return response.text;
@@ -60,28 +103,27 @@ class AiService {
     String? additionalContext,
     String? previousResultName,
   }) async {
-    try {
-      final bytes = await File(imagePath).readAsBytes();
+    final bytes = await File(imagePath).readAsBytes();
 
-      String preferenceText = '';
-      if (dietaryPreference != null) {
-        preferenceText =
-            '''
+    String preferenceText = '';
+    if (dietaryPreference != null) {
+      preferenceText =
+          '''
         CRITICAL dietary requirement: The user is ${dietaryPreference.label.toUpperCase()}. 
         You MUST prioritize food identifications that strictly adhere to this dietary preference.
         - If the food looks like a meat-based item but the user is Vegan/Vegetarian, assume it is the plant-based/meat-alternative version (e.g., "Vegan Burger" or "Tofu Pieces").
         - Ensure all estimated ingredients and nutritional values reflect this ${dietaryPreference.label} choice.
         ''';
-      }
+    }
 
-      final contextText = additionalContext != null
-          ? previousResultName != null
-                ? 'The previous analysis identified this as "$previousResultName". Additional user context for adjustment: $additionalContext'
-                : 'Additional user context: $additionalContext'
-          : '';
+    final contextText = additionalContext != null
+        ? previousResultName != null
+              ? 'The previous analysis identified this as "$previousResultName". Additional user context for adjustment: $additionalContext'
+              : 'Additional user context: $additionalContext'
+        : '';
 
-      final prompt =
-          '''
+    final prompt =
+        '''
       Analyze this image of food. Identify the food and estimate its nutritional value per serving.
       
       $preferenceText
@@ -120,7 +162,26 @@ class AiService {
       Do not include any other text, markdown formatting, or explanations. Just the raw JSON object.
       ''';
 
-      debugPrint('DEBUG: AI Prompt:\n$prompt');
+    // 1. Try Ollama (Vision) if configured
+    if (_ollama != null) {
+      try {
+        debugPrint('Versuche Bild-Analyse mit Ollama...');
+        final base64Image = base64Encode(bytes);
+        final responseText = await _ollama.generate(
+          prompt: prompt,
+          imagesBase64: [base64Image],
+          manualUrl: _ollamaBaseUrl,
+        );
+        return _parseNutritionResult(responseText);
+      } catch (e) {
+        debugPrint(
+          'Ollama Bild-Analyse fehlgeschlagen: $e. Falle auf Gemini zurück.',
+        );
+      }
+    }
+
+    // 2. Fallback to Gemini
+    try {
       final response = await _model.generateContent([
         Content.multi([TextPart(prompt), DataPart('image/jpeg', bytes)]),
       ]);
@@ -130,27 +191,28 @@ class AiService {
         throw Exception('KI lieferte leeres Ergebnis.');
       }
 
-      // Clean up the text to ensure it's valid JSON (find first { and last })
-      String cleanJson = textResult;
-      final startIndex = cleanJson.indexOf('{');
-      final endIndex = cleanJson.lastIndexOf('}');
-
-      if (startIndex != -1 && endIndex != -1 && endIndex > startIndex) {
-        cleanJson = cleanJson.substring(startIndex, endIndex + 1);
-      } else {
-        throw Exception('Kein JSON im Ergebnis gefunden: $textResult');
-      }
-
-      debugPrint('DEBUG: Raw AI Response: $cleanJson');
-
-      final Map<String, dynamic> jsonMap = jsonDecode(cleanJson);
-
-      // Return the NutritionResult directly from the raw JSON map
-      // Units (mg/g) are as specified in the AI prompt and model documentation.
-      return NutritionResult.fromJson(jsonMap);
+      return _parseNutritionResult(textResult);
     } catch (e) {
-      debugPrint('Error analyzing food image: $e');
+      debugPrint('Error analyzing food image with Gemini: $e');
       throw Exception('KI Analyse fehlgeschlagen: $e');
     }
+  }
+
+  /// Hilfsmethode zum Parsen des JSON-Results
+  NutritionResult? _parseNutritionResult(String textResult) {
+    // Clean up the text to ensure it's valid JSON (find first { and last })
+    String cleanJson = textResult;
+    final startIndex = cleanJson.indexOf('{');
+    final endIndex = cleanJson.lastIndexOf('}');
+
+    if (startIndex != -1 && endIndex != -1 && endIndex > startIndex) {
+      cleanJson = cleanJson.substring(startIndex, endIndex + 1);
+    } else {
+      throw Exception('Kein JSON im Ergebnis gefunden: $textResult');
+    }
+
+    debugPrint('DEBUG: Cleaned AI Response: $cleanJson');
+    final Map<String, dynamic> jsonMap = jsonDecode(cleanJson);
+    return NutritionResult.fromJson(jsonMap);
   }
 }
