@@ -20,6 +20,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _heartRateController = TextEditingController();
   final _activityController = TextEditingController();
   final _sleepController = TextEditingController();
+  final _ollamaUrlController = TextEditingController();
 
   ActivityLevel _activityLevel = ActivityLevel.moderatelyActive;
 
@@ -52,6 +53,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _heightController.text = settingsAsync.value!.height.toStringAsFixed(2);
         _weightController.text = settingsAsync.value!.weight.toString();
         _dietaryPreference = settingsAsync.value!.dietaryPreference;
+        _ollamaUrlController.text = settingsAsync.value!.ollamaBaseUrl ?? '';
 
         // Automatically sync from health when entering the page
         _syncFromHealth(silent: true);
@@ -67,6 +69,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _birthYearController.dispose();
     _heightController.dispose();
     _weightController.dispose();
+    _ollamaUrlController.dispose();
     super.dispose();
   }
 
@@ -129,7 +132,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     try {
       final ollama = OllamaService();
-      final result = await ollama.pingOllama();
+      final result = await ollama.pingOllama(
+        manualUrl: _ollamaUrlController.text,
+      );
       if (mounted) {
         showDialog(
           context: context,
@@ -160,6 +165,59 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSyncing = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _runOllamaScan() async {
+    setState(() {
+      _isSyncing = true;
+    });
+
+    try {
+      final ollama = OllamaService();
+      final discoveredUrl = await ollama.discoverOllamaUrl();
+
+      if (mounted) {
+        if (discoveredUrl != null) {
+          setState(() {
+            _ollamaUrlController.text = discoveredUrl;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: ViTrendsTheme.mintGreen,
+              content: Text('Ollama gefunden: $discoveredUrl'),
+            ),
+          );
+        } else {
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Kein Ollama gefunden'),
+              content: const Text(
+                'Es wurde keine Ollama-Instanz im lokalen Netzwerk (Port 11434) gefunden. Prüfe, ob Ollama läuft und Verbindungen von anderen Geräten zulässt (OLLAMA_HOST=0.0.0.0).',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Fehler beim Scan: $e')));
       }
     } finally {
       if (mounted) {
@@ -247,6 +305,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           weight: weight,
           dietaryPreference: _dietaryPreference,
           activityLevel: _activityLevel,
+          ollamaBaseUrl: _ollamaUrlController.text,
         );
   }
 
@@ -361,13 +420,34 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     style: TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 16),
+                  const SizedBox(height: 16),
+                  _buildTargetField(
+                    title: 'Ollama Base URL (optional)',
+                    controller: _ollamaUrlController,
+                    icon: Icons.link,
+                    color: ViTrendsTheme.electricBlue,
+                  ),
+                  const SizedBox(height: 16),
                   Row(
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
+                          onPressed: _runOllamaScan,
+                          icon: const Icon(Icons.search),
+                          label: const Text('Netzwerk scannen'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: ViTrendsTheme.mintGreen.withValues(
+                              alpha: 0.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton.icon(
                           onPressed: _runOllamaPing,
                           icon: const Icon(Icons.hub),
-                          label: const Text('Ollama Ping senden'),
+                          label: const Text('Ping testen'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: ViTrendsTheme.electricBlue
                                 .withValues(alpha: 0.2),

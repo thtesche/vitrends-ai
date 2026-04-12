@@ -6,7 +6,12 @@ import 'package:http/http.dart' as http;
 
 class OllamaService {
   /// Ermittelt die Basis-URL anhand der .env ODER durch einen Netzwerkscan.
-  Future<String?> discoverOllamaUrl() async {
+  Future<String?> discoverOllamaUrl({String? manualUrl}) async {
+    if (manualUrl != null && manualUrl.isNotEmpty) {
+      debugPrint('Nutze manuelle Ollama URL: $manualUrl');
+      return manualUrl;
+    }
+
     final envUrl = dotenv.env['OLLAMA_BASE_URL'];
     if (envUrl != null && envUrl.isNotEmpty) {
       debugPrint('Nutze Ollama Base URL aus .env: $envUrl');
@@ -45,25 +50,23 @@ class OllamaService {
     if (parts.length != 4) return null;
 
     final prefix = '${parts[0]}.${parts[1]}.${parts[2]}';
+    debugPrint('Scanne Subnetz: $prefix.0/24');
 
-    // Parallele Scans für schnelleres Discovery
-    final futures = <Future<String?>>[];
+    // Wir scannen in Batches, um das System nicht zu überlasten
+    const batchSize = 32;
+    for (var i = 1; i <= 254; i += batchSize) {
+      final end = (i + batchSize < 255) ? i + batchSize : 255;
+      final futures = <Future<String?>>[];
 
-    for (int i = 1; i <= 254; i++) {
-      final targetIp = '$prefix.$i';
-      futures.add(_testOllamaInstance(targetIp));
-    }
+      for (var j = i; j < end; j++) {
+        final targetIp = '$prefix.$j';
+        futures.add(_testOllamaInstance(targetIp));
+      }
 
-    // Wir warten, bis der erste erfolgreich ist oder alle fehlschlagen
-    try {
       final results = await Future.wait(futures);
       for (var res in results) {
-        if (res != null) {
-          return res;
-        }
+        if (res != null) return res;
       }
-    } catch (e) {
-      debugPrint('Scan-Error: $e');
     }
 
     return null;
@@ -72,31 +75,33 @@ class OllamaService {
   /// Prüft, ob auf targetIp:11434 Ollama läuft
   Future<String?> _testOllamaInstance(String targetIp) async {
     try {
+      // Kurzer Socket-Check, ob der Port überhaupt offen ist
       final socket = await Socket.connect(
         targetIp,
         11434,
-        timeout: const Duration(milliseconds: 300),
+        timeout: const Duration(milliseconds: 500),
       );
-      socket.destroy(); // Port ist offen
+      socket.destroy(); // Port ist offen!
 
       final url = 'http://$targetIp:11434';
-      // Verifiziere per HTTP
+      // Verifiziere per HTTP-Request
       final res = await http
-          .get(Uri.parse(url))
-          .timeout(const Duration(milliseconds: 500));
-      if (res.statusCode == 200 && res.body.contains("Ollama is running")) {
-        debugPrint('Ollama gefunden auf: $url');
+          .get(Uri.parse('$url/api/tags')) // /api/tags ist sicherer als Root
+          .timeout(const Duration(seconds: 2));
+
+      if (res.statusCode == 200) {
+        debugPrint('Ollama erfolgreich verifiziert auf: $url');
         return url;
       }
     } catch (e) {
-      // Ignore timeouts / connection refused
+      // Timeout oder Connection Refused -> keine Instanz hier
     }
     return null;
   }
 
   /// Führt einen einfachen HTTP-Ping (Generierung) durch
-  Future<String> pingOllama() async {
-    final baseUrl = await discoverOllamaUrl();
+  Future<String> pingOllama({String? manualUrl}) async {
+    final baseUrl = await discoverOllamaUrl(manualUrl: manualUrl);
 
     if (baseUrl == null) {
       throw Exception(

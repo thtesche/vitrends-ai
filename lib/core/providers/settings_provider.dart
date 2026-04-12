@@ -33,6 +33,8 @@ class UserSettings {
   final DietaryPreference dietaryPreference;
   final ActivityLevel activityLevel;
 
+  final String? ollamaBaseUrl;
+
   UserSettings({
     this.heartRateTarget = 60.0,
     this.activityTarget = 10000.0,
@@ -42,6 +44,7 @@ class UserSettings {
     this.weight = 75.0,
     this.dietaryPreference = DietaryPreference.omnivore,
     this.activityLevel = ActivityLevel.moderatelyActive,
+    this.ollamaBaseUrl,
   });
 
   UserSettings copyWith({
@@ -53,6 +56,7 @@ class UserSettings {
     double? weight,
     DietaryPreference? dietaryPreference,
     ActivityLevel? activityLevel,
+    String? ollamaBaseUrl,
   }) {
     return UserSettings(
       heartRateTarget: heartRateTarget ?? this.heartRateTarget,
@@ -63,6 +67,7 @@ class UserSettings {
       weight: weight ?? this.weight,
       dietaryPreference: dietaryPreference ?? this.dietaryPreference,
       activityLevel: activityLevel ?? this.activityLevel,
+      ollamaBaseUrl: ollamaBaseUrl ?? this.ollamaBaseUrl,
     );
   }
 }
@@ -76,6 +81,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
   static const _keyWeight = 'user_weight';
   static const _keyDiet = 'user_diet';
   static const _keyActivityLevel = 'user_activity_level';
+  static const _keyOllamaUrl = 'ollama_base_url';
 
   @override
   Future<UserSettings> build() async {
@@ -102,6 +108,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
       weight: prefs.getDouble(_keyWeight) ?? 75.0,
       dietaryPreference: dietPref,
       activityLevel: actLevel,
+      ollamaBaseUrl: prefs.getString(_keyOllamaUrl),
     );
   }
 
@@ -114,6 +121,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     double? weight,
     DietaryPreference? dietaryPreference,
     ActivityLevel? activityLevel,
+    String? ollamaBaseUrl,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -129,6 +137,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     if (activityLevel != null) {
       await prefs.setString(_keyActivityLevel, activityLevel.name);
     }
+    if (ollamaBaseUrl != null) {
+      await prefs.setString(_keyOllamaUrl, ollamaBaseUrl);
+    }
 
     // Update state
     if (state.value != null) {
@@ -142,6 +153,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
           weight: weight,
           dietaryPreference: dietaryPreference,
           activityLevel: activityLevel,
+          ollamaBaseUrl: ollamaBaseUrl,
         ),
       );
     }
