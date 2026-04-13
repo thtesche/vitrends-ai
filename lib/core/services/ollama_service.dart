@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import 'cancel_token.dart';
 
 class OllamaService {
   static String? _cachedUrl;
@@ -122,15 +123,21 @@ class OllamaService {
     return null;
   }
 
-  /// Generiert eine Antwort basierend auf einem Prompt und optionalen Bildern (Base64)
+  /// Generiert eine Antwort basierend auf einem Prompt und optionalen Bildern (Base64).
+  /// Nutzt HTTP-Streaming für bessere Abbrechbarkeit.
   Future<String> generate({
     required String prompt,
     List<String>? imagesBase64,
     String? manualUrl,
+    CancelToken? cancelToken,
   }) async {
     final baseUrl = await discoverOllamaUrl(manualUrl: manualUrl);
     if (baseUrl == null) {
       throw Exception('Ollama nicht erreichbar.');
+    }
+
+    if (cancelToken?.isCancelled ?? false) {
+      throw OperationCancelledException();
     }
 
     // 1. Modelle abfragen
@@ -147,13 +154,11 @@ class OllamaService {
     }
 
     // 2. Modell auswählen
-    String modelName = models[0]['name'] as String; // Fallback: Erstes Modell
+    String modelName = models[0]['name'] as String;
 
     final hasImages = imagesBase64 != null && imagesBase64.isNotEmpty;
 
     if (hasImages) {
-      // Priorisiere Vision-Modelle, wenn Bilder vorhanden sind
-      // Gemma wird hier ebenfalls gesucht, da es in einigen Versionen Bildanalyse unterstützt
       final visionModel = models.firstWhere(
         (m) =>
             (m['name'] as String).contains('llava') ||
@@ -168,7 +173,6 @@ class OllamaService {
         );
       }
     } else {
-      // Priorisiere Gemma für Textanfragen
       final gemmaModel = models.firstWhere(
         (m) => (m['name'] as String).contains('gemma'),
         orElse: () => null,
@@ -183,24 +187,65 @@ class OllamaService {
     final payload = {
       "model": modelName,
       "prompt": prompt,
-      "stream": false,
+      "stream": true, // Aktiviert Streaming
       if (imagesBase64 != null && imagesBase64.isNotEmpty)
         "images": imagesBase64,
     };
 
-    final response = await http
-        .post(
-          generateUrl,
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode(payload),
-        )
-        .timeout(const Duration(seconds: 30));
+    final client = http.Client();
+    final request = http.StreamedRequest('POST', generateUrl);
+    request.headers['Content-Type'] = 'application/json';
+    request.sink.add(utf8.encode(jsonEncode(payload)));
+    request.sink.close();
 
-    if (response.statusCode == 200) {
-      final resJson = jsonDecode(response.body);
-      return resJson['response'] ?? '';
-    } else {
-      throw Exception('Ollama API Fehler: ${response.statusCode}');
+    cancelToken?.onCancel = () {
+      debugPrint('Ollama Anfrage wird abgebrochen...');
+      client.close();
+    };
+
+    try {
+      final response = await client
+          .send(request)
+          .timeout(const Duration(seconds: 45));
+
+      if (response.statusCode != 200) {
+        throw Exception('Ollama API Fehler: ${response.statusCode}');
+      }
+
+      final completeResponse = StringBuffer();
+
+      await for (final line
+          in response.stream
+              .transform(utf8.decoder)
+              .transform(const LineSplitter())) {
+        if (cancelToken?.isCancelled ?? false) {
+          throw OperationCancelledException();
+        }
+
+        if (line.trim().isEmpty) continue;
+
+        try {
+          final chunk = jsonDecode(line);
+          final text = chunk['response'] as String?;
+          if (text != null) {
+            completeResponse.write(text);
+          }
+          if (chunk['done'] == true) {
+            break;
+          }
+        } catch (e) {
+          debugPrint('Fehler beim Parsen des Ollama-Chunks: $e\nLine: $line');
+        }
+      }
+
+      return completeResponse.toString();
+    } on http.ClientException catch (_) {
+      if (cancelToken?.isCancelled ?? false) {
+        throw OperationCancelledException();
+      }
+      rethrow;
+    } finally {
+      client.close();
     }
   }
 

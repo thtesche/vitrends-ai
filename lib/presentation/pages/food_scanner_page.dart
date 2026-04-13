@@ -14,6 +14,7 @@ import '../../core/providers/heart_rate_provider.dart';
 import '../../core/providers/nutrition_provider.dart';
 import '../../core/providers/pending_scan_provider.dart';
 import '../../data/datasources/favorite_dish_db.dart';
+import '../../core/services/cancel_token.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -41,9 +42,11 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
 
   int? _activePendingScanId;
   DateTime? _activeCreatedAt;
+  CancelToken? _analysisCancelToken;
 
   @override
   void dispose() {
+    _analysisCancelToken?.cancel();
     _refineController.dispose();
     super.dispose();
   }
@@ -73,6 +76,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     if (image != null) {
       if (!mounted) return;
       setState(() {
+        _analysisCancelToken?.cancel();
+        _analysisCancelToken = null;
         _currentImagePath = image.path;
         _analysisResult = null;
         _errorMessage = null;
@@ -89,6 +94,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     if (_currentImagePath == null) return;
 
     debugPrint('FoodScanner: Starting _analyzeImage()');
+    _analysisCancelToken?.cancel();
+    _analysisCancelToken = CancelToken();
+
     if (!mounted) return;
     setState(() {
       _isAnalyzing = true;
@@ -107,6 +115,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         dietaryPreference: dietaryPref,
         additionalContext: extraInfo,
         previousResultName: previousResultName,
+        cancelToken: _analysisCancelToken,
       );
 
       debugPrint(
@@ -130,6 +139,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         );
       }
     } catch (e, st) {
+      if (e is OperationCancelledException) {
+        debugPrint('FoodScanner: Analysis was cancelled.');
+        return;
+      }
       debugPrint('FoodScanner: Exception caught in _analyzeImage: $e\n$st');
       if (!mounted) return;
       setState(() {
@@ -488,6 +501,22 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                               const SizedBox(height: 24),
                               const CircularProgressIndicator(
                                 color: ViTrendsTheme.electricBlue,
+                              ),
+                              const SizedBox(height: 24),
+                              TextButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    _analysisCancelToken?.cancel();
+                                    _analysisCancelToken = null;
+                                    _isAnalyzing = false;
+                                    _errorMessage = 'Analyse abgebrochen.';
+                                  });
+                                },
+                                icon: const Icon(Icons.close),
+                                label: const Text('Abbrechen'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.redAccent,
+                                ),
                               ),
                             ] else if (_analysisResult != null) ...[
                               Container(

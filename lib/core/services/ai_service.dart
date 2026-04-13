@@ -3,6 +3,7 @@ import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart';
 import 'ollama_service.dart';
+import 'cancel_token.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -41,10 +42,21 @@ class AiService {
   // Dies verhindert Überlastungen bei parallelen Aufrufen (z.B. durch Dashboard + Cardio).
   Future<void>? _lock;
 
-  Future<T> _synchronized<T>(Future<T> Function() action) async {
+  Future<T> _synchronized<T>(
+    Future<T> Function() action, [
+    CancelToken? cancelToken,
+  ]) async {
     while (_lock != null) {
+      if (cancelToken?.isCancelled ?? false) {
+        throw OperationCancelledException();
+      }
       await _lock;
     }
+
+    if (cancelToken?.isCancelled ?? false) {
+      throw OperationCancelledException();
+    }
+
     final completer = Completer<void>();
     _lock = completer.future;
     try {
@@ -56,17 +68,22 @@ class AiService {
   }
 
   /// Generates text from a simple prompt string.
-  Future<String?> generateText(String prompt) async {
+  Future<String?> generateText(
+    String prompt, {
+    CancelToken? cancelToken,
+  }) async {
     return _synchronized(() async {
       // 1. Try Ollama if configured
       if (_ollama != null) {
         try {
-          debugPrint('Versuche Text-Generierung mit Ollama...');
+          debugPrint('Versuche Text-Generierung mit Ollama (Streaming)...');
           return await _ollama.generate(
             prompt: prompt,
             manualUrl: _ollamaBaseUrl,
+            cancelToken: cancelToken,
           );
         } catch (e) {
+          if (e is OperationCancelledException) rethrow;
           debugPrint(
             'Ollama Text-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
           );
@@ -75,22 +92,34 @@ class AiService {
 
       // 2. Fallback to Gemini
       try {
-        final response = await _model.generateContent([Content.text(prompt)]);
-        return response.text;
+        final stream = _model.generateContentStream([Content.text(prompt)]);
+        final completeResponse = StringBuffer();
+
+        await for (final chunk in stream) {
+          if (cancelToken?.isCancelled ?? false) {
+            throw OperationCancelledException();
+          }
+          completeResponse.write(chunk.text);
+        }
+        return completeResponse.toString();
       } catch (e) {
+        if (e is OperationCancelledException) rethrow;
         debugPrint('Error generating text with Gemini: $e');
         return null;
       }
-    });
+    }, cancelToken);
   }
 
   /// Generates a response from a multi-turn chat history or multi-part content.
-  Future<String?> generateContent(List<Content> contents) async {
+  Future<String?> generateContent(
+    List<Content> contents, {
+    CancelToken? cancelToken,
+  }) async {
     return _synchronized(() async {
-      // 1. Try Ollama if configured (simple text conversion for now)
+      // 1. Try Ollama if configured
       if (_ollama != null) {
         try {
-          debugPrint('Versuche Content-Generierung mit Ollama...');
+          debugPrint('Versuche Content-Generierung mit Ollama (Streaming)...');
           final fullPrompt = contents
               .map(
                 (c) =>
@@ -100,8 +129,10 @@ class AiService {
           return await _ollama.generate(
             prompt: fullPrompt,
             manualUrl: _ollamaBaseUrl,
+            cancelToken: cancelToken,
           );
         } catch (e) {
+          if (e is OperationCancelledException) rethrow;
           debugPrint(
             'Ollama Content-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
           );
@@ -110,13 +141,22 @@ class AiService {
 
       // 2. Fallback to Gemini
       try {
-        final response = await _model.generateContent(contents);
-        return response.text;
+        final stream = _model.generateContentStream(contents);
+        final completeResponse = StringBuffer();
+
+        await for (final chunk in stream) {
+          if (cancelToken?.isCancelled ?? false) {
+            throw OperationCancelledException();
+          }
+          completeResponse.write(chunk.text);
+        }
+        return completeResponse.toString();
       } catch (e) {
+        if (e is OperationCancelledException) rethrow;
         debugPrint('Error generating content with Gemini: $e');
         return null;
       }
-    });
+    }, cancelToken);
   }
 
   /// Analyzes a food image and returns nutritional information.
@@ -125,6 +165,7 @@ class AiService {
     DietaryPreference? dietaryPreference,
     String? additionalContext,
     String? previousResultName,
+    CancelToken? cancelToken,
   }) async {
     return _synchronized(() async {
       final bytes = await File(imagePath).readAsBytes();
@@ -192,15 +233,17 @@ class AiService {
       // 1. Try Ollama (Vision) if configured
       if (_ollama != null) {
         try {
-          debugPrint('Versuche Bild-Analyse mit Ollama...');
+          debugPrint('Versuche Bild-Analyse mit Ollama (Streaming)...');
           final base64Image = base64Encode(bytes);
           final responseText = await _ollama.generate(
             prompt: prompt,
             imagesBase64: [base64Image],
             manualUrl: _ollamaBaseUrl,
+            cancelToken: cancelToken,
           );
           return _parseNutritionResult(responseText, source: 'Ollama');
         } catch (e) {
+          if (e is OperationCancelledException) rethrow;
           debugPrint(
             'Ollama Bild-Analyse fehlgeschlagen: $e. Falle auf Gemini zurück.',
           );
@@ -209,21 +252,30 @@ class AiService {
 
       // 2. Fallback to Gemini
       try {
-        final response = await _model.generateContent([
+        final stream = _model.generateContentStream([
           Content.multi([TextPart(prompt), DataPart('image/jpeg', bytes)]),
         ]);
 
-        final textResult = response.text;
-        if (textResult == null || textResult.isEmpty) {
+        final completeResponse = StringBuffer();
+        await for (final chunk in stream) {
+          if (cancelToken?.isCancelled ?? false) {
+            throw OperationCancelledException();
+          }
+          completeResponse.write(chunk.text);
+        }
+
+        final textResult = completeResponse.toString();
+        if (textResult.isEmpty) {
           throw Exception('KI lieferte leeres Ergebnis.');
         }
 
         return _parseNutritionResult(textResult, source: 'Cloud');
       } catch (e) {
+        if (e is OperationCancelledException) rethrow;
         debugPrint('Error analyzing food image with Gemini: $e');
         throw Exception('KI Analyse fehlgeschlagen: $e');
       }
-    });
+    }, cancelToken);
   }
 
   /// Hilfsmethode zum Parsen des JSON-Results

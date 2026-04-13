@@ -5,6 +5,7 @@ import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
 import 'health_permission_provider.dart';
+import '../services/cancel_token.dart';
 import 'package:flutter/foundation.dart';
 
 final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
@@ -167,7 +168,12 @@ final magnesiumTargetProvider = FutureProvider<double>((ref) async {
   return baseTarget;
 });
 
-final nutritionAiInsightProvider = FutureProvider<String?>((ref) async {
+final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
+  ref,
+) async {
+  final token = CancelToken();
+  ref.onDispose(() => token.cancel());
+
   final nutritionData = await ref.watch(nutritionProvider.future);
 
   if (nutritionData.isEmpty) {
@@ -233,7 +239,7 @@ Beispiel: "Gute Protein-Zufuhr, achte auf das Fett."
 
   final aiService = ref.read(aiServiceProvider);
   try {
-    final response = await aiService.generateText(prompt);
+    final response = await aiService.generateText(prompt, cancelToken: token);
     return response?.trim();
   } catch (e) {
     debugPrint("Error fetching nutrition AI insight: $e");
@@ -265,7 +271,12 @@ final nutritionDetailProvider = FutureProvider<List<DailyNutrition>>((
 
 String? _cachedMacroInsight;
 
-final nutritionMacroInsightProvider = FutureProvider<String?>((ref) async {
+final nutritionMacroInsightProvider = FutureProvider.autoDispose<String?>((
+  ref,
+) async {
+  final token = CancelToken();
+  ref.onDispose(() => token.cancel());
+
   if (_cachedMacroInsight != null &&
       _cachedMacroInsight != 'Nicht genug Daten für Analyse.' &&
       _cachedMacroInsight != 'Analyse fehlgeschlagen.') {
@@ -331,7 +342,7 @@ Gib NUR den blanken Text aus (kein Markdown).
 
   final aiService = ref.read(aiServiceProvider);
   try {
-    final response = await aiService.generateText(prompt);
+    final response = await aiService.generateText(prompt, cancelToken: token);
     _cachedMacroInsight = response?.trim();
     return _cachedMacroInsight;
   } catch (e) {

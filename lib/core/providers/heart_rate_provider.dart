@@ -8,6 +8,7 @@ import 'package:health/health.dart';
 import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'health_permission_provider.dart';
+import '../services/cancel_token.dart';
 
 final healthDataSourceProvider = Provider<HealthRepository>((ref) {
   return LocalHealthDataSource();
@@ -170,7 +171,12 @@ final heartRateDetailProvider = FutureProvider<List<HeartRateData>>((
   return _fetchHeartRateData(ref, 30);
 });
 
-final heartRateInsightProvider = FutureProvider<String>((ref) async {
+final heartRateInsightProvider = FutureProvider.autoDispose<String>((
+  ref,
+) async {
+  final token = CancelToken();
+  ref.onDispose(() => token.cancel());
+
   final heartRates = await ref.watch(heartRateProvider.future);
   final settings = await ref.watch(settingsProvider.future);
 
@@ -202,7 +208,7 @@ Keine Begrüßung. Kein Markdown. Nur der Satz.
 
   final aiService = ref.read(aiServiceProvider);
   try {
-    final response = await aiService.generateText(prompt);
+    final response = await aiService.generateText(prompt, cancelToken: token);
     if (response != null && response.trim().isNotEmpty) {
       return response.trim();
     }

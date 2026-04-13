@@ -4,6 +4,7 @@ import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
 import 'blood_pressure_provider.dart';
 import 'nutrition_provider.dart';
+import '../services/cancel_token.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:math' as math; // Added for math.min and math.max
 
@@ -78,6 +79,9 @@ class AiInsightsNotifier extends AsyncNotifier<AiHealthBriefing?> {
     state = const AsyncLoading();
     final aiService = ref.read(aiServiceProvider);
 
+    final token = CancelToken();
+    ref.onDispose(() => token.cancel());
+
     // Read the settings from the provider
     final settings = await ref.read(settingsProvider.future);
     final dailyTarget = await ref.read(dailyEnergyTargetProvider.future);
@@ -106,7 +110,7 @@ INSIGHT|😴|Schlaf|Ein konkreter Satz über die Schlafqualität.
 ''';
 
     state = await AsyncValue.guard(() async {
-      final rawText = await aiService.generateText(prompt);
+      final rawText = await aiService.generateText(prompt, cancelToken: token);
       if (rawText == null || rawText.isEmpty) {
         throw Exception('Keine Antwort von Gemini erhalten.');
       }
@@ -120,11 +124,16 @@ INSIGHT|😴|Schlaf|Ein konkreter Satz über die Schlafqualität.
 }
 
 final aiInsightsProvider =
-    AsyncNotifierProvider<AiInsightsNotifier, AiHealthBriefing?>(
+    AsyncNotifierProvider.autoDispose<AiInsightsNotifier, AiHealthBriefing?>(
       AiInsightsNotifier.new,
     );
 
-final cardioAiInsightProvider = FutureProvider<String?>((ref) async {
+final cardioAiInsightProvider = FutureProvider.autoDispose<String?>((
+  ref,
+) async {
+  final token = CancelToken();
+  ref.onDispose(() => token.cancel());
+
   final heartRates = await ref.watch(heartRateDetailProvider.future);
   final bpData = await ref.watch(bloodPressureDetailProvider.future);
   final settings = await ref.watch(settingsProvider.future);
@@ -179,7 +188,7 @@ Antworte NUR mit dem Text des Insights (kein Markdown, keine Formatierung).
 
   final aiService = ref.read(aiServiceProvider);
   try {
-    final response = await aiService.generateText(prompt);
+    final response = await aiService.generateText(prompt, cancelToken: token);
     return response?.trim();
   } catch (e) {
     debugPrint("Error fetching cardio AI insight: $e");
