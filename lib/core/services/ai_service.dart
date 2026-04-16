@@ -15,20 +15,26 @@ class AiService {
   final OllamaService? _ollama;
   final String? _ollamaBaseUrl;
 
-  AiService({OllamaService? ollamaService, String? ollamaBaseUrl})
-    : _ollama = ollamaService,
-      _ollamaBaseUrl = ollamaBaseUrl {
-    final apiKey = dotenv.env['GEMINI_API_KEY'];
-    if (apiKey == null || apiKey.isEmpty) {
-      debugPrint('No \$GEMINI_API_KEY environment variable provided.');
-      // Handle missing API key gracefully, or throw an exception if required
+  AiService({
+    OllamaService? ollamaService,
+    String? ollamaBaseUrl,
+    String? apiKey,
+    String? modelName,
+  }) : _ollama = ollamaService,
+       _ollamaBaseUrl = ollamaBaseUrl {
+    final effectiveApiKey = apiKey ?? dotenv.env['GEMINI_API_KEY'];
+    if (effectiveApiKey == null || effectiveApiKey.isEmpty) {
+      debugPrint('No GEMINI_API_KEY environment variable provided.');
     }
 
-    final modelName =
-        dotenv.env['GEMINI_MODEL'] ?? 'gemini-3.1-flash-lite-preview';
+    final effectiveModelName =
+        modelName ??
+        dotenv.env['GEMINI_MODEL'] ??
+        'gemini-3.1-flash-lite-preview';
+
     _model = GenerativeModel(
-      model: modelName,
-      apiKey: apiKey ?? '',
+      model: effectiveModelName,
+      apiKey: effectiveApiKey ?? '',
       generationConfig: GenerationConfig(temperature: 1.0),
     );
   }

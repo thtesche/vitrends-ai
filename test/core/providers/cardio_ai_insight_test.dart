@@ -62,7 +62,7 @@ void main() {
           aiServiceProvider.overrideWithValue(mockAiService),
           settingsProvider.overrideWith(() => MockSettingsNotifier()),
           heartRateDetailProvider.overrideWith(
-            (ref) async => [
+            (ref) => Future.value([
               HeartRateData(
                 60,
                 DateTime.now().subtract(const Duration(days: 2)),
@@ -72,24 +72,31 @@ void main() {
                 DateTime.now().subtract(const Duration(days: 1)),
               ),
               HeartRateData(58, DateTime.now()),
-            ],
+            ]),
           ),
           bloodPressureDetailProvider.overrideWith(
-            (ref) async => [BloodPressureData(120, 80, DateTime.now())],
+            (ref) => Future.value([BloodPressureData(120, 80, DateTime.now())]),
           ),
         ],
       );
 
-      final insight = await container.read(cardioAiInsightProvider.future);
+      final subscription = container.listen(
+        cardioAiInsightProvider,
+        (previous, next) {},
+        fireImmediately: true,
+      );
 
-      expect(insight, "Analysierter Cardio-Insight.");
-      // In 2026, birth year 1990 means 36 years old
+      final result = await container.read(cardioAiInsightProvider.future);
+
+      expect(result, "Analysierter Cardio-Insight.");
       expect(mockAiService.lastPrompt, contains("Alter: 36 Jahre"));
-      // BMI: 75 / (1.75 * 1.75) = 75 / 3.0625 = 24.489... -> 24.5
       expect(mockAiService.lastPrompt, contains("BMI: 24.5"));
       expect(mockAiService.lastPrompt, contains("Durchschnitt 61 bpm"));
       expect(mockAiService.lastPrompt, contains("Bereich 58-65 bpm"));
       expect(mockAiService.lastPrompt, contains("Blutdruck: 120/80 mmHg"));
+
+      subscription.close();
+      container.dispose();
     });
 
     test('returns null if no data is available', () async {
@@ -99,14 +106,23 @@ void main() {
         overrides: [
           aiServiceProvider.overrideWithValue(mockAiService),
           settingsProvider.overrideWith(() => MockSettingsNotifier()),
-          heartRateDetailProvider.overrideWith((ref) async => []),
-          bloodPressureDetailProvider.overrideWith((ref) async => []),
+          heartRateDetailProvider.overrideWith((ref) => Future.value([])),
+          bloodPressureDetailProvider.overrideWith((ref) => Future.value([])),
         ],
       );
 
-      final insight = await container.read(cardioAiInsightProvider.future);
+      final subscription = container.listen(
+        cardioAiInsightProvider,
+        (previous, next) {},
+        fireImmediately: true,
+      );
 
-      expect(insight, isNull);
+      final result = await container.read(cardioAiInsightProvider.future);
+
+      expect(result, isNull);
+
+      subscription.close();
+      container.dispose();
     });
   });
 }

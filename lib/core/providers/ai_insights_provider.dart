@@ -138,9 +138,9 @@ final cardioAiInsightProvider = FutureProvider.autoDispose<String?>((
   final bpDataAsync = ref.watch(bloodPressureDetailProvider);
   final settingsAsync = ref.watch(settingsProvider);
 
-  if (heartRatesAsync.isLoading ||
-      bpDataAsync.isLoading ||
-      settingsAsync.isLoading) {
+  if (heartRatesAsync is AsyncLoading ||
+      bpDataAsync is AsyncLoading ||
+      settingsAsync is AsyncLoading) {
     return null;
   }
 
