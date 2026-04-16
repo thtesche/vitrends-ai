@@ -3,8 +3,6 @@ import 'package:vitrends_ai/core/services/ai_service.dart';
 import 'package:vitrends_ai/core/services/ollama_service.dart';
 import 'package:vitrends_ai/core/services/cancel_token.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'dart:async';
 
 class MockOllamaService extends Mock implements OllamaService {}
 
