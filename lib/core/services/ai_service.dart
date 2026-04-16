@@ -9,9 +9,10 @@ import 'dart:convert';
 import 'dart:io';
 import '../../domain/models/nutrition_result.dart';
 import '../providers/settings_provider.dart';
+import 'gemini_service.dart';
 
 class AiService {
-  late final GenerativeModel _model;
+  final GeminiService _gemini;
   final OllamaService? _ollama;
   final String? _ollamaBaseUrl;
 
@@ -20,23 +21,24 @@ class AiService {
     String? ollamaBaseUrl,
     String? apiKey,
     String? modelName,
+    GeminiService? geminiService,
   }) : _ollama = ollamaService,
-       _ollamaBaseUrl = ollamaBaseUrl {
-    final effectiveApiKey = apiKey ?? dotenv.env['GEMINI_API_KEY'];
-    if (effectiveApiKey == null || effectiveApiKey.isEmpty) {
+       _ollamaBaseUrl = ollamaBaseUrl,
+       _gemini =
+           geminiService ??
+           GeminiService(
+             GenerativeModel(
+               model:
+                   modelName ??
+                   dotenv.env['GEMINI_MODEL'] ??
+                   'gemini-3.1-flash-lite-preview',
+               apiKey: apiKey ?? dotenv.env['GEMINI_API_KEY'] ?? '',
+               generationConfig: GenerationConfig(temperature: 1.0),
+             ),
+           ) {
+    if ((apiKey ?? dotenv.env['GEMINI_API_KEY']) == null) {
       debugPrint('No GEMINI_API_KEY environment variable provided.');
     }
-
-    final effectiveModelName =
-        modelName ??
-        dotenv.env['GEMINI_MODEL'] ??
-        'gemini-3.1-flash-lite-preview';
-
-    _model = GenerativeModel(
-      model: effectiveModelName,
-      apiKey: effectiveApiKey ?? '',
-      generationConfig: GenerationConfig(temperature: 1.0),
-    );
   }
 
   // Default options for Ollama (mapping from Gemini config)
@@ -102,7 +104,7 @@ class AiService {
 
       // 2. Fallback to Gemini
       try {
-        final stream = _model.generateContentStream([Content.text(prompt)]);
+        final stream = _gemini.generateContentStream([Content.text(prompt)]);
         final completeResponse = StringBuffer();
 
         await for (final chunk in stream) {
@@ -156,7 +158,7 @@ class AiService {
 
       // 2. Fallback to Gemini
       try {
-        final stream = _model.generateContentStream(contents);
+        final stream = _gemini.generateContentStream(contents);
         final completeResponse = StringBuffer();
 
         await for (final chunk in stream) {
@@ -281,7 +283,7 @@ class AiService {
 
       // 2. Fallback to Gemini
       try {
-        final stream = _model.generateContentStream(
+        final stream = _gemini.generateContentStream(
           [
             Content.multi([TextPart(prompt), DataPart('image/jpeg', bytes)]),
           ],

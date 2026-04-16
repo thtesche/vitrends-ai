@@ -1,3 +1,5 @@
+import 'package:vitrends_ai/core/services/gemini_service.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vitrends_ai/core/services/ai_service.dart';
 import 'package:vitrends_ai/core/services/ollama_service.dart';
@@ -6,16 +8,21 @@ import 'package:mocktail/mocktail.dart';
 
 class MockOllamaService extends Mock implements OllamaService {}
 
+class MockGeminiService extends Mock implements GeminiService {}
+
 void main() {
   late AiService aiService;
   late MockOllamaService mockOllama;
+  late MockGeminiService mockGemini;
 
   setUpAll(() async {
     registerFallbackValue(CancelToken());
+    registerFallbackValue(GenerationConfig());
   });
 
   setUp(() {
     mockOllama = MockOllamaService();
+    mockGemini = MockGeminiService();
   });
 
   group('AiService Tests', () {
@@ -23,6 +30,7 @@ void main() {
       aiService = AiService(
         ollamaService: mockOllama,
         ollamaBaseUrl: 'http://localhost:11434',
+        geminiService: mockGemini,
         apiKey: 'test_key',
         modelName: 'test_model',
       );
@@ -54,6 +62,7 @@ void main() {
     test('generateText falls back to Gemini if Ollama fails', () async {
       aiService = AiService(
         ollamaService: mockOllama,
+        geminiService: mockGemini,
         apiKey: 'test_key',
         modelName: 'test_model',
       );
@@ -67,7 +76,25 @@ void main() {
         ),
       ).thenThrow(Exception('Ollama connection failed'));
 
-      // This will try Gemini and likely return null in test env
+      // Create a real response object since we can't mock the final class
+      // In a real scenario, you'd need to mock the stream or use a fake
+      final responseObj = GenerateContentResponse([
+        Candidate(
+          Content.model([TextPart('Gemini Response')]),
+          null,
+          null,
+          null,
+          null,
+        ),
+      ], null);
+
+      when(
+        () => mockGemini.generateContentStream(
+          any(),
+          generationConfig: any(named: 'generationConfig'),
+        ),
+      ).thenAnswer((_) => Stream.fromIterable([responseObj]));
+
       final response = await aiService.generateText('Hello');
 
       verify(
@@ -79,12 +106,13 @@ void main() {
         ),
       ).called(1);
 
-      expect(response, isNull);
+      expect(response, 'Gemini Response');
     });
 
     test('Cancellation token stops request', () async {
       aiService = AiService(
         ollamaService: mockOllama,
+        geminiService: mockGemini,
         apiKey: 'test_key',
         modelName: 'test_model',
       );

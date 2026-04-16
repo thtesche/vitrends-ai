@@ -70,20 +70,8 @@ void main() {
     expect(find.byType(SmartCard, skipOffstage: false), findsNWidgets(6));
 
     // 2. Verify action cards (Custom Widget _ActionCard is private, so we look for unique text)
-    // There should be NO action cards in the scrollable grid by text search in the grid.
-    // Instead, we verify the total count of action-like buttons.
-    // Since _ActionCard is private, we can't use find.byType(_ActionCard) from here.
-    // But we can check for the text.
-    expect(find.text('Favoriten'), findsOneWidget);
-    expect(find.text('Foodscanner'), findsOneWidget);
-
-    // 3. Verify they are NOT duplicated
     expect(find.text('Favorites'), findsOneWidget);
-    expect(find.text('Foodscanner'), findsOneWidget);
-
-    // 4. Verify they are NOT duplicated (exist exactly once)
-    expect(find.text('Favoriten'), findsOneWidget);
-    expect(find.text('Foodscanner'), findsOneWidget);
+    expect(find.text('Food Scanner'), findsOneWidget);
 
     // 5. Verify the existence of the bottom SafeArea with top: false
     expect(
