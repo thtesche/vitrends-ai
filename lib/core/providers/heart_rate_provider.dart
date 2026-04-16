@@ -177,8 +177,15 @@ final heartRateInsightProvider = FutureProvider.autoDispose<String>((
   final token = CancelToken();
   ref.onDispose(() => token.cancel());
 
-  final heartRates = await ref.watch(heartRateProvider.future);
-  final settings = await ref.watch(settingsProvider.future);
+  final heartRateAsync = ref.watch(heartRateProvider);
+  final settingsAsync = ref.watch(settingsProvider);
+
+  if (heartRateAsync.isLoading || settingsAsync.isLoading) {
+    return 'Analysiere Daten...';
+  }
+
+  final heartRates = heartRateAsync.value ?? [];
+  final settings = settingsAsync.value ?? UserSettings();
 
   if (heartRates.isEmpty) {
     return 'Keine Herzfrequenzdaten verfügbar zur Analyse.';

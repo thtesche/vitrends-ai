@@ -167,11 +167,12 @@ class OllamaService {
   }
 
   /// Nutzt den /api/chat Endpoint für strukturierte Konversationen.
-  Future<String> chat({
+  Future<(String, Duration?)> chat({
     required List<Map<String, dynamic>> messages,
     Map<String, dynamic>? options,
     String? manualUrl,
     CancelToken? cancelToken,
+    void Function(String)? onThinking,
   }) async {
     final baseUrl = await discoverOllamaUrl(manualUrl: manualUrl);
     if (baseUrl == null) {
@@ -189,7 +190,7 @@ class OllamaService {
     final modelName = await _selectModel(hasImages: hasImages);
 
     final chatUrl = Uri.parse('$baseUrl/api/chat');
-    final payload = {
+    final payload = <String, dynamic>{
       "model": modelName,
       "messages": messages,
       "stream": true,
@@ -217,6 +218,9 @@ class OllamaService {
       }
 
       final completeResponse = StringBuffer();
+      final thinkingBuffer = StringBuffer();
+      bool isThinking = false;
+      Duration? totalDuration;
 
       await for (final line
           in response.stream
@@ -230,14 +234,50 @@ class OllamaService {
 
         try {
           final chunk = jsonDecode(line);
-          // Bei /api/chat ist der Text in message['content']
           final message = chunk['message'] as Map<String, dynamic>?;
-          final text = message?['content'] as String?;
 
-          if (text != null) {
-            completeResponse.write(text);
+          // 1. Check for official 'thinking' field
+          final officialThinking = message?['thinking'] as String?;
+          if (officialThinking != null && officialThinking.isNotEmpty) {
+            thinkingBuffer.write(officialThinking);
+            onThinking?.call(thinkingBuffer.toString());
           }
+
+          // 2. Check for content and handle manual <think> tags fallback
+          final text = message?['content'] as String?;
+          if (text != null) {
+            String remainingText = text;
+
+            // Simple state machine to catch <think> and </think> tags
+            if (!isThinking && remainingText.contains('<think>')) {
+              isThinking = true;
+              final parts = remainingText.split('<think>');
+              if (parts[0].isNotEmpty) completeResponse.write(parts[0]);
+              remainingText = parts.length > 1 ? parts[1] : '';
+            }
+
+            if (isThinking && remainingText.contains('</think>')) {
+              isThinking = false;
+              final parts = remainingText.split('</think>');
+              thinkingBuffer.write(parts[0]);
+              onThinking?.call(thinkingBuffer.toString());
+              remainingText = parts.length > 1 ? parts[1] : '';
+            }
+
+            if (isThinking) {
+              thinkingBuffer.write(remainingText);
+              onThinking?.call(thinkingBuffer.toString());
+            } else {
+              completeResponse.write(remainingText);
+            }
+          }
+
+          // 3. Extract total_duration from final chunk (nanos)
           if (chunk['done'] == true) {
+            final nanos = chunk['total_duration'] as int?;
+            if (nanos != null) {
+              totalDuration = Duration(microseconds: nanos ~/ 1000);
+            }
             break;
           }
         } catch (e) {
@@ -247,7 +287,7 @@ class OllamaService {
         }
       }
 
-      return completeResponse.toString();
+      return (completeResponse.toString(), totalDuration);
     } on TimeoutException catch (_) {
       debugPrint('Ollama Timeout nach 120 Sekunden erreicht.');
       throw Exception(
@@ -273,7 +313,7 @@ class OllamaService {
     CancelToken? cancelToken,
   }) async {
     // Wir leiten jetzt intern auf chat um, um den Code zu vereinheitlichen
-    return chat(
+    final (content, _) = await chat(
       messages: [
         {
           "role": "user",
@@ -284,6 +324,7 @@ class OllamaService {
       manualUrl: manualUrl,
       cancelToken: cancelToken,
     );
+    return content;
   }
 
   /// Führt einen einfachen HTTP-Ping (Generierung) durch

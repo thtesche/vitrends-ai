@@ -77,7 +77,7 @@ class AiService {
       if (_ollama != null) {
         try {
           debugPrint('Versuche Text-Generierung mit Ollama (Streaming)...');
-          return await _ollama.chat(
+          final (content, _) = await _ollama.chat(
             messages: [
               {"role": "user", "content": prompt},
             ],
@@ -85,6 +85,7 @@ class AiService {
             manualUrl: _ollamaBaseUrl,
             cancelToken: cancelToken,
           );
+          return content;
         } catch (e) {
           if (e is OperationCancelledException) rethrow;
           debugPrint(
@@ -132,12 +133,13 @@ class AiService {
             return {"role": role, "content": text};
           }).toList();
 
-          return await _ollama.chat(
+          final (content, _) = await _ollama.chat(
             messages: ollamaMessages,
             options: _getOllamaOptions(),
             manualUrl: _ollamaBaseUrl,
             cancelToken: cancelToken,
           );
+          return content;
         } catch (e) {
           if (e is OperationCancelledException) rethrow;
           debugPrint(
@@ -173,8 +175,10 @@ class AiService {
     String? additionalContext,
     String? previousResultName,
     CancelToken? cancelToken,
+    void Function(String)? onThinking,
   }) async {
     return _synchronized(() async {
+      final stopwatch = Stopwatch()..start();
       final bytes = await File(imagePath).readAsBytes();
 
       String preferenceText = '';
@@ -242,7 +246,7 @@ class AiService {
         try {
           debugPrint('Versuche Bild-Analyse mit Ollama (Streaming)...');
           final base64Image = base64Encode(bytes);
-          final responseText = await _ollama.chat(
+          final (responseText, apiDuration) = await _ollama.chat(
             messages: [
               {
                 "role": "user",
@@ -253,8 +257,14 @@ class AiService {
             options: _getOllamaOptions(),
             manualUrl: _ollamaBaseUrl,
             cancelToken: cancelToken,
+            onThinking: onThinking,
           );
-          return _parseNutritionResult(responseText, source: 'Ollama');
+          final duration = apiDuration ?? stopwatch.elapsed;
+          return _parseNutritionResult(
+            responseText,
+            source: 'Ollama',
+            duration: duration,
+          );
         } catch (e) {
           if (e is OperationCancelledException) rethrow;
           debugPrint(
@@ -280,15 +290,21 @@ class AiService {
           if (cancelToken?.isCancelled ?? false) {
             throw OperationCancelledException();
           }
+          // Note: Full thinking parsing for Gemini can be added here if needed.
           completeResponse.write(chunk.text);
         }
 
+        final duration = stopwatch.elapsed;
         final textResult = completeResponse.toString();
         if (textResult.isEmpty) {
           throw Exception('KI lieferte leeres Ergebnis.');
         }
 
-        return _parseNutritionResult(textResult, source: 'Cloud');
+        return _parseNutritionResult(
+          textResult,
+          source: 'Cloud',
+          duration: duration,
+        );
       } catch (e) {
         if (e is OperationCancelledException) rethrow;
         debugPrint('Error analyzing food image with Gemini: $e');
@@ -298,7 +314,11 @@ class AiService {
   }
 
   /// Hilfsmethode zum Parsen des JSON-Results
-  NutritionResult? _parseNutritionResult(String textResult, {String? source}) {
+  NutritionResult? _parseNutritionResult(
+    String textResult, {
+    String? source,
+    Duration? duration,
+  }) {
     // Clean up the text to ensure it's valid JSON (find first { and last })
     String cleanJson = textResult;
     final startIndex = cleanJson.indexOf('{');
@@ -313,6 +333,6 @@ class AiService {
     debugPrint('DEBUG: Cleaned AI Response: $cleanJson');
     final Map<String, dynamic> jsonMap = jsonDecode(cleanJson);
     final result = NutritionResult.fromJson(jsonMap);
-    return result.copyWith(aiSource: source);
+    return result.copyWith(aiSource: source, analysisDuration: duration);
   }
 }

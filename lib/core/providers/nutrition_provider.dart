@@ -174,7 +174,16 @@ final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
   final token = CancelToken();
   ref.onDispose(() => token.cancel());
 
-  final nutritionData = await ref.watch(nutritionProvider.future);
+  final nutritionAsync = ref.watch(nutritionProvider);
+  final historicalTargetsAsync = ref.watch(historicalEnergyTargetsProvider);
+
+  // If still loading, return a loading indicator or wait
+  if (nutritionAsync.isLoading || historicalTargetsAsync.isLoading) {
+    return null; // Return null while loading to show a shimmer or empty state
+  }
+
+  final nutritionData = nutritionAsync.value ?? [];
+  final historicalTargets = historicalTargetsAsync.value ?? [];
 
   if (nutritionData.isEmpty) {
     return 'Nicht genug Daten für Analyse.';
@@ -209,9 +218,6 @@ final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
   // Very loose check - if average is basically 0, skip
   if (avgKcal < 10) return 'Nicht genug Daten für Analyse.';
 
-  final historicalTargets = await ref.watch(
-    historicalEnergyTargetsProvider.future,
-  );
   final fullDaysTargets = historicalTargets.length > 1
       ? historicalTargets.sublist(0, historicalTargets.length - 1)
       : historicalTargets;
@@ -277,14 +283,21 @@ final nutritionMacroInsightProvider = FutureProvider.autoDispose<String?>((
   final token = CancelToken();
   ref.onDispose(() => token.cancel());
 
+  final nutritionAsync = ref.watch(nutritionDetailProvider);
+  final heartRateAsync = ref.watch(heartRateDetailProvider);
+
+  if (nutritionAsync.isLoading || heartRateAsync.isLoading) {
+    return null;
+  }
+
   if (_cachedMacroInsight != null &&
       _cachedMacroInsight != 'Nicht genug Daten für Analyse.' &&
       _cachedMacroInsight != 'Analyse fehlgeschlagen.') {
     return _cachedMacroInsight;
   }
 
-  final nutritionData = await ref.watch(nutritionDetailProvider.future);
-  final heartRateData = await ref.watch(heartRateDetailProvider.future);
+  final nutritionData = nutritionAsync.value ?? [];
+  final heartRateData = heartRateAsync.value ?? [];
 
   if (nutritionData.isEmpty) {
     return 'Nicht genug Daten für Analyse.';

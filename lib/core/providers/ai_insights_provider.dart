@@ -134,9 +134,19 @@ final cardioAiInsightProvider = FutureProvider.autoDispose<String?>((
   final token = CancelToken();
   ref.onDispose(() => token.cancel());
 
-  final heartRates = await ref.watch(heartRateDetailProvider.future);
-  final bpData = await ref.watch(bloodPressureDetailProvider.future);
-  final settings = await ref.watch(settingsProvider.future);
+  final heartRatesAsync = ref.watch(heartRateDetailProvider);
+  final bpDataAsync = ref.watch(bloodPressureDetailProvider);
+  final settingsAsync = ref.watch(settingsProvider);
+
+  if (heartRatesAsync.isLoading ||
+      bpDataAsync.isLoading ||
+      settingsAsync.isLoading) {
+    return null;
+  }
+
+  final heartRates = heartRatesAsync.value ?? [];
+  final bpData = bpDataAsync.value ?? [];
+  final settings = settingsAsync.value ?? UserSettings();
 
   if (heartRates.isEmpty && bpData.isEmpty) {
     return null;

@@ -30,10 +30,11 @@ class MockAiService implements AiService {
   @override
   Future<NutritionResult?> analyzeFoodImage(
     String imagePath, {
-    DietaryPreference? dietaryPreference,
     String? additionalContext,
-    String? previousResultName,
     CancelToken? cancelToken,
+    DietaryPreference? dietaryPreference,
+    void Function(String)? onThinking,
+    String? previousResultName,
   }) async => null;
 }
 

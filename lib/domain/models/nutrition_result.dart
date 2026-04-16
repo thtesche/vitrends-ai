@@ -50,6 +50,8 @@ class NutritionResult {
   final bool hasProcessed; // For internal usage
   @JsonKey(includeFromJson: false, includeToJson: false)
   final String? aiSource;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final Duration? analysisDuration;
 
   const NutritionResult({
     required this.name,
@@ -97,6 +99,7 @@ class NutritionResult {
     required this.isMainMeal,
     this.hasProcessed = false,
     this.aiSource,
+    this.analysisDuration,
   });
 
   factory NutritionResult.fromJson(Map<String, dynamic> json) =>
@@ -150,6 +153,7 @@ class NutritionResult {
     bool? isMainMeal,
     bool? hasProcessed,
     String? aiSource,
+    Duration? analysisDuration,
   }) {
     return NutritionResult(
       name: name ?? this.name,
@@ -197,6 +201,7 @@ class NutritionResult {
       isMainMeal: isMainMeal ?? this.isMainMeal,
       hasProcessed: hasProcessed ?? this.hasProcessed,
       aiSource: aiSource ?? this.aiSource,
+      analysisDuration: analysisDuration ?? this.analysisDuration,
     );
   }
 }

@@ -39,6 +39,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
   String? _errorMessage;
   final _refineController = TextEditingController();
   bool _saveAsFavoriteDish = false;
+  String _thinkingText = '';
 
   int? _activePendingScanId;
   DateTime? _activeCreatedAt;
@@ -102,6 +103,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       _isAnalyzing = true;
       _analysisResult = null;
       _errorMessage = null;
+      _thinkingText = '';
     });
 
     try {
@@ -116,6 +118,13 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         additionalContext: extraInfo,
         previousResultName: previousResultName,
         cancelToken: _analysisCancelToken,
+        onThinking: (text) {
+          if (mounted) {
+            setState(() {
+              _thinkingText = text;
+            });
+          }
+        },
       );
 
       debugPrint(
@@ -502,6 +511,44 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                               const CircularProgressIndicator(
                                 color: ViTrendsTheme.electricBlue,
                               ),
+                              if (_thinkingText.isNotEmpty) ...[
+                                const SizedBox(height: 24),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 32,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: ViTrendsTheme.electricBlue
+                                          .withValues(alpha: 0.05),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: ViTrendsTheme.electricBlue
+                                            .withValues(alpha: 0.1),
+                                      ),
+                                    ),
+                                    constraints: const BoxConstraints(
+                                      maxHeight: 200,
+                                    ),
+                                    child: SingleChildScrollView(
+                                      reverse: true,
+                                      child: Text(
+                                        _thinkingText,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontStyle: FontStyle.italic,
+                                          color: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.color
+                                              ?.withValues(alpha: 0.7),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 24),
                               TextButton.icon(
                                 onPressed: () {
@@ -703,7 +750,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        'Quelle: ${_analysisResult!.aiSource == 'Cloud' ? 'ViTrends Cloud (Gemini)' : 'Lokale KI (Ollama)'}',
+                                        'Quelle: ${_analysisResult!.aiSource == 'Cloud' ? 'ViTrends Cloud (Gemini)' : 'Lokale KI (Ollama)'}${_analysisResult!.analysisDuration != null ? ' • ${_analysisResult!.analysisDuration!.inMilliseconds / 1000}s' : ''}',
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontStyle: FontStyle.italic,
