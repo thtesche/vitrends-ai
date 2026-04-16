@@ -29,13 +29,13 @@ class AiService {
     _model = GenerativeModel(
       model: modelName,
       apiKey: apiKey ?? '',
-      generationConfig: GenerationConfig(
-        // Note: ThinkingConfig is not yet supported in the current version of
-        // google_generative_ai (0.4.7). We use a refined prompt to achieve
-        // high-level reasoning.
-        temperature: 1.0,
-      ),
+      generationConfig: GenerationConfig(temperature: 1.0),
     );
+  }
+
+  // Standard-Optionen für Ollama (Mapping von Gemini-Config)
+  Map<String, dynamic> _getOllamaOptions() {
+    return {"temperature": 1.0};
   }
 
   // Sperre, um sicherzustellen, dass nur eine KI-Anfrage gleichzeitig läuft.
@@ -77,8 +77,11 @@ class AiService {
       if (_ollama != null) {
         try {
           debugPrint('Versuche Text-Generierung mit Ollama (Streaming)...');
-          return await _ollama.generate(
-            prompt: prompt,
+          return await _ollama.chat(
+            messages: [
+              {"role": "user", "content": prompt},
+            ],
+            options: _getOllamaOptions(),
             manualUrl: _ollamaBaseUrl,
             cancelToken: cancelToken,
           );
@@ -120,14 +123,18 @@ class AiService {
       if (_ollama != null) {
         try {
           debugPrint('Versuche Content-Generierung mit Ollama (Streaming)...');
-          final fullPrompt = contents
-              .map(
-                (c) =>
-                    c.parts.whereType<TextPart>().map((p) => p.text).join('\n'),
-              )
-              .join('\n');
-          return await _ollama.generate(
-            prompt: fullPrompt,
+          final ollamaMessages = contents.map((c) {
+            final role = c.role == 'model' ? 'assistant' : 'user';
+            final text = c.parts
+                .whereType<TextPart>()
+                .map((p) => p.text)
+                .join('\n');
+            return {"role": role, "content": text};
+          }).toList();
+
+          return await _ollama.chat(
+            messages: ollamaMessages,
+            options: _getOllamaOptions(),
             manualUrl: _ollamaBaseUrl,
             cancelToken: cancelToken,
           );
@@ -235,9 +242,15 @@ class AiService {
         try {
           debugPrint('Versuche Bild-Analyse mit Ollama (Streaming)...');
           final base64Image = base64Encode(bytes);
-          final responseText = await _ollama.generate(
-            prompt: prompt,
-            imagesBase64: [base64Image],
+          final responseText = await _ollama.chat(
+            messages: [
+              {
+                "role": "user",
+                "content": prompt,
+                "images": [base64Image],
+              },
+            ],
+            options: _getOllamaOptions(),
             manualUrl: _ollamaBaseUrl,
             cancelToken: cancelToken,
           );
@@ -252,9 +265,15 @@ class AiService {
 
       // 2. Fallback to Gemini
       try {
-        final stream = _model.generateContentStream([
-          Content.multi([TextPart(prompt), DataPart('image/jpeg', bytes)]),
-        ]);
+        final stream = _model.generateContentStream(
+          [
+            Content.multi([TextPart(prompt), DataPart('image/jpeg', bytes)]),
+          ],
+          generationConfig: GenerationConfig(
+            responseMimeType: 'application/json',
+            temperature: 1.0,
+          ),
+        );
 
         final completeResponse = StringBuffer();
         await for (final chunk in stream) {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -123,24 +124,11 @@ class OllamaService {
     return null;
   }
 
-  /// Generiert eine Antwort basierend auf einem Prompt und optionalen Bildern (Base64).
-  /// Nutzt HTTP-Streaming für bessere Abbrechbarkeit.
-  Future<String> generate({
-    required String prompt,
-    List<String>? imagesBase64,
-    String? manualUrl,
-    CancelToken? cancelToken,
-  }) async {
-    final baseUrl = await discoverOllamaUrl(manualUrl: manualUrl);
-    if (baseUrl == null) {
-      throw Exception('Ollama nicht erreichbar.');
-    }
+  /// Wählt ein passendes Modell aus der Liste der verfügbaren Modelle.
+  Future<String> _selectModel({bool hasImages = false}) async {
+    final baseUrl = await discoverOllamaUrl();
+    if (baseUrl == null) throw Exception('Ollama nicht erreichbar.');
 
-    if (cancelToken?.isCancelled ?? false) {
-      throw OperationCancelledException();
-    }
-
-    // 1. Modelle abfragen
     final tagsResponse = await http.get(Uri.parse('$baseUrl/api/tags'));
     if (tagsResponse.statusCode != 200) {
       throw Exception('Fehler beim Abfragen der Modelle');
@@ -153,60 +141,76 @@ class OllamaService {
       throw Exception('Keine Modelle in Ollama installiert.');
     }
 
-    // 2. Modell auswählen
-    String modelName = models[0]['name'] as String;
-
-    final hasImages = imagesBase64 != null && imagesBase64.isNotEmpty;
-
+    String? selectedModel;
     if (hasImages) {
       final visionModel = models.firstWhere(
         (m) =>
             (m['name'] as String).contains('llava') ||
             (m['name'] as String).contains('moondream') ||
+            (m['name'] as String).contains('bakllava') ||
             (m['name'] as String).contains('gemma'),
         orElse: () => null,
       );
-      if (visionModel != null) {
-        modelName = visionModel['name'];
-        debugPrint(
-          'Nutze Vision-kompatibles Modell für Bildanalyse: $modelName',
-        );
-      }
-    } else {
+      selectedModel = visionModel?['name'];
+    }
+
+    // Fallback oder Standard-Textmodell (Gemma bevorzugt)
+    if (selectedModel == null) {
       final gemmaModel = models.firstWhere(
         (m) => (m['name'] as String).contains('gemma'),
         orElse: () => null,
       );
-      if (gemmaModel != null) {
-        modelName = gemmaModel['name'];
-        debugPrint('Nutze Gemma-Modell für Text: $modelName');
-      }
+      selectedModel = gemmaModel?['name'] ?? models[0]['name'];
     }
 
-    final generateUrl = Uri.parse('$baseUrl/api/generate');
+    return selectedModel!;
+  }
+
+  /// Nutzt den /api/chat Endpoint für strukturierte Konversationen.
+  Future<String> chat({
+    required List<Map<String, dynamic>> messages,
+    Map<String, dynamic>? options,
+    String? manualUrl,
+    CancelToken? cancelToken,
+  }) async {
+    final baseUrl = await discoverOllamaUrl(manualUrl: manualUrl);
+    if (baseUrl == null) {
+      throw Exception('Ollama nicht erreichbar.');
+    }
+
+    if (cancelToken?.isCancelled ?? false) {
+      throw OperationCancelledException();
+    }
+
+    // Prüfen, ob Bilder in den Nachrichten sind
+    final hasImages = messages.any(
+      (m) => m['images'] != null && (m['images'] as List).isNotEmpty,
+    );
+    final modelName = await _selectModel(hasImages: hasImages);
+
+    final chatUrl = Uri.parse('$baseUrl/api/chat');
     final payload = {
       "model": modelName,
-      "prompt": prompt,
-      "stream": true, // Aktiviert Streaming
-      if (imagesBase64 != null && imagesBase64.isNotEmpty)
-        "images": imagesBase64,
+      "messages": messages,
+      "stream": true,
+      if (options != null) "options": options,
     };
 
     final client = http.Client();
-    final request = http.StreamedRequest('POST', generateUrl);
+    final request = http.StreamedRequest('POST', chatUrl);
     request.headers['Content-Type'] = 'application/json';
     request.sink.add(utf8.encode(jsonEncode(payload)));
     request.sink.close();
 
     cancelToken?.onCancel = () {
-      debugPrint('Ollama Anfrage wird abgebrochen...');
+      debugPrint('Ollama Chat-Anfrage wird abgebrochen...');
       client.close();
     };
 
     try {
       final response = await client
           .send(request)
-          .timeout(const Duration(seconds: 45));
+          .timeout(const Duration(seconds: 120)); // Erhöht auf 120 Sekunden
 
       if (response.statusCode != 200) {
         throw Exception('Ollama API Fehler: ${response.statusCode}');
@@ -226,7 +230,10 @@ class OllamaService {
 
         try {
           final chunk = jsonDecode(line);
-          final text = chunk['response'] as String?;
+          // Bei /api/chat ist der Text in message['content']
+          final message = chunk['message'] as Map<String, dynamic>?;
+          final text = message?['content'] as String?;
+
           if (text != null) {
             completeResponse.write(text);
           }
@@ -234,19 +241,49 @@ class OllamaService {
             break;
           }
         } catch (e) {
-          debugPrint('Fehler beim Parsen des Ollama-Chunks: $e\nLine: $line');
+          debugPrint(
+            'Fehler beim Parsen des Ollama-Chat-Chunks: $e\nLine: $line',
+          );
         }
       }
 
       return completeResponse.toString();
-    } on http.ClientException catch (_) {
+    } on TimeoutException catch (_) {
+      debugPrint('Ollama Timeout nach 120 Sekunden erreicht.');
+      throw Exception(
+        'Ollama Timeout: Das Modell hat zu lange zum Antworten gebraucht.',
+      );
+    } on http.ClientException catch (e) {
       if (cancelToken?.isCancelled ?? false) {
         throw OperationCancelledException();
       }
+      debugPrint('Ollama ClientException: $e');
       rethrow;
     } finally {
       client.close();
     }
+  }
+
+  /// Generiert eine Antwort basierend auf einem Prompt und optionalen Bildern (Base64).
+  /// Veraltet: bitte stattdessen [chat] nutzen.
+  Future<String> generate({
+    required String prompt,
+    List<String>? imagesBase64,
+    String? manualUrl,
+    CancelToken? cancelToken,
+  }) async {
+    // Wir leiten jetzt intern auf chat um, um den Code zu vereinheitlichen
+    return chat(
+      messages: [
+        {
+          "role": "user",
+          "content": prompt,
+          if (imagesBase64 != null) "images": imagesBase64,
+        },
+      ],
+      manualUrl: manualUrl,
+      cancelToken: cancelToken,
+    );
   }
 
   /// Führt einen einfachen HTTP-Ping (Generierung) durch
