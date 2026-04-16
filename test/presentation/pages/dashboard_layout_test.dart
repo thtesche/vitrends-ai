@@ -57,7 +57,7 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: [Locale('de'), Locale('en')],
-          locale: Locale('de'),
+          locale: const Locale('en'),
           home: ViTrendsDashboardPage(),
         ),
       ),
@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 1. Verify health metric cards (SmartCard)
-    // There should be exactly 6 (Ruhepuls, Aktivität, Schlaf, Ernährung, Wasser, Körper)
+    // There should be exactly 6 (Resting Heart Rate, Activity, Sleep, Nutrition, Water, Body)
     expect(find.byType(SmartCard, skipOffstage: false), findsNWidgets(6));
 
     // 2. Verify action cards (Custom Widget _ActionCard is private, so we look for unique text)
@@ -78,7 +78,7 @@ void main() {
     expect(find.text('Foodscanner'), findsOneWidget);
 
     // 3. Verify they are NOT duplicated
-    expect(find.text('Favoriten'), findsOneWidget);
+    expect(find.text('Favorites'), findsOneWidget);
     expect(find.text('Foodscanner'), findsOneWidget);
 
     // 4. Verify they are NOT duplicated (exist exactly once)

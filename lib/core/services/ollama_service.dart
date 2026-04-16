@@ -10,10 +10,10 @@ class OllamaService {
   static String? _cachedUrl;
   static Future<String?>? _discoveryFuture;
 
-  /// Ermittelt die Basis-URL anhand der .env ODER durch einen Netzwerkscan.
+  /// Determines the base URL from .env OR through a network scan.
   Future<String?> discoverOllamaUrl({String? manualUrl}) async {
     if (manualUrl != null && manualUrl.isNotEmpty) {
-      debugPrint('Nutze manuelle Ollama URL: $manualUrl');
+      debugPrint('Using manual Ollama URL: $manualUrl');
       return manualUrl;
     }
 
@@ -21,9 +21,9 @@ class OllamaService {
       return _cachedUrl;
     }
 
-    // Wenn bereits ein Scan läuft, hänge dich an diesen an
+    // If a scan is already running, attach to it
     if (_discoveryFuture != null) {
-      debugPrint('Warte auf laufenden Netzwerk-Scan...');
+      debugPrint('Waiting for current network scan...');
       return _discoveryFuture;
     }
 
@@ -63,13 +63,13 @@ class OllamaService {
         }
       }
     } catch (e) {
-      debugPrint('Fehler beim Netzwerk-Scan: $e');
+      debugPrint('Error during network scan: $e');
     }
 
     return null;
   }
 
-  /// Scannt das C-Klasse Subnetz (1-254) nach Port 11434
+  /// Scans the C-Class subnet (1-254) for port 11434
   Future<String?> _scanLocalSubnet(String ip) async {
     final parts = ip.split('.');
     if (parts.length != 4) return null;
@@ -97,10 +97,10 @@ class OllamaService {
     return null;
   }
 
-  /// Prüft, ob auf targetIp:11434 Ollama läuft
+  /// Checks if Ollama is running on targetIp:11434
   Future<String?> _testOllamaInstance(String targetIp) async {
     try {
-      // Kurzer Socket-Check, ob der Port überhaupt offen ist
+      // Quick socket check to see if the port is even open
       final socket = await Socket.connect(
         targetIp,
         11434,
@@ -119,7 +119,7 @@ class OllamaService {
         return url;
       }
     } catch (e) {
-      // Timeout oder Connection Refused -> keine Instanz hier
+      // Timeout or Connection Refused -> no instance here
     }
     return null;
   }
@@ -138,7 +138,7 @@ class OllamaService {
     final models = tagsJson['models'] as List<dynamic>?;
 
     if (models == null || models.isEmpty) {
-      throw Exception('Keine Modelle in Ollama installiert.');
+      throw Exception('No models installed in Ollama.');
     }
 
     String? selectedModel;
@@ -154,7 +154,7 @@ class OllamaService {
       selectedModel = visionModel?['name'];
     }
 
-    // Fallback oder Standard-Textmodell (Gemma bevorzugt)
+    // Fallback or default text model (Gemma preferred)
     if (selectedModel == null) {
       final gemmaModel = models.firstWhere(
         (m) => (m['name'] as String).contains('gemma'),
@@ -166,7 +166,7 @@ class OllamaService {
     return selectedModel!;
   }
 
-  /// Nutzt den /api/chat Endpoint für strukturierte Konversationen.
+  /// Uses the /api/chat endpoint for structured conversations.
   Future<(String, Duration?)> chat({
     required List<Map<String, dynamic>> messages,
     Map<String, dynamic>? options,
@@ -176,14 +176,14 @@ class OllamaService {
   }) async {
     final baseUrl = await discoverOllamaUrl(manualUrl: manualUrl);
     if (baseUrl == null) {
-      throw Exception('Ollama nicht erreichbar.');
+      throw Exception('Ollama unreachable.');
     }
 
     if (cancelToken?.isCancelled ?? false) {
       throw OperationCancelledException();
     }
 
-    // Prüfen, ob Bilder in den Nachrichten sind
+    // Check if there are images in the messages
     final hasImages = messages.any(
       (m) => m['images'] != null && (m['images'] as List).isNotEmpty,
     );
@@ -204,17 +204,17 @@ class OllamaService {
     request.sink.close();
 
     cancelToken?.onCancel = () {
-      debugPrint('Ollama Chat-Anfrage wird abgebrochen...');
+      debugPrint('Ollama chat request being cancelled...');
       client.close();
     };
 
     try {
       final response = await client
           .send(request)
-          .timeout(const Duration(seconds: 120)); // Erhöht auf 120 Sekunden
+          .timeout(const Duration(seconds: 120)); // Increased to 120 seconds
 
       if (response.statusCode != 200) {
-        throw Exception('Ollama API Fehler: ${response.statusCode}');
+        throw Exception('Ollama API error: ${response.statusCode}');
       }
 
       final completeResponse = StringBuffer();
@@ -281,18 +281,14 @@ class OllamaService {
             break;
           }
         } catch (e) {
-          debugPrint(
-            'Fehler beim Parsen des Ollama-Chat-Chunks: $e\nLine: $line',
-          );
+          debugPrint('Error parsing Ollama chat chunk: $e\nLine: $line');
         }
       }
 
       return (completeResponse.toString(), totalDuration);
     } on TimeoutException catch (_) {
-      debugPrint('Ollama Timeout nach 120 Sekunden erreicht.');
-      throw Exception(
-        'Ollama Timeout: Das Modell hat zu lange zum Antworten gebraucht.',
-      );
+      debugPrint('Ollama timeout after 120 seconds reached.');
+      throw Exception('Ollama timeout: The model took too long to respond.');
     } on http.ClientException catch (e) {
       if (cancelToken?.isCancelled ?? false) {
         throw OperationCancelledException();
@@ -304,15 +300,15 @@ class OllamaService {
     }
   }
 
-  /// Generiert eine Antwort basierend auf einem Prompt und optionalen Bildern (Base64).
-  /// Veraltet: bitte stattdessen [chat] nutzen.
+  /// Generates a response based on a prompt and optional images (Base64).
+  /// Deprecated: please use [chat] instead.
   Future<String> generate({
     required String prompt,
     List<String>? imagesBase64,
     String? manualUrl,
     CancelToken? cancelToken,
   }) async {
-    // Wir leiten jetzt intern auf chat um, um den Code zu vereinheitlichen
+    // We now internally redirect to chat for code unification
     final (content, _) = await chat(
       messages: [
         {"role": "user", "content": prompt, "images": ?imagesBase64},
@@ -323,14 +319,14 @@ class OllamaService {
     return content;
   }
 
-  /// Führt einen einfachen HTTP-Ping (Generierung) durch
+  /// Performs a simple HTTP ping (generation)
   Future<String> pingOllama({String? manualUrl}) async {
     try {
       final responseText = await generate(
         prompt: "Hallo",
         manualUrl: manualUrl,
       );
-      return 'Erfolg! Antwort: $responseText';
+      return 'Success! Response: $responseText';
     } catch (e) {
       rethrow;
     }

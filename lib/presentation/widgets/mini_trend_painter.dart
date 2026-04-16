@@ -42,7 +42,7 @@ class MiniTrendPainter extends CustomPainter {
 
     final range = maxVal - minVal;
 
-    // Vermeide Division durch Null, wenn alle Werte gleich sind
+    // Avoid division by zero if all values are equal
     final adjustedRange = range == 0 ? 1 : range;
 
     final stepX = dataPoints.length > 1

@@ -24,7 +24,7 @@ class _NutritionStackedAreaChartState
   @override
   Widget build(BuildContext context) {
     if (widget.nutritionData.isEmpty) {
-      return const Center(child: Text("Keine Ernährungsdaten vorhanden."));
+      return const Center(child: Text("No nutrition data available."));
     }
 
     // Colors
@@ -124,11 +124,11 @@ class _NutritionStackedAreaChartState
             segments: const [
               ButtonSegment(
                 value: ChartMode.percentage,
-                label: Text('Relativ (%)'),
+                label: Text('Relative (%)'),
               ),
               ButtonSegment(
                 value: ChartMode.absolute,
-                label: Text('Absolut (kcal)'),
+                label: Text('Absolute (kcal)'),
               ),
             ],
             selected: {_currentMode},
@@ -151,7 +151,7 @@ class _NutritionStackedAreaChartState
               SizedBox(width: 16),
               _LegendItem(color: proteinColor, label: 'Protein'),
               SizedBox(width: 16),
-              _LegendItem(color: fatColor, label: 'Fett'),
+              _LegendItem(color: fatColor, label: 'Fat'),
             ],
           ),
         ),
@@ -385,27 +385,27 @@ class _NutritionStackedAreaChartState
 
     return macroGoalsAsync.when(
       data: (goals) {
-        // Berechne die idealen prozentualen Schwellenwerte basierend auf den Zielen.
-        // Wir nehmen den Mittelwert der Zielbereiche, um die optimalen Durchschnittswerte zu erhalten.
+        // Calculate the ideal percentage thresholds based on the goals.
+        // We take the mean of the goal ranges to get the optimal average values.
         final targetFat = (goals.minFatPct + goals.maxFatPct) / 2;
         final targetProtein = (goals.minProteinPct + goals.maxProteinPct) / 2;
         final targetCarbs = (goals.minCarbsPct + goals.maxCarbsPct) / 2;
 
         final total = targetFat + targetProtein + targetCarbs;
 
-        // Normiere auf 100%, falls die Summe der Mittelwerte nicht genau 100 ergibt
+        // Normalize to 100% if the sum of the means does not equal exactly 100
         final fatZoneEnd = (targetFat / total) * 100;
         final proteinZoneEnd = fatZoneEnd + ((targetProtein / total) * 100);
 
         return RangeAnnotations(
           horizontalRangeAnnotations: [
-            // Fett Zone (Unten)
+            // Fat Zone (Bottom)
             HorizontalRangeAnnotation(
               y1: 0,
               y2: fatZoneEnd,
               color: fatColor.withValues(alpha: 0.35),
             ),
-            // Protein Zone (Mitte)
+            // Protein Zone (Middle)
             HorizontalRangeAnnotation(
               y1: fatZoneEnd,
               y2: proteinZoneEnd,
@@ -421,8 +421,8 @@ class _NutritionStackedAreaChartState
         );
       },
       loading: () {
-        // Fallback während des Ladens (sollte quasi sofort fertig sein,
-        // dient aber als Hot-Reload-Sicherheit).
+        // Fallback during loading (should be done almost immediately,
+        // but serves as a hot-reload safeguard).
         return RangeAnnotations(
           horizontalRangeAnnotations: [
             HorizontalRangeAnnotation(

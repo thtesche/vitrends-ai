@@ -5,16 +5,16 @@ import 'package:vitrends_ai/domain/entities/health_report.dart';
 void main() {
   group('AI Parsing Tests', () {
     test('Simulate AI Report Parser (TrendAnalyzer logic)', () {
-      // Dies simuliert die Logik im TrendAnalyzer, um AI-Output zu parsen
+      // This simulates the logic in TrendAnalyzer to parse AI output
       final aiRawOutput = '''
-      Hier ist dein Bericht:
+      Here is your report:
       ```json
       {
-        "summary": "Deine Werte sind stabil.",
-        "insights": ["Puls ist exzellent", "Magnesium im grünen Bereich"]
+        "summary": "Your values are stable.",
+        "insights": ["Heart rate is excellent", "Magnesium in green range"]
       }
       ```
-      Viel Erfolg für die nächste Woche!
+      Good luck for next week!
       ''';
 
       final jsonMatch = RegExp(r'\{.*\}', dotAll: true).firstMatch(aiRawOutput);
@@ -24,14 +24,14 @@ void main() {
       final jsonString = jsonMatch!.group(0)!;
       final parsedMap = jsonDecode(jsonString) as Map<String, dynamic>;
 
-      // Simuliere Hinzufügen des Timestamps
+      // Simulate adding the timestamp
       parsedMap['generatedAt'] = '2023-10-27T12:00:00.000Z';
 
       final report = HealthReport.fromJson(parsedMap);
 
-      expect(report.summary, "Deine Werte sind stabil.");
+      expect(report.summary, "Your values are stable.");
       expect(report.insights.length, 2);
-      expect(report.insights[0], "Puls ist exzellent");
+      expect(report.insights[0], "Heart rate is excellent");
     });
   });
 }

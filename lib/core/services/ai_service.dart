@@ -39,13 +39,13 @@ class AiService {
     );
   }
 
-  // Standard-Optionen für Ollama (Mapping von Gemini-Config)
+  // Default options for Ollama (mapping from Gemini config)
   Map<String, dynamic> _getOllamaOptions() {
     return {"temperature": 1.0};
   }
 
-  // Sperre, um sicherzustellen, dass nur eine KI-Anfrage gleichzeitig läuft.
-  // Dies verhindert Überlastungen bei parallelen Aufrufen (z.B. durch Dashboard + Cardio).
+  // Lock to ensure only one AI request runs at a time.
+  // This prevents overload during parallel calls (e.g., from Dashboard + Cardio).
   Future<void>? _lock;
 
   Future<T> _synchronized<T>(
@@ -82,7 +82,7 @@ class AiService {
       // 1. Try Ollama if configured
       if (_ollama != null) {
         try {
-          debugPrint('Versuche Text-Generierung mit Ollama (Streaming)...');
+          debugPrint('Attempting text generation with Ollama (streaming)...');
           final (content, _) = await _ollama.chat(
             messages: [
               {"role": "user", "content": prompt},
@@ -95,7 +95,7 @@ class AiService {
         } catch (e) {
           if (e is OperationCancelledException) rethrow;
           debugPrint(
-            'Ollama Text-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
+            'Ollama text generation failed: $e. Falling back to Gemini.',
           );
         }
       }
@@ -250,7 +250,7 @@ class AiService {
       // 1. Try Ollama (Vision) if configured
       if (_ollama != null) {
         try {
-          debugPrint('Versuche Bild-Analyse mit Ollama (Streaming)...');
+          debugPrint('Attempting image analysis with Ollama (streaming)...');
           final base64Image = base64Encode(bytes);
           final (responseText, apiDuration) = await _ollama.chat(
             messages: [
@@ -274,7 +274,7 @@ class AiService {
         } catch (e) {
           if (e is OperationCancelledException) rethrow;
           debugPrint(
-            'Ollama Bild-Analyse fehlgeschlagen: $e. Falle auf Gemini zurück.',
+            'Ollama image analysis failed: $e. Falling back to Gemini.',
           );
         }
       }
