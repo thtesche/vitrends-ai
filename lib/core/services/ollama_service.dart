@@ -194,7 +194,7 @@ class OllamaService {
       "model": modelName,
       "messages": messages,
       "stream": true,
-      if (options != null) "options": options,
+      "options": ?options,
     };
 
     final client = http.Client();
@@ -315,11 +315,7 @@ class OllamaService {
     // Wir leiten jetzt intern auf chat um, um den Code zu vereinheitlichen
     final (content, _) = await chat(
       messages: [
-        {
-          "role": "user",
-          "content": prompt,
-          if (imagesBase64 != null) "images": imagesBase64,
-        },
+        {"role": "user", "content": prompt, "images": ?imagesBase64},
       ],
       manualUrl: manualUrl,
       cancelToken: cancelToken,
