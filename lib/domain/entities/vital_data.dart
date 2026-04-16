@@ -32,6 +32,6 @@ class VitalData {
     'value': value,
     'unit': unit,
     'timestamp': timestamp.toIso8601String(),
-    if (endDate != null) 'endDate': endDate!.toIso8601String(),
+    'endDate': ?endDate?.toIso8601String(),
   };
 }
