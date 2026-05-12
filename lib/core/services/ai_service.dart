@@ -31,7 +31,7 @@ class AiService {
                model:
                    modelName ??
                    dotenv.env['GEMINI_MODEL'] ??
-                   'gemini-3.1-flash-lite-preview',
+                   'gemini-3.1-flash-lite',
                apiKey: apiKey ?? dotenv.env['GEMINI_API_KEY'] ?? '',
                generationConfig: GenerationConfig(temperature: 1.0),
              ),
