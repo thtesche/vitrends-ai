@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vitrends_ai/l10n/app_localizations.dart';
@@ -40,11 +40,9 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
       ),
       body: ReorderableListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-        onReorder: (int oldIndex, int newIndex) {
+        onReorderItem: (int oldIndex, int newIndex) {
           setState(() {
-            if (oldIndex < newIndex) {
-              newIndex -= 1;
-            }
+            // newIndex is already adjusted for the item removed at oldIndex.
             final String item = _cards.removeAt(oldIndex);
             _cards.insert(newIndex, item);
           });

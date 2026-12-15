@@ -37,6 +37,10 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
+  # Design-system libraries split out of the Flutter framework
+  # (replaces package:flutter/material.dart / package:flutter/cupertino.dart).
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
   flutter_riverpod: ^3.1.0
   riverpod_annotation: ^4.0.0
   sqflite: ^2.4.0
@@ -79,7 +83,11 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
-  generate: true
+  # NOTE: `generate: true` removed: `flutter pub get` regenerates
+  # lib/l10n/app_localizations.dart from the ARB files, which re-introduces
+  # deprecated flutter_localizations imports after the material_ui migration.
+  # After changing an ARB file, run `flutter gen-l10n` manually and re-apply
+  # the material_ui/cupertino_ui import migration in app_localizations.dart.
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ViTrendsTheme {
   static const Color electricBlue = Color(0xFF00F0FF);
