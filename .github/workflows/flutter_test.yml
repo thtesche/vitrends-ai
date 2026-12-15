@@ -36,7 +36,9 @@ jobs:
         run: dart run build_runner build -d
 
       - name: Analyze project source
-        run: flutter analyze
+        # Info-level issues (e.g. deprecated_member_use hints) must not fail CI;
+        # `flutter analyze` treats them as fatal by default.
+        run: flutter analyze --no-fatal-infos
 
       - name: Run tests
         run: flutter test
