@@ -7,7 +7,7 @@ import '../../core/providers/user_profile_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/samsung_health_import_service.dart';
-import '../../core/services/ollama_service.dart';
+import '../../core/services/openai_chat_service.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -20,7 +20,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _heartRateController = TextEditingController();
   final _activityController = TextEditingController();
   final _sleepController = TextEditingController();
-  final _ollamaUrlController = TextEditingController();
+  final _openaiUrlController = TextEditingController();
+  final _openaiModelController = TextEditingController();
+  final _openaiKeyController = TextEditingController();
 
   ActivityLevel _activityLevel = ActivityLevel.moderatelyActive;
 
@@ -53,7 +55,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _heightController.text = settingsAsync.value!.height.toStringAsFixed(2);
         _weightController.text = settingsAsync.value!.weight.toString();
         _dietaryPreference = settingsAsync.value!.dietaryPreference;
-        _ollamaUrlController.text = settingsAsync.value!.ollamaBaseUrl ?? '';
+        _openaiUrlController.text = settingsAsync.value!.openaiBaseUrl ?? '';
+        _openaiModelController.text = settingsAsync.value!.openaiModel ?? '';
+        _openaiKeyController.text = settingsAsync.value!.openaiApiKey ?? '';
 
         // Automatically sync from health when entering the page
         _syncFromHealth(silent: true);
@@ -69,7 +73,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _birthYearController.dispose();
     _heightController.dispose();
     _weightController.dispose();
-    _ollamaUrlController.dispose();
+    _openaiUrlController.dispose();
+    _openaiModelController.dispose();
+    _openaiKeyController.dispose();
     super.dispose();
   }
 
@@ -125,21 +131,24 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     await _runSamsungHealthImport();
   }
 
-  Future<void> _runOllamaPing() async {
+  Future<void> _testOpenAiConnection() async {
     setState(() {
       _isSyncing = true;
     });
 
+    final service = OpenAiChatService(
+      baseUrl: _openaiUrlController.text.trim(),
+      model: _openaiModelController.text.trim(),
+      apiKey: _openaiKeyController.text.trim(),
+    );
+
     try {
-      final ollama = OllamaService();
-      final result = await ollama.pingOllama(
-        manualUrl: _ollamaUrlController.text,
-      );
+      final result = await service.ping();
       if (mounted) {
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Ollama Ping'),
+            title: const Text('Verbindungstest'),
             content: Text(result),
             actions: [
               TextButton(
@@ -155,7 +164,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Ollama Ping Fehler'),
+            title: const Text('Verbindungstest Fehler'),
             content: Text(e.toString()),
             actions: [
               TextButton(
@@ -167,59 +176,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         );
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _isSyncing = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _runOllamaScan() async {
-    setState(() {
-      _isSyncing = true;
-    });
-
-    try {
-      final ollama = OllamaService();
-      final discoveredUrl = await ollama.discoverOllamaUrl();
-
-      if (mounted) {
-        if (discoveredUrl != null) {
-          setState(() {
-            _ollamaUrlController.text = discoveredUrl;
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: ViTrendsTheme.mintGreen,
-              content: Text('Ollama gefunden: $discoveredUrl'),
-            ),
-          );
-        } else {
-          showDialog(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Kein Ollama gefunden'),
-              content: const Text(
-                'Es wurde keine Ollama-Instanz im lokalen Netzwerk (Port 11434) gefunden. Prüfe, ob Ollama läuft und Verbindungen von anderen Geräten zulässt (OLLAMA_HOST=0.0.0.0).',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('OK'),
-                ),
-              ],
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Fehler beim Scan: $e')));
-      }
-    } finally {
+      service.dispose();
       if (mounted) {
         setState(() {
           _isSyncing = false;
@@ -305,7 +262,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           weight: weight,
           dietaryPreference: _dietaryPreference,
           activityLevel: _activityLevel,
-          ollamaBaseUrl: _ollamaUrlController.text,
+          openaiBaseUrl: _openaiUrlController.text.trim(),
+          openaiModel: _openaiModelController.text.trim(),
+          openaiApiKey: _openaiKeyController.text.trim(),
         );
   }
 
@@ -413,41 +372,42 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                     ),
                   const SizedBox(height: 32),
-                  _buildSectionHeader('Ollama Backend Test'),
+                  _buildSectionHeader('KI-Anbindung (OpenAI-kompatibel)'),
                   const SizedBox(height: 16),
                   const Text(
-                    'Teste die Verbindung zum lokalen Ollama Backend (Ping auf "Hallo"). Sucht im Netzwerk nach Port 11434 oder nutzt OLLAMA_BASE_URL aus .env.',
+                    'Jeder OpenAI-kompatible Dienst (OpenAI, OpenRouter, LM Studio, vLLM ...). Der API-Key wird sicher im Gerätespeicher (Keychain/Keystore) abgelegt. Ohne Konfiguration wird Gemini als Fallback genutzt.',
                     style: TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 16),
-                  const SizedBox(height: 16),
                   _buildTargetField(
-                    title: 'Ollama Base URL (optional)',
-                    controller: _ollamaUrlController,
+                    title: 'Base URL',
+                    controller: _openaiUrlController,
                     icon: Icons.link,
                     color: ViTrendsTheme.electricBlue,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTargetField(
+                    title: 'Modell',
+                    controller: _openaiModelController,
+                    icon: Icons.smart_toy,
+                    color: ViTrendsTheme.mintGreen,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTextField(
+                    title: 'API-Key',
+                    controller: _openaiKeyController,
+                    icon: Icons.lock,
+                    color: Colors.deepPurpleAccent,
+                    obscure: true,
                   ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: _runOllamaScan,
-                          icon: const Icon(Icons.search),
-                          label: const Text('Netzwerk scannen'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: ViTrendsTheme.mintGreen.withValues(
-                              alpha: 0.2,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: _runOllamaPing,
+                          onPressed: _testOpenAiConnection,
                           icon: const Icon(Icons.hub),
-                          label: const Text('Ping testen'),
+                          label: const Text('Verbindung testen'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: ViTrendsTheme.electricBlue
                                 .withValues(alpha: 0.2),
@@ -518,6 +478,37 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return TextField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
+      decoration: InputDecoration(
+        labelText: title,
+        labelStyle: TextStyle(
+          color: Theme.of(
+            context,
+          ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+        ),
+        prefixIcon: Icon(icon, color: color),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: color.withValues(alpha: 0.3)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: color),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required String title,
+    required TextEditingController controller,
+    required IconData icon,
+    required Color color,
+    bool obscure = false,
+  }) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
       style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
       decoration: InputDecoration(
         labelText: title,

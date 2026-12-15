@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/secure_key_store.dart';
+
 enum DietaryPreference {
   vegan('Vegan'),
   vegetarian('Vegetarisch'),
@@ -33,7 +35,11 @@ class UserSettings {
   final DietaryPreference dietaryPreference;
   final ActivityLevel activityLevel;
 
-  final String? ollamaBaseUrl;
+  final String? openaiBaseUrl;
+  final String? openaiModel;
+
+  /// Never persisted in shared_preferences; loaded from secure storage.
+  final String? openaiApiKey;
 
   UserSettings({
     this.heartRateTarget = 60.0,
@@ -44,7 +50,9 @@ class UserSettings {
     this.weight = 75.0,
     this.dietaryPreference = DietaryPreference.omnivore,
     this.activityLevel = ActivityLevel.moderatelyActive,
-    this.ollamaBaseUrl,
+    this.openaiBaseUrl,
+    this.openaiModel,
+    this.openaiApiKey,
   });
 
   UserSettings copyWith({
@@ -56,7 +64,9 @@ class UserSettings {
     double? weight,
     DietaryPreference? dietaryPreference,
     ActivityLevel? activityLevel,
-    String? ollamaBaseUrl,
+    String? openaiBaseUrl,
+    String? openaiModel,
+    String? openaiApiKey,
   }) {
     return UserSettings(
       heartRateTarget: heartRateTarget ?? this.heartRateTarget,
@@ -67,7 +77,9 @@ class UserSettings {
       weight: weight ?? this.weight,
       dietaryPreference: dietaryPreference ?? this.dietaryPreference,
       activityLevel: activityLevel ?? this.activityLevel,
-      ollamaBaseUrl: ollamaBaseUrl ?? this.ollamaBaseUrl,
+      openaiBaseUrl: openaiBaseUrl ?? this.openaiBaseUrl,
+      openaiModel: openaiModel ?? this.openaiModel,
+      openaiApiKey: openaiApiKey ?? this.openaiApiKey,
     );
   }
 }
@@ -81,7 +93,14 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
   static const _keyWeight = 'user_weight';
   static const _keyDiet = 'user_diet';
   static const _keyActivityLevel = 'user_activity_level';
-  static const _keyOllamaUrl = 'ollama_base_url';
+  static const _keyOpenAiBaseUrl = 'openai_base_url';
+  static const _keyOpenAiModel = 'openai_model';
+  static const _secureApiKey = 'openai_api_key';
+
+  final SecureKeyValueStore _secureStore;
+
+  SettingsNotifier({SecureKeyValueStore? secureStore})
+    : _secureStore = secureStore ?? FlutterSecureKeyValueStore();
 
   @override
   Future<UserSettings> build() async {
@@ -108,7 +127,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
       weight: prefs.getDouble(_keyWeight) ?? 75.0,
       dietaryPreference: dietPref,
       activityLevel: actLevel,
-      ollamaBaseUrl: prefs.getString(_keyOllamaUrl),
+      openaiBaseUrl: prefs.getString(_keyOpenAiBaseUrl),
+      openaiModel: prefs.getString(_keyOpenAiModel),
+      openaiApiKey: await readSecretOrNull(_secureStore, _secureApiKey),
     );
   }
 
@@ -121,7 +142,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     double? weight,
     DietaryPreference? dietaryPreference,
     ActivityLevel? activityLevel,
-    String? ollamaBaseUrl,
+    String? openaiBaseUrl,
+    String? openaiModel,
+    String? openaiApiKey,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -137,8 +160,18 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     if (activityLevel != null) {
       await prefs.setString(_keyActivityLevel, activityLevel.name);
     }
-    if (ollamaBaseUrl != null) {
-      await prefs.setString(_keyOllamaUrl, ollamaBaseUrl);
+    if (openaiBaseUrl != null) {
+      await prefs.setString(_keyOpenAiBaseUrl, openaiBaseUrl);
+    }
+    if (openaiModel != null) {
+      await prefs.setString(_keyOpenAiModel, openaiModel);
+    }
+    if (openaiApiKey != null) {
+      if (openaiApiKey.isEmpty) {
+        await _secureStore.delete(_secureApiKey);
+      } else {
+        await _secureStore.write(_secureApiKey, openaiApiKey);
+      }
     }
 
     // Update state
@@ -153,7 +186,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
           weight: weight,
           dietaryPreference: dietaryPreference,
           activityLevel: activityLevel,
-          ollamaBaseUrl: ollamaBaseUrl,
+          openaiBaseUrl: openaiBaseUrl,
+          openaiModel: openaiModel,
+          openaiApiKey: openaiApiKey,
         ),
       );
     }

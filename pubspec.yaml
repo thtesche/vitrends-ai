@@ -54,6 +54,7 @@ dependencies:
   reorderable_grid_view: ^2.2.8
   file_picker: ^13.0.0
   http: ^1.2.0
+  flutter_secure_storage: ^11.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

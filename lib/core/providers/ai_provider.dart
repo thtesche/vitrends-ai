@@ -1,16 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/ai_service.dart';
 
-import '../services/ollama_service.dart';
+import '../services/openai_chat_service.dart';
 import 'settings_provider.dart';
 
 /// Provides a single instance of AiService across the app.
+///
+/// Uses the OpenAI-compatible client when base URL, model and API key are
+/// configured; otherwise falls back to Gemini.
 final aiServiceProvider = Provider<AiService>((ref) {
   final settings = ref.watch(settingsProvider).value;
-  return AiService(
-    ollamaService: OllamaService(),
-    ollamaBaseUrl: settings?.ollamaBaseUrl,
-  );
+
+  OpenAiChatService? openai;
+  final baseUrl = settings?.openaiBaseUrl?.trim();
+  final model = settings?.openaiModel?.trim();
+  final apiKey = settings?.openaiApiKey?.trim();
+  if (baseUrl != null &&
+      baseUrl.isNotEmpty &&
+      model != null &&
+      model.isNotEmpty &&
+      apiKey != null &&
+      apiKey.isNotEmpty) {
+    openai = OpenAiChatService(baseUrl: baseUrl, model: model, apiKey: apiKey);
+  }
+
+  return AiService(openaiService: openai);
 });
 
 /// A simple example provider that could hold the state of a chat conversation,

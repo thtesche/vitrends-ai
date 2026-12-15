@@ -750,7 +750,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        'Quelle: ${_analysisResult!.aiSource == 'Cloud' ? 'ViTrends Cloud (Gemini)' : 'Lokale KI (Ollama)'}${_analysisResult!.analysisDuration != null ? ' • ${_analysisResult!.analysisDuration!.inMilliseconds / 1000}s' : ''}',
+                                        'Quelle: ${_analysisResult!.aiSource == 'Cloud' ? 'ViTrends Cloud (Gemini)' : 'Eigene KI (${_analysisResult!.aiSource})'}${_analysisResult!.analysisDuration != null ? ' • ${_analysisResult!.analysisDuration!.inMilliseconds / 1000}s' : ''}',
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontStyle: FontStyle.italic,

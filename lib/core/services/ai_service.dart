@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart';
-import 'ollama_service.dart';
 import 'cancel_token.dart';
+import 'openai_chat_service.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -13,17 +13,14 @@ import 'gemini_service.dart';
 
 class AiService {
   final GeminiService _gemini;
-  final OllamaService? _ollama;
-  final String? _ollamaBaseUrl;
+  final OpenAiChatService? _openai;
 
   AiService({
-    OllamaService? ollamaService,
-    String? ollamaBaseUrl,
+    OpenAiChatService? openaiService,
     String? apiKey,
     String? modelName,
     GeminiService? geminiService,
-  }) : _ollama = ollamaService,
-       _ollamaBaseUrl = ollamaBaseUrl,
+  }) : _openai = openaiService,
        _gemini =
            geminiService ??
            GeminiService(
@@ -39,11 +36,6 @@ class AiService {
     if ((apiKey ?? dotenv.env['GEMINI_API_KEY']) == null) {
       debugPrint('No GEMINI_API_KEY environment variable provided.');
     }
-  }
-
-  // Default options for Ollama (mapping from Gemini config)
-  Map<String, dynamic> _getOllamaOptions() {
-    return {"temperature": 1.0};
   }
 
   // Lock to ensure only one AI request runs at a time.
@@ -81,23 +73,22 @@ class AiService {
     CancelToken? cancelToken,
   }) async {
     return _synchronized(() async {
-      // 1. Try Ollama if configured
-      if (_ollama != null) {
+      // 1. Try OpenAI-compatible client if configured
+      if (_openai != null) {
         try {
-          debugPrint('Attempting text generation with Ollama (streaming)...');
-          final (content, _) = await _ollama.chat(
+          debugPrint(
+            'Versuche Textgenerierung mit OpenAI-kompatiblem Client...',
+          );
+          return await _openai.chat(
             messages: [
-              {"role": "user", "content": prompt},
+              {'role': 'user', 'content': prompt},
             ],
-            options: _getOllamaOptions(),
-            manualUrl: _ollamaBaseUrl,
             cancelToken: cancelToken,
           );
-          return content;
         } catch (e) {
           if (e is OperationCancelledException) rethrow;
           debugPrint(
-            'Ollama text generation failed: $e. Falling back to Gemini.',
+            'OpenAI-Textgenerierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
           );
         }
       }
@@ -128,11 +119,13 @@ class AiService {
     CancelToken? cancelToken,
   }) async {
     return _synchronized(() async {
-      // 1. Try Ollama if configured
-      if (_ollama != null) {
+      // 1. Try OpenAI-compatible client if configured
+      if (_openai != null) {
         try {
-          debugPrint('Versuche Content-Generierung mit Ollama (Streaming)...');
-          final ollamaMessages = contents.map((c) {
+          debugPrint(
+            'Versuche Content-Generierung mit OpenAI-kompatiblem Client...',
+          );
+          final openaiMessages = contents.map((c) {
             final role = c.role == 'model' ? 'assistant' : 'user';
             final text = c.parts
                 .whereType<TextPart>()
@@ -141,17 +134,14 @@ class AiService {
             return {"role": role, "content": text};
           }).toList();
 
-          final (content, _) = await _ollama.chat(
-            messages: ollamaMessages,
-            options: _getOllamaOptions(),
-            manualUrl: _ollamaBaseUrl,
+          return await _openai.chat(
+            messages: openaiMessages,
             cancelToken: cancelToken,
           );
-          return content;
         } catch (e) {
           if (e is OperationCancelledException) rethrow;
           debugPrint(
-            'Ollama Content-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
+            'OpenAI-Content-Generierung fehlgeschlagen: $e. Falle auf Gemini zurück.',
           );
         }
       }
@@ -249,34 +239,36 @@ class AiService {
       Do not include any other text, markdown formatting, or explanations. Just the raw JSON object.
       ''';
 
-      // 1. Try Ollama (Vision) if configured
-      if (_ollama != null) {
+      // 1. Try OpenAI-compatible client (Vision) if configured
+      if (_openai != null) {
         try {
-          debugPrint('Attempting image analysis with Ollama (streaming)...');
+          debugPrint('Versuche Bildanalyse mit OpenAI-kompatiblem Client...');
           final base64Image = base64Encode(bytes);
-          final (responseText, apiDuration) = await _ollama.chat(
+          final responseText = await _openai.chat(
             messages: [
               {
-                "role": "user",
-                "content": prompt,
-                "images": [base64Image],
+                'role': 'user',
+                'content': [
+                  {'type': 'text', 'text': prompt},
+                  {
+                    'type': 'image_url',
+                    'image_url': {'url': 'data:image/jpeg;base64,$base64Image'},
+                  },
+                ],
               },
             ],
-            options: _getOllamaOptions(),
-            manualUrl: _ollamaBaseUrl,
+            responseMimeType: 'application/json',
             cancelToken: cancelToken,
-            onThinking: onThinking,
           );
-          final duration = apiDuration ?? stopwatch.elapsed;
           return _parseNutritionResult(
             responseText,
-            source: 'Ollama',
-            duration: duration,
+            source: 'OpenAI',
+            duration: stopwatch.elapsed,
           );
         } catch (e) {
           if (e is OperationCancelledException) rethrow;
           debugPrint(
-            'Ollama image analysis failed: $e. Falling back to Gemini.',
+            'OpenAI-Bildanalyse fehlgeschlagen: $e. Falle auf Gemini zurück.',
           );
         }
       }
