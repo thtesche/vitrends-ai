@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
@@ -345,9 +346,8 @@ class SamsungHealthImportService {
         final start = parsedStart.toLocal();
 
         final end = endStr.isNotEmpty
-            ? DateTime.parse(
-                endStr.endsWith("Z") ? endStr : "${endStr}Z",
-              ).toLocal()
+            ? DateTime.parse(endStr.endsWith("Z") ? endStr : "${endStr}Z")
+                  .toLocal()
             : start.add(const Duration(hours: 1));
 
         hourlyEntries.add({'start': start, 'end': end, 'binFile': binFile});

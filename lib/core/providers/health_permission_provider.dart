@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
+
 import 'heart_rate_provider.dart';
 
 enum HealthPermissionStatus {
@@ -74,8 +77,10 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
       HealthDataType.NUTRITION,
       HealthDataType.WATER,
       HealthDataType.ACTIVE_ENERGY_BURNED,
-      HealthDataType.TOTAL_CALORIES_BURNED,
-      HealthDataType.BASAL_ENERGY_BURNED,
+      // TOTAL_CALORIES_BURNED existiert nur auf Android (Health 14 Regression);
+      // iOS bekommt stattdessen BASAL_ENERGY_BURNED.
+      if (Platform.isAndroid) HealthDataType.TOTAL_CALORIES_BURNED,
+      if (!Platform.isAndroid) HealthDataType.BASAL_ENERGY_BURNED,
     ];
 
     final permissions = List.filled(types.length, HealthDataAccess.READ_WRITE);

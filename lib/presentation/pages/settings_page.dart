@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../core/providers/settings_provider.dart';
+
 import 'package:vitrends_ai/l10n/app_localizations.dart';
+
 import '../../core/providers/user_profile_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../core/services/samsung_health_import_service.dart';
 import '../../core/services/openai_chat_service.dart';
 
@@ -482,9 +487,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       decoration: InputDecoration(
         labelText: title,
         labelStyle: TextStyle(
-          color: Theme.of(
-            context,
-          ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+          color: Theme.of(context).textTheme.bodySmall?.color
+              ?.withValues(alpha: 0.7),
         ),
         prefixIcon: Icon(icon, color: color),
         enabledBorder: OutlineInputBorder(
@@ -513,9 +517,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       decoration: InputDecoration(
         labelText: title,
         labelStyle: TextStyle(
-          color: Theme.of(
-            context,
-          ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+          color: Theme.of(context).textTheme.bodySmall?.color
+              ?.withValues(alpha: 0.7),
         ),
         prefixIcon: Icon(icon, color: color),
         enabledBorder: OutlineInputBorder(
@@ -538,9 +541,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       decoration: InputDecoration(
         labelText: 'Ernährungsweise',
         labelStyle: TextStyle(
-          color: Theme.of(
-            context,
-          ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+          color: Theme.of(context).textTheme.bodySmall?.color
+              ?.withValues(alpha: 0.7),
         ),
         prefixIcon: const Icon(
           Icons.restaurant_menu,
@@ -581,9 +583,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       decoration: InputDecoration(
         labelText: 'Aktivitätslevel',
         labelStyle: TextStyle(
-          color: Theme.of(
-            context,
-          ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+          color: Theme.of(context).textTheme.bodySmall?.color
+              ?.withValues(alpha: 0.7),
         ),
         prefixIcon: const Icon(
           Icons.directions_run,

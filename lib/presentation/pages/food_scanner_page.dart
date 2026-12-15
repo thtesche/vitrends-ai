@@ -1,9 +1,11 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vitrends_ai/l10n/app_localizations.dart';
+
 import '../../core/providers/ai_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
@@ -424,9 +426,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                                 style: TextStyle(
                                                   fontSize: fontSize,
                                                   color:
-                                                      Theme.of(
-                                                            context,
-                                                          ).brightness ==
+                                                      Theme.of(context)
+                                                              .brightness ==
                                                           Brightness.dark
                                                       ? ViTrendsTheme
                                                             .electricBlue
@@ -597,9 +598,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                               Text(
                                                 _analysisResult!.name,
                                                 style: TextStyle(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).textTheme.titleLarge?.color,
+                                                  color: Theme.of(context)
+                                                      .textTheme
+                                                      .titleLarge
+                                                      ?.color,
                                                   fontSize: 22,
                                                   fontWeight: FontWeight.bold,
                                                 ),
@@ -705,9 +707,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                     Text(
                                       'Mikronährstoffe:',
                                       style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).textTheme.titleSmall?.color,
+                                        color: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.color,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -744,9 +747,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       Divider(
                                         height: 1,
                                         thickness: 0.5,
-                                        color: Theme.of(
-                                          context,
-                                        ).dividerColor.withValues(alpha: 0.2),
+                                        color: Theme.of(context).dividerColor
+                                            .withValues(alpha: 0.2),
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
@@ -768,9 +770,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                             ] else ...[
                               Text(
                                 _errorMessage ??
-                                    AppLocalizations.of(
-                                      context,
-                                    )!.foodScannerError,
+                                    AppLocalizations.of(context)!
+                                        .foodScannerError,
                                 style: const TextStyle(color: Colors.redAccent),
                               ),
                               const SizedBox(height: 24),
@@ -1091,9 +1092,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                       'Mache ein Foto von deinem Gericht, um Kalorien und Nährwerte automatisch zu bestimmen.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
+                        color: Theme.of(context).textTheme.bodyMedium?.color
+                            ?.withValues(alpha: 0.7),
                         fontSize: 16,
                       ),
                     ),

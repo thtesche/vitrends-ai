@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../domain/entities/vital_data.dart';
 import '../services/hydration_calculator_service.dart';
 import 'settings_provider.dart';
@@ -6,6 +7,7 @@ import 'nutrition_provider.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
+
 import 'heart_rate_provider.dart'; // To reuse healthDataSourceProvider
 import 'health_permission_provider.dart';
 

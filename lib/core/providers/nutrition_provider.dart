@@ -6,6 +6,7 @@ import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
 import 'health_permission_provider.dart';
 import '../services/cancel_token.dart';
+
 import 'package:flutter/foundation.dart';
 
 final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {

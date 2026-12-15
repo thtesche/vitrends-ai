@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:health/health.dart';
+
 import '../../domain/entities/vital_data.dart';
 import '../../domain/repositories/health_repository.dart';
 import '../../domain/models/nutrition_result.dart';
@@ -454,9 +456,11 @@ class LocalHealthDataSource implements HealthRepository {
   Future<double> getActiveEnergyBurnedToday() async {
     final types = [
       HealthDataType.ACTIVE_ENERGY_BURNED,
-      HealthDataType.TOTAL_CALORIES_BURNED,
+      // TOTAL_CALORIES_BURNED ist nur auf Android verfügbar (Health 14 Regression).
+      if (Platform.isAndroid) HealthDataType.TOTAL_CALORIES_BURNED,
+      if (!Platform.isAndroid) HealthDataType.BASAL_ENERGY_BURNED,
     ];
-    final permissions = [HealthDataAccess.READ, HealthDataAccess.READ];
+    final permissions = List.filled(types.length, HealthDataAccess.READ);
 
     await _ensurePermissions(types, permissions);
 
@@ -516,9 +520,11 @@ class LocalHealthDataSource implements HealthRepository {
   ) async {
     final types = [
       HealthDataType.ACTIVE_ENERGY_BURNED,
-      HealthDataType.TOTAL_CALORIES_BURNED,
+      // TOTAL_CALORIES_BURNED ist nur auf Android verfügbar (Health 14 Regression).
+      if (Platform.isAndroid) HealthDataType.TOTAL_CALORIES_BURNED,
+      if (!Platform.isAndroid) HealthDataType.BASAL_ENERGY_BURNED,
     ];
-    final permissions = [HealthDataAccess.READ, HealthDataAccess.READ];
+    final permissions = List.filled(types.length, HealthDataAccess.READ);
 
     await _ensurePermissions(types, permissions);
 

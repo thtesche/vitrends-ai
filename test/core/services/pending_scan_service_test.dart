@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vitrends_ai/core/services/pending_scan_service.dart';
 import 'package:vitrends_ai/data/datasources/favorite_dish_db.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import 'dart:io';
+
 import 'package:path/path.dart' as p;
 
 void main() {

@@ -39,9 +39,7 @@ class ViTrendsTheme {
         0xFFF5F7FA,
       ), // Light greyish background
       colorScheme: const ColorScheme.light(
-        primary: Color(
-          0xFF00B8D4,
-        ), // Slightly darker variant of electricBlue for light theme readability
+        primary: Color(0xFF00B8D4), // Slightly darker variant of electricBlue for light theme readability
         secondary: Color(
           0xFF00C853,
         ), // Slightly darker variant of mintGreen for light theme readability

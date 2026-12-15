@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/vitrends_theme.dart';
 
 class InsightCard extends StatelessWidget {
@@ -29,9 +30,8 @@ class InsightCard extends StatelessWidget {
                   title,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
+                    color: Theme.of(context).textTheme.bodyMedium?.color
+                        ?.withValues(alpha: 0.7),
                   ),
                 ),
               ],
@@ -39,9 +39,8 @@ class InsightCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               content,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyLarge?.copyWith(height: 1.4),
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(height: 1.4),
             ),
           ],
         ),

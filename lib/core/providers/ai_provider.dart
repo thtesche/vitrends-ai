@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../services/ai_service.dart';
 
 import '../services/openai_chat_service.dart';
@@ -22,6 +23,7 @@ final aiServiceProvider = Provider<AiService>((ref) {
       apiKey != null &&
       apiKey.isNotEmpty) {
     openai = OpenAiChatService(baseUrl: baseUrl, model: model, apiKey: apiKey);
+    ref.onDispose(openai.dispose);
   }
 
   return AiService(openaiService: openai);

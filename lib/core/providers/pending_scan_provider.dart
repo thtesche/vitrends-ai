@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../services/pending_scan_service.dart';
 import '../../data/datasources/favorite_dish_db.dart';
 

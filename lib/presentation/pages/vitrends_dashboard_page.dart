@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:image_picker/image_picker.dart';
+
 import '../../core/theme/vitrends_theme.dart';
 import '../widgets/smart_card.dart';
 import '../../core/providers/heart_rate_provider.dart';
@@ -12,6 +13,7 @@ import '../../core/providers/health_permission_provider.dart';
 import '../../core/providers/water_provider.dart';
 import '../../core/providers/body_provider.dart';
 import '../../core/providers/pending_scan_provider.dart';
+
 import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 
 class ViTrendsDashboardPage extends ConsumerStatefulWidget {
@@ -248,9 +250,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
           if (permissionState.status == HealthPermissionStatus.denied ||
               !permissionState.canReadOtherApps) {
-            insightText = AppLocalizations.of(
-              context,
-            )!.permissionMissingOtherApps;
+            insightText = AppLocalizations.of(context)!
+                .permissionMissingOtherApps;
           }
 
           return SmartCard(
@@ -477,9 +478,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             builder: (dialogCtx) => AlertDialog(
               title: Text(AppLocalizations.of(context)!.pendingScansTitle),
               content: Text(
-                AppLocalizations.of(
-                  context,
-                )!.pendingScansContent(pendingScans.length),
+                AppLocalizations.of(context)!
+                    .pendingScansContent(pendingScans.length),
               ),
               actions: [
                 TextButton(

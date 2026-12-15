@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/theme/vitrends_theme.dart';
 
 class ViTrendsTrendChart extends StatelessWidget {
@@ -26,9 +27,8 @@ class ViTrendsTrendChart extends StatelessWidget {
               title,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
+                color: Theme.of(context).textTheme.bodyMedium?.color
+                    ?.withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 24),
@@ -41,9 +41,8 @@ class ViTrendsTrendChart extends StatelessWidget {
                     drawVerticalLine: false,
                     getDrawingHorizontalLine: (value) {
                       return FlLine(
-                        color: Theme.of(
-                          context,
-                        ).dividerColor.withValues(alpha: 0.1),
+                        color: Theme.of(context).dividerColor
+                            .withValues(alpha: 0.1),
                         strokeWidth: 1,
                       );
                     },

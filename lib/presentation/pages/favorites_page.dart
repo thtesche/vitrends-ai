@@ -1,6 +1,8 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/theme/vitrends_theme.dart';
 import '../../core/services/favorite_dish_service.dart';
 import '../../data/datasources/favorite_dish_db.dart';
@@ -321,9 +323,10 @@ class FavoritesPage extends ConsumerWidget {
                                     decimal: true,
                                   ),
                               style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).textTheme.bodyLarge?.color,
+                                color: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.color,
                               ),
                               decoration: InputDecoration(
                                 labelText: '$label ($unit)',
@@ -404,9 +407,8 @@ class FavoritesPage extends ConsumerWidget {
           prefixIcon: Icon(Icons.circle, size: 12, color: color),
           isDense: true,
           labelStyle: TextStyle(
-            color: Theme.of(
-              context,
-            ).textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+            color: Theme.of(context).textTheme.bodySmall?.color
+                ?.withValues(alpha: 0.7),
           ),
         ),
         validator: (v) => double.tryParse(v ?? '') == null ? 'Ungültig' : null,

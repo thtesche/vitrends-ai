@@ -1,10 +1,14 @@
 import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../domain/repositories/health_repository.dart';
 import '../../data/datasources/local_health_datasource.dart';
 import '../../domain/entities/vital_data.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
+
 import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'health_permission_provider.dart';

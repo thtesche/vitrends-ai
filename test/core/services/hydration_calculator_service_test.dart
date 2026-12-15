@@ -22,26 +22,23 @@ void main() {
       expect(goal, 2800.0);
     });
 
-    test(
-      'Calculates correct hydration for 80kg user with 160g protein (High Protein)',
-      () {
-        // Weight: 80kg
-        // Protein: 160g
-        // Baseline: 80 * 35 = 2800 ml
-        // Protein Allowance: 80 * 1.2 = 96g
-        // Excess: 160 - 96 = 64g
-        // Extra Water: 64 * 8 = 512 ml
-        // Active Calories: 0
-        // Expected: 2800 + 512 = 3312 ml
-        final goal = service.calculateDynamicGoal(
-          weight: 80,
-          currentProteinDaily: 160,
-          averageProtein7Days: 160,
-          activeCalories: 0,
-        );
-        expect(goal, 3312.0);
-      },
-    );
+    test('Calculates correct hydration for 80kg user with 160g protein (High Protein)', () {
+      // Weight: 80kg
+      // Protein: 160g
+      // Baseline: 80 * 35 = 2800 ml
+      // Protein Allowance: 80 * 1.2 = 96g
+      // Excess: 160 - 96 = 64g
+      // Extra Water: 64 * 8 = 512 ml
+      // Active Calories: 0
+      // Expected: 2800 + 512 = 3312 ml
+      final goal = service.calculateDynamicGoal(
+        weight: 80,
+        currentProteinDaily: 160,
+        averageProtein7Days: 160,
+        activeCalories: 0,
+      );
+      expect(goal, 3312.0);
+    });
 
     test('Difference between 160g and 80g protein for 80kg user', () {
       final goalLow = service.calculateDynamicGoal(

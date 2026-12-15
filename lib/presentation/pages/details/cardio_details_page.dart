@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
+
 import '../../../core/providers/heart_rate_provider.dart';
 import '../../../core/providers/blood_pressure_provider.dart';
 import '../../../core/providers/ai_insights_provider.dart';
@@ -251,9 +253,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         drawVerticalLine: false,
                         getDrawingHorizontalLine: (value) {
                           return FlLine(
-                            color: Theme.of(
-                              context,
-                            ).dividerColor.withValues(alpha: 0.1),
+                            color: Theme.of(context).dividerColor
+                                .withValues(alpha: 0.1),
                             strokeWidth: 1,
                           );
                         },
@@ -477,9 +478,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                         drawVerticalLine: false,
                         getDrawingHorizontalLine: (value) {
                           return FlLine(
-                            color: Theme.of(
-                              context,
-                            ).dividerColor.withValues(alpha: 0.1),
+                            color: Theme.of(context).dividerColor
+                                .withValues(alpha: 0.1),
                             strokeWidth: 1,
                           );
                         },

@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
 import 'blood_pressure_provider.dart';
 import 'nutrition_provider.dart';
 import '../services/cancel_token.dart';
+
 import 'package:flutter/foundation.dart';
+
 import 'dart:math' as math; // Added for math.min and math.max
 
 /// Represents a single AI-generated insight card.

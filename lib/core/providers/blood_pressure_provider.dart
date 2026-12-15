@@ -1,7 +1,10 @@
 import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
+
 import '../../domain/entities/vital_data.dart';
+
 import 'package:flutter/foundation.dart';
 
 // Reuse the existing data source provider if it's already defined elsewhere,

@@ -14,14 +14,12 @@ class OpenAiChatService {
   final String baseUrl;
   final String model;
   final String apiKey;
-  final http.Client _client;
 
   OpenAiChatService({
     required this.baseUrl,
     required this.model,
     required this.apiKey,
-    http.Client? client,
-  }) : _client = client ?? http.Client();
+  });
 
   bool get isConfigured =>
       baseUrl.isNotEmpty && model.isNotEmpty && apiKey.isNotEmpty;
@@ -61,13 +59,15 @@ class OpenAiChatService {
       ..body = jsonEncode(payload);
 
     final stopwatch = Stopwatch()..start();
+    // Eigener Client pro Request: ein Cancel darf keine geteilte Verbindung
+    // schließen und damit parallel laufende Requests abbrechen.
+    final client = http.Client();
     try {
-      final streamed = await _client
+      final streamed = await client
           .send(request)
           .timeout(const Duration(seconds: 120));
-      final response = await http.Response.fromStream(
-        streamed,
-      ).timeout(const Duration(seconds: 120));
+      final response = await http.Response.fromStream(streamed)
+          .timeout(const Duration(seconds: 120));
 
       if (cancelToken?.isCancelled ?? false) {
         throw OperationCancelledException();
@@ -98,13 +98,7 @@ class OpenAiChatService {
         'Zeitüberschreitung: Das Modell hat zu lange geantwortet.',
       );
     } finally {
-      _closeOnCancel(cancelToken);
-    }
-  }
-
-  void _closeOnCancel(CancelToken? cancelToken) {
-    if (cancelToken?.isCancelled ?? false) {
-      _client.close();
+      client.close();
     }
   }
 
@@ -125,5 +119,7 @@ class OpenAiChatService {
     return Uri.parse('$normalized/chat/completions');
   }
 
-  void dispose() => _client.close();
+  /// Kein Ressourcen-Leak mehr (Client pro Request), bleibt der API wegen
+  /// [ref.onDispose] in ai_provider.dart erhalten.
+  void dispose() {}
 }

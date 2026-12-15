@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+
 import '../../domain/entities/daily_nutrition.dart';
 
 class NutritionProteinChart extends StatelessWidget {

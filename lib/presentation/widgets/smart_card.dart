@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'mini_trend_painter.dart';
 
 class SmartCard extends StatelessWidget {
@@ -126,9 +127,8 @@ class SmartCard extends StatelessWidget {
                     secondaryLabel,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.color?.withValues(alpha: 0.5),
+                      color: Theme.of(context).textTheme.bodySmall?.color
+                          ?.withValues(alpha: 0.5),
                     ),
                   ),
                 ],

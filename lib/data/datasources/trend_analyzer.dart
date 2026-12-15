@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 import '../../domain/entities/health_report.dart';
 import '../../domain/entities/meal_nutrition.dart';
 import '../../domain/entities/vital_data.dart';

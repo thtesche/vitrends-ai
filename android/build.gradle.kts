@@ -18,7 +18,7 @@ subprojects {
     project.afterEvaluate {
         if (project.plugins.hasPlugin("com.android.library")) {
             extensions.configure<com.android.build.gradle.LibraryExtension> {
-                compileSdk = 34
+                compileSdk = 37
             }
         }
     }

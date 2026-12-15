@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 import 'package:flutter/foundation.dart';
+
 import 'heart_rate_provider.dart';
 
 class HealthSyncResult {

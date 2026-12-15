@@ -1,12 +1,15 @@
 import 'dart:async';
+
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/foundation.dart';
+
 import 'cancel_token.dart';
 import 'openai_chat_service.dart';
 
 import 'dart:convert';
 import 'dart:io';
+
 import '../../domain/models/nutrition_result.dart';
 import '../providers/settings_provider.dart';
 import 'gemini_service.dart';

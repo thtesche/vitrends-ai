@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+
 import '../../core/providers/hrv_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 

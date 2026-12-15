@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/vital_data.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
+
 import 'heart_rate_provider.dart';
 import 'health_permission_provider.dart';
 

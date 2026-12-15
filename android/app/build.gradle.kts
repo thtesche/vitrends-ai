@@ -8,16 +8,13 @@ plugins {
 
 android {
     namespace = "de.live.vitrends_ai"
-    compileSdk = flutter.compileSdkVersion
+    // health 14 requires compileSdk 37 (Flutter 3.50 default is 36).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.toVersion("17")
         targetCompatibility = JavaVersion.toVersion("17")
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     defaultConfig {
