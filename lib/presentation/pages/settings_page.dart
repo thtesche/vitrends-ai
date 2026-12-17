@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -561,6 +562,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return TextField(
       controller: controller,
       obscureText: obscure,
+      // Explizit Text-/URL-Tastatur: nie eine Ziffern-Tastatur erzwingen.
+      keyboardType: TextInputType.text,
+      inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
       style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
       decoration: InputDecoration(
         labelText: title,

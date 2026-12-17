@@ -86,6 +86,18 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
     final permissions = List.filled(types.length, HealthDataAccess.READ_WRITE);
 
     try {
+      // Already-granted types must not re-trigger the consent flow
+      // (e.g. after reinstall, where Health Connect keeps permissions).
+      final alreadyGranted = await Health().hasPermissions(types);
+      if (alreadyGranted == true) {
+        state = state.copyWith(
+          status: HealthPermissionStatus.granted,
+          canReadOtherApps: true,
+        );
+        ref.invalidate(healthDataSourceProvider);
+        return;
+      }
+
       final authorized = await Health().requestAuthorization(
         types,
         permissions: permissions,
