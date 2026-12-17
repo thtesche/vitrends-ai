@@ -8,11 +8,9 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:vitrends_ai/l10n/app_localizations.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: "assets/.env");
   runApp(const ProviderScope(child: ViTrendsApp()));
 }
 

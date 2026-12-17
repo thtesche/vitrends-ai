@@ -8,7 +8,7 @@ import 'settings_provider.dart';
 /// Provides a single instance of AiService across the app.
 ///
 /// Uses the OpenAI-compatible client when base URL, model and API key are
-/// configured; otherwise falls back to Gemini.
+/// configured; otherwise requests fail with a clear error message.
 final aiServiceProvider = Provider<AiService>((ref) {
   final settings = ref.watch(settingsProvider).value;
 

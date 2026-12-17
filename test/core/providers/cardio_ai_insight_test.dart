@@ -6,7 +6,6 @@ import 'package:vitrends_ai/core/providers/settings_provider.dart';
 import 'package:vitrends_ai/core/providers/ai_provider.dart';
 import 'package:vitrends_ai/core/services/ai_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:vitrends_ai/domain/models/nutrition_result.dart';
 import 'package:vitrends_ai/core/services/cancel_token.dart';
 
@@ -20,12 +19,6 @@ class MockAiService implements AiService {
     lastPrompt = prompt;
     return "Analysierter Cardio-Insight.";
   }
-
-  @override
-  Future<String?> generateContent(
-    List<Content> contents, {
-    CancelToken? cancelToken,
-  }) async => null;
 
   @override
   Future<NutritionResult?> analyzeFoodImage(

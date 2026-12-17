@@ -32,9 +32,9 @@ class AiHealthBriefing {
   const AiHealthBriefing({required this.summary, required this.insights});
 }
 
-/// Parses the structured text response from Gemini into an [AiHealthBriefing].
+/// Parses the structured text response of the AI into an [AiHealthBriefing].
 AiHealthBriefing _parseInsights(String rawText) {
-  // Gemini returns structured lines, e.g.:
+  // The model returns structured lines, e.g.:
   // SUMMARY: ...
   // INSIGHT|❤️|Herzfrequenz|Dein Ruhepuls ist sehr stabil...
   // INSIGHT|🏃|Aktivität|Du hast ...
@@ -44,7 +44,7 @@ AiHealthBriefing _parseInsights(String rawText) {
       .where((l) => l.isNotEmpty)
       .toList();
 
-  String summary = 'Gemini hat deine Daten analysiert.';
+  String summary = 'Die KI hat deine Daten analysiert.';
   final insights = <AiInsight>[];
 
   for (final line in lines) {
@@ -62,9 +62,7 @@ AiHealthBriefing _parseInsights(String rawText) {
 
   if (insights.isEmpty) {
     // Fallback: wrap the whole text as one insight
-    insights.add(
-      AiInsight(emoji: '🤖', title: 'Gemini Analyse', content: rawText),
-    );
+    insights.add(AiInsight(emoji: '🤖', title: 'KI Analyse', content: rawText));
   }
 
   return AiHealthBriefing(summary: summary, insights: insights);
@@ -90,7 +88,7 @@ class AiInsightsNotifier extends AsyncNotifier<AiHealthBriefing?> {
     final dailyTarget = await ref.read(dailyEnergyTargetProvider.future);
     final age = DateTime.now().year - settings.birthYear;
 
-    // Model: gemini-2.5-pro (via AiService)
+    // Modell aus den Einstellungen (via AiService)
     final prompt =
         '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
@@ -115,7 +113,7 @@ INSIGHT|😴|Schlaf|Ein konkreter Satz über die Schlafqualität.
     state = await AsyncValue.guard(() async {
       final rawText = await aiService.generateText(prompt, cancelToken: token);
       if (rawText == null || rawText.isEmpty) {
-        throw Exception('Keine Antwort von Gemini erhalten.');
+        throw Exception('Keine KI-Antwort erhalten.');
       }
       return _parseInsights(rawText);
     });

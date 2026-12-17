@@ -7,7 +7,6 @@ import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
 import 'package:vitrends_ai/core/services/ai_service.dart';
 import 'package:vitrends_ai/core/services/cancel_token.dart';
 import 'package:vitrends_ai/domain/models/nutrition_result.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
 
 class MockAiService implements AiService {
   String? lastPrompt;
@@ -26,12 +25,6 @@ INSIGHT|😴|Schlaf|Du hast 8 Stunden geschlafen, was ideal ist.
     lastPrompt = prompt;
     return mockResponse;
   }
-
-  @override
-  Future<String?> generateContent(
-    List<Content> contents, {
-    CancelToken? cancelToken,
-  }) async => null;
 
   @override
   Future<NutritionResult?> analyzeFoodImage(
@@ -133,7 +126,7 @@ void main() {
 
       final state = container.read(aiInsightsProvider).value;
       expect(state!.insights.length, 1);
-      expect(state.insights[0].title, 'Gemini Analyse');
+      expect(state.insights[0].title, 'KI Analyse');
       expect(state.insights[0].content, contains('Dies ist ein Freitext'));
     });
   });

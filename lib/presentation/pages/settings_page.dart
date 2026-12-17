@@ -380,7 +380,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _buildSectionHeader('KI-Anbindung (OpenAI-kompatibel)'),
                   const SizedBox(height: 16),
                   const Text(
-                    'Jeder OpenAI-kompatible Dienst (OpenAI, OpenRouter, LM Studio, vLLM ...). Der API-Key wird sicher im Gerätespeicher (Keychain/Keystore) abgelegt. Ohne Konfiguration wird Gemini als Fallback genutzt.',
+                    'Jeder OpenAI-kompatible Dienst (OpenAI, OpenRouter, LM Studio, vLLM ...). Der API-Key wird sicher im Gerätespeicher (Keychain/Keystore) abgelegt. Ohne Konfiguration ist die KI-Funktion nicht verfügbar.',
                     style: TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 16),

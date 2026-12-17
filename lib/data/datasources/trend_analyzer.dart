@@ -1,20 +1,31 @@
 import 'dart:convert';
 
-import 'package:google_generative_ai/google_generative_ai.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-
+import '../../core/services/openai_chat_service.dart';
 import '../../domain/entities/health_report.dart';
 import '../../domain/entities/meal_nutrition.dart';
 import '../../domain/entities/vital_data.dart';
 import '../../domain/repositories/ai_repository.dart';
 
+/// Trend- und Report-Analyse über den OpenAI-kompatiblen Client
+/// (gleiche Basis-URL/Modell/Key-Quelle wie [AiService], also die
+/// Einstellungen aus settings_provider/secure storage).
 class TrendAnalyzer implements AiRepository {
-  late final GenerativeModel _model;
+  final OpenAiChatService _client;
 
-  TrendAnalyzer() {
-    final apiKey = dotenv.env['GEMINI_API_KEY'] ?? '';
-    final modelName = dotenv.env['GEMINI_MODEL'] ?? 'gemini-3.1-flash-lite';
-    _model = GenerativeModel(model: modelName, apiKey: apiKey);
+  TrendAnalyzer({required this._client});
+
+  Future<String> _generate(String prompt) async {
+    if (!_client.isConfigured) {
+      throw Exception(
+        'Kein OpenAI-kompatibler Anbieter konfiguriert. '
+        'Bitte Base-URL, Modell und API-Key in den Einstellungen hinterlegen.',
+      );
+    }
+    return _client.chat(
+      messages: [
+        {'role': 'user', 'content': prompt},
+      ],
+    );
   }
 
   @override
@@ -34,8 +45,7 @@ class TrendAnalyzer implements AiRepository {
     ${jsonEncode(previousWeek.map((e) => e.toJson()).toList())}
     ''';
 
-    final response = await _model.generateContent([Content.text(prompt)]);
-    return response.text ?? "Keine Analyse möglich.";
+    return _generate(prompt);
   }
 
   @override
@@ -53,8 +63,7 @@ class TrendAnalyzer implements AiRepository {
     ${jsonEncode(data.map((e) => e.toJson()).toList())}
     ''';
 
-    final response = await _model.generateContent([Content.text(prompt)]);
-    final responseText = response.text ?? "{}";
+    final responseText = await _generate(prompt);
 
     // Einfacher Parser. In Produktion besser einen robusten JSON Parser mit Fallbacks.
     final jsonMatch = RegExp(r'\{.*\}', dotAll: true).firstMatch(responseText);
