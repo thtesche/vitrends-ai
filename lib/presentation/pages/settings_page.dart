@@ -40,6 +40,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   DietaryPreference _dietaryPreference = DietaryPreference.omnivore;
 
   bool _isSyncing = false;
+  bool _isApiKeyObscured = true;
   String? _samsungHealthPath;
 
   // Model dropdown state (filled via GET {base_url}/models)
@@ -439,6 +440,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     icon: Icons.lock,
                     color: Colors.deepPurpleAccent,
                     obscure: true,
+                    obscureToggle: true,
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -558,10 +560,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     required IconData icon,
     required Color color,
     bool obscure = false,
+    bool obscureToggle = false,
   }) {
+    final bool isObscured = obscureToggle ? _isApiKeyObscured : obscure;
     return TextField(
       controller: controller,
-      obscureText: obscure,
+      obscureText: isObscured,
       // Explizit Text-/URL-Tastatur: nie eine Ziffern-Tastatur erzwingen.
       keyboardType: TextInputType.text,
       inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
@@ -573,6 +577,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ?.withValues(alpha: 0.7),
         ),
         prefixIcon: Icon(icon, color: color),
+        suffixIcon: obscureToggle
+            ? IconButton(
+                key: const Key('toggle_api_key_visibility'),
+                icon: Icon(
+                  isObscured ? Icons.visibility : Icons.visibility_off,
+                  color: color,
+                ),
+                tooltip: isObscured ? 'API-Key anzeigen' : 'API-Key verbergen',
+                onPressed: () {
+                  setState(() {
+                    _isApiKeyObscured = !_isApiKeyObscured;
+                  });
+                },
+              )
+            : null,
         enabledBorder: OutlineInputBorder(
           borderSide: BorderSide(color: color.withValues(alpha: 0.3)),
           borderRadius: BorderRadius.circular(12),

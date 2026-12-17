@@ -85,4 +85,34 @@ void main() {
     await tester.enterText(modelField, 'my-custom-model');
     expect(find.text('my-custom-model'), findsOne);
   });
+
+  testWidgets('API key field hides by default and toggles visibility', (
+    tester,
+  ) async {
+    await pumpSettingsPage(tester);
+
+    final apiKeyField = find.ancestor(
+      of: find.text('API-Key'),
+      matching: find.byType(TextField),
+    );
+    await scrollTo(tester, apiKeyField);
+
+    bool obscured() => tester.widget<TextField>(apiKeyField).obscureText;
+
+    // Default: Key ist verdeckt.
+    expect(obscured(), isTrue);
+
+    await tester.enterText(apiKeyField, 'sk-test-123');
+    await tester.tap(find.byKey(const Key('toggle_api_key_visibility')));
+    await tester.pumpAndSettle();
+
+    // Nach Tippen: Key ist sichtbar und als Klartext lesbar.
+    expect(obscured(), isFalse);
+    expect(find.text('sk-test-123'), findsOne);
+
+    await tester.tap(find.byKey(const Key('toggle_api_key_visibility')));
+    await tester.pumpAndSettle();
+
+    expect(obscured(), isTrue);
+  });
 }
