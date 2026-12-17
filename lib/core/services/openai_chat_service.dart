@@ -102,14 +102,84 @@ class OpenAiChatService {
     }
   }
 
-  /// Simple connectivity/auth check via a minimal chat request.
-  Future<String> ping() async {
-    final response = await chat(
-      messages: const [
-        {'role': 'user', 'content': 'Hi'},
-      ],
-    );
-    return 'Verbindung OK! Antwort: $response';
+  /// Loads the list of available model IDs via `GET {baseUrl}/models`
+  /// (OpenAI-compatible list endpoint) using the Bearer key.
+  ///
+  /// Throws a descriptive [Exception] when the server cannot be reached,
+  /// the key is insufficient or the response is malformed.
+  ///
+  /// [httpClient] can be injected for tests; otherwise a client is created
+  /// and closed per call.
+  Future<List<String>> fetchModels({
+    http.Client? httpClient,
+    CancelToken? cancelToken,
+  }) async {
+    if (baseUrl.isEmpty) {
+      throw Exception('Keine Base-URL konfiguriert.');
+    }
+    if (apiKey.isEmpty) {
+      throw Exception('Kein API-Key konfiguriert.');
+    }
+
+    final client = httpClient ?? http.Client();
+    try {
+      final streamed = await client
+          .send(
+            http.Request('GET', _modelsUrl())
+              ..headers['Authorization'] = 'Bearer $apiKey',
+          )
+          .timeout(const Duration(seconds: 30));
+      final response = await http.Response.fromStream(streamed)
+          .timeout(const Duration(seconds: 30));
+
+      if (cancelToken?.isCancelled ?? false) {
+        throw OperationCancelledException();
+      }
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        throw Exception(
+          'Zugriff verweigert (HTTP ${response.statusCode}): '
+          'API-Key fehlt oder ist unzureichend.',
+        );
+      }
+      if (response.statusCode != 200) {
+        throw Exception(
+          'Modell-Liste nicht verfügbar (HTTP ${response.statusCode}): '
+          '${response.body}',
+        );
+      }
+
+      final decoded = jsonDecode(response.body);
+      final data = decoded is Map ? decoded['data'] : null;
+      if (data is! List) {
+        throw Exception('Unerwartetes Antwortformat von /models.');
+      }
+      final ids = <String>[];
+      for (final entry in data) {
+        if (entry is Map) {
+          final id = entry['id'];
+          if (id is String && id.isNotEmpty) ids.add(id);
+        }
+      }
+      if (ids.isEmpty) {
+        throw Exception('Server hat keine Modelle zurückgegeben.');
+      }
+      ids.sort();
+      return ids;
+    } on TimeoutException {
+      throw Exception('Zeitüberschreitung: Server antwortet nicht.');
+    } finally {
+      if (httpClient == null) {
+        client.close();
+      }
+    }
+  }
+
+  Uri _modelsUrl() {
+    final normalized = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    return Uri.parse('$normalized/models');
   }
 
   Uri _endpointUrl() {

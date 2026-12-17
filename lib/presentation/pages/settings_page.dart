@@ -41,6 +41,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _isSyncing = false;
   String? _samsungHealthPath;
 
+  // Model dropdown state (filled via GET {base_url}/models)
+  List<String> _availableModels = const [];
+  String? _selectedModel;
+  bool _isLoadingModels = false;
+  String? _modelsError;
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +68,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _dietaryPreference = settingsAsync.value!.dietaryPreference;
         _openaiUrlController.text = settingsAsync.value!.openaiBaseUrl ?? '';
         _openaiModelController.text = settingsAsync.value!.openaiModel ?? '';
+        _selectedModel = settingsAsync.value!.openaiModel;
         _openaiKeyController.text = settingsAsync.value!.openaiApiKey ?? '';
 
         // Automatically sync from health when entering the page
@@ -137,35 +144,56 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   Future<void> _testOpenAiConnection() async {
+    final baseUrl = _openaiUrlController.text.trim();
+    final apiKey = _openaiKeyController.text.trim();
+
+    if (baseUrl.isEmpty || apiKey.isEmpty) {
+      setState(() {
+        _modelsError = 'Bitte Base-URL und API-Key eingeben, bevor die Modelle geladen werden.';
+      });
+      return;
+    }
+
     setState(() {
-      _isSyncing = true;
+      _isLoadingModels = true;
+      _modelsError = null;
     });
 
     final service = OpenAiChatService(
-      baseUrl: _openaiUrlController.text.trim(),
+      baseUrl: baseUrl,
       model: _openaiModelController.text.trim(),
-      apiKey: _openaiKeyController.text.trim(),
+      apiKey: apiKey,
     );
 
     try {
-      final result = await service.ping();
+      final models = await service.fetchModels();
+      if (!mounted) return;
+      setState(() {
+        _availableModels = models;
+        // Behalte die aktuelle Auswahl, falls sie weiter existiert.
+        if (_selectedModel != null && !models.contains(_selectedModel)) {
+          _selectedModel = null;
+        }
+        if (_selectedModel != null) {
+          _openaiModelController.text = _selectedModel!;
+        }
+      });
       if (mounted) {
-        showDialog(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Verbindungstest'),
-            content: Text(result),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('OK'),
-              ),
-            ],
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            content: Text(
+              'Verbindung OK! ${models.length} Modelle gefunden.',
+              style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
+            ),
           ),
         );
       }
     } catch (e) {
       if (mounted) {
+        setState(() {
+          _modelsError = 'Modelle konnten nicht geladen werden: $e';
+        });
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -184,7 +212,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       service.dispose();
       if (mounted) {
         setState(() {
-          _isSyncing = false;
+          _isLoadingModels = false;
         });
       }
     }
@@ -384,19 +412,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     style: TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 16),
-                  _buildTargetField(
+                  _buildTextField(
                     title: 'Base URL',
                     controller: _openaiUrlController,
                     icon: Icons.link,
                     color: ViTrendsTheme.electricBlue,
                   ),
                   const SizedBox(height: 16),
-                  _buildTargetField(
-                    title: 'Modell',
-                    controller: _openaiModelController,
-                    icon: Icons.smart_toy,
-                    color: ViTrendsTheme.mintGreen,
-                  ),
+                  _buildModelField(),
+                  if (_modelsError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _modelsError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 16),
                   _buildTextField(
                     title: 'API-Key',
@@ -410,9 +444,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: _testOpenAiConnection,
-                          icon: const Icon(Icons.hub),
-                          label: const Text('Verbindung testen'),
+                          onPressed: _isLoadingModels
+                              ? null
+                              : _testOpenAiConnection,
+                          icon: _isLoadingModels
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.hub),
+                          label: Text(
+                            _isLoadingModels
+                                ? 'Lade Modelle...'
+                                : 'Verbindung testen',
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: ViTrendsTheme.electricBlue
                                 .withValues(alpha: 0.2),
@@ -530,6 +578,63 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           borderRadius: BorderRadius.circular(12),
         ),
       ),
+    );
+  }
+
+  /// Modell-Feld: Drop-Down mit den von GET {base_url}/models geladenen
+  /// Modell-IDs. Solange keine Liste vorhanden ist (oder der Abruf fehlschlug),
+  /// bleibt das Feld manuell beschreibbar.
+  Widget _buildModelField() {
+    if (_availableModels.isEmpty) {
+      return _buildTextField(
+        title: 'Modell',
+        controller: _openaiModelController,
+        icon: Icons.smart_toy,
+        color: ViTrendsTheme.mintGreen,
+      );
+    }
+
+    return DropdownButtonFormField<String>(
+      initialValue:
+          _selectedModel != null && _availableModels.contains(_selectedModel)
+          ? _selectedModel
+          : null,
+      isExpanded: true,
+      dropdownColor: Theme.of(context).cardTheme.color,
+      style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
+      hint: const Text('Modell wählen'),
+      decoration: InputDecoration(
+        labelText: 'Modell',
+        labelStyle: TextStyle(
+          color: Theme.of(context).textTheme.bodySmall?.color
+              ?.withValues(alpha: 0.7),
+        ),
+        prefixIcon: const Icon(Icons.smart_toy, color: ViTrendsTheme.mintGreen),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(
+            color: ViTrendsTheme.mintGreen.withValues(alpha: 0.3),
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: ViTrendsTheme.mintGreen),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      items: _availableModels.map((modelId) {
+        return DropdownMenuItem<String>(
+          value: modelId,
+          child: Text(modelId, overflow: TextOverflow.ellipsis),
+        );
+      }).toList(),
+      onChanged: (value) {
+        if (value != null) {
+          setState(() {
+            _selectedModel = value;
+            _openaiModelController.text = value;
+          });
+        }
+      },
     );
   }
 
