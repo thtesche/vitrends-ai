@@ -26,9 +26,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Create .env from template
-        run: cp assets/.env.template assets/.env
-
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed .
 
