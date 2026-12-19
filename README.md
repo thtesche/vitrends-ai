@@ -2,6 +2,13 @@
 
 ViTrends AI is an intelligent, AI-powered dashboard for health, fitness, and nutrition. The app consolidates health data (e.g. from Health Connect or via local Samsung Health export), performs smart analyses, and dynamically calculates target values for nutrition, activity, and exercise.
 
+> **Platform:** Android only (minSdk 26 / Android 8+). All health data is read and written via [Health Connect](https://developer.android.com/health-connect), which is not available on other platforms. The iOS/macOS/web folders only contain platform scaffolding.
+
+## Screenshots
+
+<!-- TODO: capture and add screenshots below, e.g. docs/screenshots/dashboard.png -->
+<!-- ![Dashboard](docs/screenshots/dashboard.png) ![Sleep & HRV](docs/screenshots/sleep_details.png) ![Food Scanner](docs/screenshots/food_scan.png) -->
+
 ## Features
 
 ### 📊 Health Dashboard
@@ -23,6 +30,7 @@ Instead of a static calorie goal, the app dynamically calculates the actual **da
 ### 🤖 AI Analysis & Food Scanner
 * **Macro Insights**: Automated evaluation of the 30-day macro history using generative AI. The app identifies patterns (e.g. the relationship between carbohydrate/fat distribution and resting heart rate).
 * **Food Scanner**: Simply photograph a meal and let the AI analyse it (break it down into macros, including micronutrients like magnesium).
+* **Bring your own endpoint**: The AI features talk to any OpenAI-compatible `chat/completions` API (e.g. OpenAI, OpenRouter, or a local server). Configure base URL, model, and API key in the app settings — the key is stored in secure storage on the device.
 
 ### 💤 Sleep & HRV
 
@@ -60,10 +68,44 @@ A dedicated importer automatically scans the device's `Downloads` folder for the
 ### 🌍 Bilingual Support
 The app fully supports **German and English** (standard Flutter localisation via `flutter_localizations`), from the dashboard through all interactive detail screens.
 
-## Setup & Localisation
+## Architecture
+
+The app follows a layered architecture with Riverpod for state management:
+
+```
+lib/
+├── core/          # Services (AI, Health Connect, Samsung import), providers, theme, router
+├── data/          # Datasources & models (local Health DB via sqflite, trend analysis)
+├── domain/        # Entities, repositories, use cases
+└── presentation/  # Pages & widgets (UI)
+```
+
+Key building blocks: **Riverpod** (state), **go_router** (navigation), **sqflite** (local food database), **health** (Health Connect), **fl_chart** (charts), **freezed/json_serializable** (models, generated via build_runner).
+
+## Setup & Development
+
+Requirements: current stable Flutter (Dart SDK `^3.14.0`), Android toolchain, a device/emulator with Android 8+ and Health Connect installed.
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # code gen (freezed, json, riverpod)
+flutter run                                                 # generated localisations are created on build
+```
+
+Health Connect permissions are requested at runtime; grant the health data permissions in the app on first launch.
+
+Quality checks:
+
+```bash
+flutter analyze
+flutter test
+```
+
+### Localisation
 * To add or extend languages, edit `app_de.arb` or `app_en.arb` in `lib/l10n`.
-* Then run `flutter gen-l10n`.
+* Generated files in `lib/l10n/` are regenerated automatically on build (`generate: true`); `flutter gen-l10n` works too.
 
----
+## Privacy & Data
 
-*ViTrends AI – Vibe Coding for Health & Longevity.*
+* All health data stays **on the device** (Health Connect / local sqflite database); the Samsung Health importer works fully offline.
+* AI features send the relevant data to the **self-configured API endpoint** in the app settings; API keys are stored in the device's secure storage. No telemetry, no analytics.
