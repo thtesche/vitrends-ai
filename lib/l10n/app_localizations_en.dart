@@ -58,6 +58,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cardioDetails => 'Cardio & Circulation';
 
   @override
+  String get bodyDetails => 'Weight';
+
+  @override
   String get nutritionAndLifestyle => 'Nutrition & Lifestyle';
 
   @override

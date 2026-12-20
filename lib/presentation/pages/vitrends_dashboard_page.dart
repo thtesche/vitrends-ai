@@ -73,6 +73,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
                 ref.invalidate(nutritionAiInsightProvider);
                 ref.invalidate(waterProvider);
                 ref.invalidate(bodyWeightProvider);
+                ref.invalidate(bodyWeightDetailProvider);
+                ref.invalidate(bodyWeightYearProvider);
 
                 await Future.delayed(const Duration(milliseconds: 500));
               },
@@ -368,7 +370,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             trendData: trendData.length > 1 ? trendData : const [0.0],
             accentColor: Colors.tealAccent,
             aiInsightText: 'Dein Gewicht ist stabil.',
-            onTap: () {},
+            onTap: () => context.push('/body'),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

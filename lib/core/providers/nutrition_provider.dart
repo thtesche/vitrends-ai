@@ -22,7 +22,7 @@ final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
     return await healthSource.getDailyNutrition(start, end);
   } catch (e) {
     debugPrint("Error fetching nutrition data: $e");
-    if (e.toString().contains('SecurityException')) {
+    if (e.toString().contains('SecurityException') && ref.mounted) {
       ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
     }
     return [];
@@ -36,8 +36,12 @@ final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
   }
 
   try {
-    final settings = await ref.watch(settingsProvider.future);
+    // Capture from `ref` before the async gaps to survive invalidation
+    // (e.g. pull-to-refresh) while this provider is still awaiting.
+    final settingsFuture = ref.watch(settingsProvider.future);
     final healthSource = ref.watch(healthDataSourceProvider);
+
+    final settings = await settingsFuture;
 
     double bmr = await healthSource.getLatestBMR();
     if (bmr <= 0) bmr = 1800.0; // Fallback
@@ -55,7 +59,7 @@ final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
     return target;
   } catch (e) {
     debugPrint('Error calculating daily energy target: $e');
-    if (e.toString().contains('SecurityException')) {
+    if (ref.mounted && e.toString().contains('SecurityException')) {
       ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
       rethrow;
     }
@@ -73,12 +77,18 @@ final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
   }
 
   try {
+    // Capture everything from `ref` before the async gaps: if this provider
+    // is invalidated (e.g. pull-to-refresh) while awaiting, the ref is
+    // disposed and any further ref usage throws a StateError.
+    final healthSource = ref.watch(healthDataSourceProvider);
+    final todayTargetFuture = ref.watch(dailyEnergyTargetProvider.future);
+    final settingsFuture = ref.watch(settingsProvider.future);
+
     // Await the daily target first. This ensures we don't trigger concurrent
     // permission requests for Health Connect which can crash the plugin.
-    final todayTarget = await ref.watch(dailyEnergyTargetProvider.future);
+    final todayTarget = await todayTargetFuture;
 
-    final settings = await ref.watch(settingsProvider.future);
-    final healthSource = ref.watch(healthDataSourceProvider);
+    final settings = await settingsFuture;
 
     double bmr = await healthSource.getLatestBMR();
     if (bmr <= 0) bmr = 1800.0; // Fallback
@@ -121,7 +131,7 @@ final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
     return targets;
   } catch (e) {
     debugPrint('Error fetching historical energy targets: $e');
-    if (e.toString().contains('SecurityException')) {
+    if (ref.mounted && e.toString().contains('SecurityException')) {
       ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
     }
     // Always fall back safely so we don't break the UI

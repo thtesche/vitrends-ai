@@ -191,6 +191,12 @@ abstract class AppLocalizations {
   /// **'Herz & Kreislauf'**
   String get cardioDetails;
 
+  /// No description provided for @bodyDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Gewicht'**
+  String get bodyDetails;
+
   /// No description provided for @nutritionAndLifestyle.
   ///
   /// In de, this message translates to:

@@ -16,6 +16,7 @@
   "favoritesTitle": "Favorites",
   "activityDetails": "Activity Details",
   "cardioDetails": "Cardio & Circulation",
+  "bodyDetails": "Weight",
   "nutritionAndLifestyle": "Nutrition & Lifestyle",
   "foodScannerError": "Could not recognize the food. Server error.",
   "foodScannerSaveForLaterSuccess": "Photo saved for later.",
