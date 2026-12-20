@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 
@@ -56,6 +57,8 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
       final hasPermissions = await health.hasPermissions(types);
       if (hasPermissions == true) {
         state = state.copyWith(status: HealthPermissionStatus.granted);
+        // Ask for history access once (no-op if already authorized).
+        await _requestHistoryAccess();
       } else {
         state = state.copyWith(status: HealthPermissionStatus.denied);
       }
@@ -95,6 +98,7 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
           canReadOtherApps: true,
         );
         ref.invalidate(healthDataSourceProvider);
+        await _requestHistoryAccess();
         return;
       }
 
@@ -108,6 +112,7 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
           canReadOtherApps: true, // Reset on new authorization
         );
         ref.invalidate(healthDataSourceProvider);
+        await _requestHistoryAccess();
       } else {
         state = state.copyWith(status: HealthPermissionStatus.denied);
       }
@@ -121,6 +126,22 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
       } else {
         state = state.copyWith(status: HealthPermissionStatus.denied);
       }
+    }
+  }
+
+  /// Requests Health Connect history access so data older than 30 days can be
+  /// read (e.g. the 12-month weight chart). Android-only; silently skipped if
+  /// the feature is unavailable or already authorized.
+  Future<void> _requestHistoryAccess() async {
+    if (!Platform.isAndroid) return;
+
+    final health = Health();
+    try {
+      if (!await health.isHealthDataHistoryAvailable()) return;
+      if (await health.isHealthDataHistoryAuthorized()) return;
+      await health.requestHealthDataHistoryAuthorization();
+    } catch (e) {
+      debugPrint('Error requesting health data history access: $e');
     }
   }
 
