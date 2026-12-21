@@ -34,5 +34,10 @@
   "pendingScansContent": "Du hast {count} noch nicht zugeordnete Foodscans. Möchtest du diese jetzt bearbeiten?",
   "permissionRestricted": "Zugriff eingeschränkt",
   "permissionOtherApps": "Bitte erlaube in den Health Connect Einstellungen den Zugriff für \"Andere Apps\".",
-  "permissionMissingOtherApps": "Berechtigung fehlt (Andere Apps)"
+  "permissionMissingOtherApps": "Berechtigung fehlt (Andere Apps)",
+  "sampleDataBadge": "Beispielwerte",
+  "sampleDataNote": "Beispielwerte – keine Messdaten in den letzten {days} Tagen.",
+  "sampleDataInsight": "Beispielwerte – keine echten Daten.",
+  "targetEstimated": "Ziel geschätzt",
+  "noData": "Keine Daten"
 }

@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:vitrends_ai/presentation/widgets/smart_card.dart';
+import 'package:vitrends_ai/presentation/widgets/sample_data_badge.dart';
 
 void main() {
   group('SmartCard Widget Tests', () {
@@ -67,6 +72,70 @@ void main() {
 
       // Insight should not be found
       expect(find.text('Insight Text'), findsNothing);
+    });
+
+    testWidgets('shows sample data badge when isGenerated', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('de'), Locale('en')],
+          locale: const Locale('de'),
+          home: Scaffold(
+            body: SmartCard(
+              title: 'Beispiel',
+              icon: Icons.monitor_heart,
+              primaryValue: '60',
+              secondaryLabel: 'bpm',
+              trendData: const [60, 62, 61],
+              accentColor: Colors.blue,
+              aiInsightText: 'Beispielwerte – keine echten Daten.',
+              isGenerated: true,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(SampleDataBadge), findsOneWidget);
+      expect(find.text('Beispielwerte'), findsOneWidget);
+    });
+
+    testWidgets('hides sample data badge for real data', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('de'), Locale('en')],
+          locale: const Locale('de'),
+          home: Scaffold(
+            body: SmartCard(
+              title: 'Echt',
+              icon: Icons.monitor_heart,
+              primaryValue: '60',
+              secondaryLabel: 'bpm',
+              trendData: const [60, 62, 61],
+              accentColor: Colors.blue,
+              aiInsightText: 'Alles gut.',
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(SampleDataBadge), findsNothing);
     });
   });
 }

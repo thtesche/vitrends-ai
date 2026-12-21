@@ -117,4 +117,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permissionMissingOtherApps => 'Permission missing (Other apps)';
+
+  @override
+  String get sampleDataBadge => 'Sample data';
+
+  @override
+  String sampleDataNote(Object days) {
+    return 'Sample data – no measurements in the last $days days.';
+  }
+
+  @override
+  String get sampleDataInsight => 'Sample data – no real measurements.';
+
+  @override
+  String get targetEstimated => 'Estimated target';
+
+  @override
+  String get noData => 'No data';
 }

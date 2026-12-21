@@ -12,6 +12,7 @@ import 'package:health/health.dart';
 import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'health_permission_provider.dart';
+import 'data_provenance.dart';
 import '../services/cancel_token.dart';
 
 final healthDataSourceProvider = Provider<HealthRepository>((ref) {
@@ -25,10 +26,13 @@ class HeartRateData {
   HeartRateData(this.value, this.timestamp);
 }
 
-Future<List<HeartRateData>> _fetchHeartRateData(Ref ref, int days) async {
+Future<VitalDataResult<List<HeartRateData>>> _fetchHeartRateData(
+  Ref ref,
+  int days,
+) async {
   final permissionState = ref.watch(healthPermissionProvider);
   if (permissionState.status == HealthPermissionStatus.denied) {
-    return _mockHeartRateData(days);
+    return VitalDataResult.generated(_mockHeartRateData(days));
   }
 
   final dataSource = ref.watch(healthDataSourceProvider);
@@ -140,20 +144,24 @@ Future<List<HeartRateData>> _fetchHeartRateData(Ref ref, int days) async {
       debugPrint(
         "DEBUG CHART DATA: No heart rate data at all. Using proxy/mock data.",
       );
-      return List.generate(days, (i) {
-        final date = now.subtract(Duration(days: days - 1 - i));
-        return HeartRateData(60.0 + math.Random().nextInt(10), date);
-      });
+      return VitalDataResult.generated(
+        List.generate(days, (i) {
+          final date = now.subtract(Duration(days: days - 1 - i));
+          return HeartRateData(60.0 + math.Random().nextInt(10), date);
+        }),
+      );
     }
 
     final sortedDays = dailyRestingHRs.keys.toList()..sort();
-    return sortedDays.map((day) => dailyRestingHRs[day]!).toList();
+    return VitalDataResult.real(
+      sortedDays.map((day) => dailyRestingHRs[day]!).toList(),
+    );
   } catch (e) {
     debugPrint("Error fetching heart rate: $e");
     if (e.toString().contains('SecurityException')) {
       ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
     }
-    return _mockHeartRateData(days);
+    return VitalDataResult.generated(_mockHeartRateData(days));
   }
 }
 
@@ -165,15 +173,16 @@ List<HeartRateData> _mockHeartRateData(int days) {
   });
 }
 
-final heartRateProvider = FutureProvider<List<HeartRateData>>((ref) async {
+final heartRateProvider = FutureProvider<VitalDataResult<List<HeartRateData>>>((
+  ref,
+) async {
   return _fetchHeartRateData(ref, 7);
 });
 
-final heartRateDetailProvider = FutureProvider<List<HeartRateData>>((
-  ref,
-) async {
-  return _fetchHeartRateData(ref, 30);
-});
+final heartRateDetailProvider =
+    FutureProvider<VitalDataResult<List<HeartRateData>>>((ref) async {
+      return _fetchHeartRateData(ref, 30);
+    });
 
 final heartRateInsightProvider = FutureProvider.autoDispose<String>((
   ref,
@@ -188,9 +197,15 @@ final heartRateInsightProvider = FutureProvider.autoDispose<String>((
     return 'Analysiere Daten...';
   }
 
-  final heartRates = heartRateAsync.value ?? [];
+  final heartRateResult = heartRateAsync.value;
   final settings = settingsAsync.value ?? UserSettings();
 
+  // Never let the AI comment on generated sample data as if it were real.
+  if (heartRateResult != null && heartRateResult.isGenerated) {
+    return 'Beispielwerte – keine echten Daten.';
+  }
+
+  final heartRates = heartRateResult?.data ?? [];
   if (heartRates.isEmpty) {
     return 'Keine Herzfrequenzdaten verfügbar zur Analyse.';
   }

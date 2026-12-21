@@ -34,5 +34,10 @@
   "pendingScansContent": "You have {count} unassigned food scans. Would you like to process them now?",
   "permissionRestricted": "Access Restricted",
   "permissionOtherApps": "Please allow access for \"Other apps\" in Health Connect settings.",
-  "permissionMissingOtherApps": "Permission missing (Other apps)"
+  "permissionMissingOtherApps": "Permission missing (Other apps)",
+  "sampleDataBadge": "Sample data",
+  "sampleDataNote": "Sample data – no measurements in the last {days} days.",
+  "sampleDataInsight": "Sample data – no real measurements.",
+  "targetEstimated": "Estimated target",
+  "noData": "No data"
 }

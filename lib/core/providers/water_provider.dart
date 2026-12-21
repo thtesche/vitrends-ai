@@ -9,9 +9,12 @@ import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 
 import 'heart_rate_provider.dart'; // To reuse healthDataSourceProvider
+import 'data_provenance.dart';
 import 'health_permission_provider.dart';
 
-final waterProvider = FutureProvider<List<double>>((ref) async {
+final waterProvider = FutureProvider<VitalDataResult<List<double>>>((
+  ref,
+) async {
   final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
   // Midnight 6 days ago (to get 7 full calendar days including today)
@@ -51,13 +54,17 @@ final waterProvider = FutureProvider<List<double>>((ref) async {
     final sortedKeys = dailyWater.keys.toList()..sort();
     List<double> trend = sortedKeys.map((k) => dailyWater[k]!).toList();
 
-    return trend;
+    // All-zero prefill means no measurements at all, not real data.
+    if (trend.every((v) => v == 0.0)) {
+      return VitalDataResult.unavailable(trend);
+    }
+    return VitalDataResult.real(trend);
   } catch (e) {
     debugPrint("Error fetching water data: $e");
     if (e.toString().contains('SecurityException')) {
       ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
     }
-    return [1.5, 2.0, 1.8, 2.2, 1.9, 2.1, 2.0]; // Mock for UI
+    return VitalDataResult.generated([1.5, 2.0, 1.8, 2.2, 1.9, 2.1, 2.0]);
   }
 });
 

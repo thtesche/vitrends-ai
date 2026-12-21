@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 // or we define it here, but usually best to import it from e.g. heart_rate_provider
 // To prevent redefining:
 import 'health_permission_provider.dart';
+import 'data_provenance.dart';
 import 'heart_rate_provider.dart' show healthDataSourceProvider;
 
 class BloodPressureData {
@@ -21,13 +22,13 @@ class BloodPressureData {
   BloodPressureData(this.systolic, this.diastolic, this.timestamp);
 }
 
-Future<List<BloodPressureData>> _fetchBloodPressureData(
+Future<VitalDataResult<List<BloodPressureData>>> _fetchBloodPressureData(
   Ref ref,
   int days,
 ) async {
   final permissionState = ref.watch(healthPermissionProvider);
   if (permissionState.status == HealthPermissionStatus.denied) {
-    return _mockBloodPressureData(days);
+    return VitalDataResult.generated(_mockBloodPressureData(days));
   }
 
   final dataSource = ref.watch(healthDataSourceProvider);
@@ -109,23 +110,25 @@ Future<List<BloodPressureData>> _fetchBloodPressureData(
       debugPrint(
         "DEBUG CHART DATA: No blood pressure data found. Returning mock data.",
       );
-      return List.generate(days, (i) {
-        final date = now.subtract(Duration(days: days - 1 - i));
-        return BloodPressureData(
-          115.0 + math.Random().nextInt(15),
-          75.0 + math.Random().nextInt(10),
-          date,
-        );
-      });
+      return VitalDataResult.generated(
+        List.generate(days, (i) {
+          final date = now.subtract(Duration(days: days - 1 - i));
+          return BloodPressureData(
+            115.0 + math.Random().nextInt(15),
+            75.0 + math.Random().nextInt(10),
+            date,
+          );
+        }),
+      );
     }
 
-    return finalDailyBP;
+    return VitalDataResult.real(finalDailyBP);
   } catch (e) {
     debugPrint("Error fetching blood pressure: $e");
     if (e.toString().contains('SecurityException')) {
       ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
     }
-    return _mockBloodPressureData(days);
+    return VitalDataResult.generated(_mockBloodPressureData(days));
   }
 }
 
@@ -141,14 +144,12 @@ List<BloodPressureData> _mockBloodPressureData(int days) {
   });
 }
 
-final bloodPressureProvider = FutureProvider<List<BloodPressureData>>((
-  ref,
-) async {
-  return _fetchBloodPressureData(ref, 7);
-});
+final bloodPressureProvider =
+    FutureProvider<VitalDataResult<List<BloodPressureData>>>((ref) async {
+      return _fetchBloodPressureData(ref, 7);
+    });
 
-final bloodPressureDetailProvider = FutureProvider<List<BloodPressureData>>((
-  ref,
-) async {
-  return _fetchBloodPressureData(ref, 30);
-});
+final bloodPressureDetailProvider =
+    FutureProvider<VitalDataResult<List<BloodPressureData>>>((ref) async {
+      return _fetchBloodPressureData(ref, 30);
+    });

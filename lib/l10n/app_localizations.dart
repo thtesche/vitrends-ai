@@ -304,6 +304,36 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Berechtigung fehlt (Andere Apps)'**
   String get permissionMissingOtherApps;
+
+  /// No description provided for @sampleDataBadge.
+  ///
+  /// In de, this message translates to:
+  /// **'Beispielwerte'**
+  String get sampleDataBadge;
+
+  /// No description provided for @sampleDataNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Beispielwerte – keine Messdaten in den letzten {days} Tagen.'**
+  String sampleDataNote(Object days);
+
+  /// No description provided for @sampleDataInsight.
+  ///
+  /// In de, this message translates to:
+  /// **'Beispielwerte – keine echten Daten.'**
+  String get sampleDataInsight;
+
+  /// No description provided for @targetEstimated.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziel geschätzt'**
+  String get targetEstimated;
+
+  /// No description provided for @noData.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Daten'**
+  String get noData;
 }
 
 class _AppLocalizationsDelegate

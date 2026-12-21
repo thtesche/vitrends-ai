@@ -8,6 +8,10 @@ class MiniTrendPainter extends CustomPainter {
   final Color? targetLineColor;
   final List<double>? targetTrendData;
 
+  /// When true, the trend is drawn dashed and without fill so generated
+  /// sample data is visually distinct from real measurements.
+  final bool dashed;
+
   MiniTrendPainter({
     required this.dataPoints,
     required this.lineColor,
@@ -15,6 +19,7 @@ class MiniTrendPainter extends CustomPainter {
     this.targetValue,
     this.targetLineColor,
     this.targetTrendData,
+    this.dashed = false,
   });
 
   @override
@@ -82,6 +87,12 @@ class MiniTrendPainter extends CustomPainter {
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
+
+    if (dashed) {
+      _drawDashedPath(canvas, path, paintLine);
+    } else {
+      canvas.drawPath(path, paintLine);
+    }
 
     // Gradient fill style
     fillPath.lineTo(size.width, size.height);
@@ -151,8 +162,9 @@ class MiniTrendPainter extends CustomPainter {
       canvas.drawPath(targetPath, paintTargetArea);
     }
 
-    canvas.drawPath(fillPath, paintFill);
-    canvas.drawPath(path, paintLine);
+    if (!dashed) {
+      canvas.drawPath(fillPath, paintFill);
+    }
 
     // Draw Target Line (flat)
     if (targetValue != null) {
@@ -179,12 +191,26 @@ class MiniTrendPainter extends CustomPainter {
     }
   }
 
+  void _drawDashedPath(Canvas canvas, Path path, Paint paint) {
+    const dashLength = 6.0;
+    const gapLength = 4.0;
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final end = (distance + dashLength).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, end), paint);
+        distance += dashLength + gapLength;
+      }
+    }
+  }
+
   @override
   bool shouldRepaint(covariant MiniTrendPainter oldDelegate) {
     return oldDelegate.dataPoints != dataPoints ||
         oldDelegate.lineColor != lineColor ||
         oldDelegate.targetValue != targetValue ||
         oldDelegate.targetTrendData != targetTrendData ||
-        oldDelegate.gradientColor != gradientColor;
+        oldDelegate.gradientColor != gradientColor ||
+        oldDelegate.dashed != dashed;
   }
 }

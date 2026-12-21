@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 
 import 'mini_trend_painter.dart';
+import 'sample_data_badge.dart';
 
 class SmartCard extends StatelessWidget {
   final String title;
@@ -14,6 +16,13 @@ class SmartCard extends StatelessWidget {
   final List<double>? targetTrendData;
   final VoidCallback onTap;
 
+  /// True when the values come from generated sample data instead of
+  /// real measurements. The card is marked and visually muted.
+  final bool isGenerated;
+
+  /// True when the target trend is an estimate (fallback), not measured.
+  final bool isTargetEstimated;
+
   const SmartCard({
     super.key,
     required this.title,
@@ -25,16 +34,24 @@ class SmartCard extends StatelessWidget {
     required this.aiInsightText,
     this.targetValue,
     this.targetTrendData,
+    this.isGenerated = false,
+    this.isTargetEstimated = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveAccent = isGenerated
+        ? accentColor.withValues(alpha: 0.55)
+        : accentColor;
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: accentColor.withValues(alpha: 0.3), width: 1),
+        side: BorderSide(
+          color: effectiveAccent.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: InkWell(
         onTap: onTap,
@@ -51,11 +68,12 @@ class SmartCard extends StatelessWidget {
                 child: CustomPaint(
                   painter: MiniTrendPainter(
                     dataPoints: trendData,
-                    lineColor: accentColor,
-                    gradientColor: accentColor,
+                    lineColor: effectiveAccent,
+                    gradientColor: effectiveAccent,
                     targetValue: targetValue,
                     targetTrendData: targetTrendData,
                     targetLineColor: Theme.of(context).dividerColor,
+                    dashed: isGenerated,
                   ),
                 ),
               ),
@@ -69,7 +87,7 @@ class SmartCard extends StatelessWidget {
                   // Header (Icon + Title)
                   Row(
                     children: [
-                      Icon(icon, color: accentColor, size: 20),
+                      Icon(icon, color: effectiveAccent, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -84,6 +102,10 @@ class SmartCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (isGenerated) ...[
+                        const SizedBox(width: 8),
+                        const SampleDataBadge(),
+                      ],
                     ],
                   ),
 
@@ -131,6 +153,15 @@ class SmartCard extends StatelessWidget {
                           ?.withValues(alpha: 0.5),
                     ),
                   ),
+                  if (isTargetEstimated)
+                    Text(
+                      AppLocalizations.of(context)!.targetEstimated,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Theme.of(context).textTheme.bodySmall?.color
+                            ?.withValues(alpha: 0.5),
+                      ),
+                    ),
                 ],
               ),
             ),

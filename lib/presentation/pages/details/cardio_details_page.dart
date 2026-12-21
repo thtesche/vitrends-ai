@@ -10,6 +10,7 @@ import '../../../core/providers/heart_rate_provider.dart';
 import '../../../core/providers/blood_pressure_provider.dart';
 import '../../../core/providers/ai_insights_provider.dart';
 import '../../../core/theme/vitrends_theme.dart';
+import '../../../presentation/widgets/sample_data_badge.dart';
 
 class CardioDetailsPage extends ConsumerStatefulWidget {
   const CardioDetailsPage({super.key});
@@ -180,7 +181,9 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
           ),
           error: (err, stack) =>
               SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
-          data: (data) {
+          data: (result) {
+            final data = result.data;
+            final isGenerated = result.isGenerated;
             if (data.isEmpty) {
               return const SizedBox(
                 height: 200,
@@ -224,21 +227,26 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(
                       Icons.favorite,
-                      color: ViTrendsTheme.mintGreen,
+                      color: isGenerated
+                          ? Colors.grey
+                          : ViTrendsTheme.mintGreen,
                       size: 20,
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Ruhepuls der letzten 30 Tage',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Ruhepuls der letzten 30 Tage',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
+                    if (isGenerated) const SampleDataBadge(),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -321,12 +329,15 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                           spots: spots,
                           isCurved: true,
                           curveSmoothness: 0.35,
-                          color: ViTrendsTheme.mintGreen,
+                          color: isGenerated
+                              ? Colors.grey
+                              : ViTrendsTheme.mintGreen,
                           barWidth: 3,
                           isStrokeCapRound: true,
+                          dashArray: isGenerated ? [5, 5] : null,
                           dotData: const FlDotData(show: false),
                           belowBarData: BarAreaData(
-                            show: true,
+                            show: !isGenerated,
                             gradient: LinearGradient(
                               colors: [
                                 ViTrendsTheme.mintGreen.withValues(alpha: 0.3),
@@ -343,6 +354,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                     ),
                   ),
                 ),
+                if (isGenerated) const SampleDataNote(days: 30),
               ],
             );
           },
@@ -374,7 +386,9 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
           ),
           error: (err, stack) =>
               SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
-          data: (data) {
+          data: (result) {
+            final data = result.data;
+            final isGenerated = result.isGenerated;
             if (data.isEmpty) {
               return const SizedBox(
                 height: 200,
@@ -449,21 +463,26 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(
                       Icons.bloodtype,
-                      color: ViTrendsTheme.mintGreen,
+                      color: isGenerated
+                          ? Colors.grey
+                          : ViTrendsTheme.mintGreen,
                       size: 20,
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Blutdruck der letzten 30 Tage',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Blutdruck der letzten 30 Tage',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
+                    if (isGenerated) const SampleDataBadge(),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -556,12 +575,15 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                           spots: sysSpots,
                           isCurved: true,
                           curveSmoothness: 0.35,
-                          color: ViTrendsTheme.mintGreen,
+                          color: isGenerated
+                              ? Colors.grey
+                              : ViTrendsTheme.mintGreen,
                           barWidth: 3,
                           isStrokeCapRound: true,
+                          dashArray: isGenerated ? [5, 5] : null,
                           dotData: const FlDotData(show: false),
                           belowBarData: BarAreaData(
-                            show: true,
+                            show: !isGenerated,
                             gradient: LinearGradient(
                               colors: [
                                 ViTrendsTheme.mintGreen.withValues(alpha: 0.3),
@@ -577,12 +599,13 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                           spots: diaSpots,
                           isCurved: true,
                           curveSmoothness: 0.35,
-                          color: Colors.tealAccent,
+                          color: isGenerated ? Colors.grey : Colors.tealAccent,
                           barWidth: 3,
                           isStrokeCapRound: true,
+                          dashArray: isGenerated ? [5, 5] : null,
                           dotData: const FlDotData(show: false),
                           belowBarData: BarAreaData(
-                            show: true,
+                            show: !isGenerated,
                             gradient: LinearGradient(
                               colors: [
                                 Colors.tealAccent.withValues(alpha: 0.3),
@@ -599,6 +622,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                     ),
                   ),
                 ),
+                if (isGenerated) const SampleDataNote(days: 30),
               ],
             );
           },

@@ -7,6 +7,8 @@ import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import '../../../core/providers/body_provider.dart';
+import '../../../core/providers/data_provenance.dart';
+import '../../../presentation/widgets/sample_data_badge.dart';
 import '../../../core/theme/vitrends_theme.dart';
 
 const _monthNames = [
@@ -60,7 +62,7 @@ class WeightDetailsPage extends ConsumerWidget {
 
   Widget _buildWeightChart({
     required WidgetRef ref,
-    required FutureProvider<List<BodyWeightData>> provider,
+    required FutureProvider<VitalDataResult<List<BodyWeightData>>> provider,
     required IconData icon,
     required String title,
     bool monthly = false,
@@ -86,7 +88,9 @@ class WeightDetailsPage extends ConsumerWidget {
           ),
           error: (err, stack) =>
               SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
-          data: (data) {
+          data: (result) {
+            final data = result.data;
+            final isGenerated = result.isGenerated;
             if (data.isEmpty) {
               return const SizedBox(
                 height: 200,
@@ -134,15 +138,24 @@ class WeightDetailsPage extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Icon(icon, color: ViTrendsTheme.mintGreen, size: 20),
+                    Icon(
+                      icon,
+                      color: isGenerated
+                          ? Colors.grey
+                          : ViTrendsTheme.mintGreen,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
+                    if (isGenerated) const SampleDataBadge(),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -230,12 +243,13 @@ class WeightDetailsPage extends ConsumerWidget {
                           spots: spots,
                           isCurved: true,
                           curveSmoothness: 0.35,
-                          color: Colors.tealAccent,
+                          color: isGenerated ? Colors.grey : Colors.tealAccent,
                           barWidth: 3,
                           isStrokeCapRound: true,
+                          dashArray: isGenerated ? [5, 5] : null,
                           dotData: const FlDotData(show: false),
                           belowBarData: BarAreaData(
-                            show: true,
+                            show: !isGenerated,
                             gradient: LinearGradient(
                               colors: [
                                 Colors.tealAccent.withValues(alpha: 0.3),
@@ -252,6 +266,7 @@ class WeightDetailsPage extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (isGenerated) SampleDataNote(days: monthly ? 365 : 30),
               ],
             );
           },

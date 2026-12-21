@@ -3,6 +3,7 @@ import 'package:vitrends_ai/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vitrends_ai/presentation/pages/vitrends_dashboard_page.dart';
 import 'package:vitrends_ai/core/providers/heart_rate_provider.dart';
+import 'package:vitrends_ai/core/providers/data_provenance.dart';
 import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
@@ -17,7 +18,9 @@ void main() {
       ProviderScope(
         overrides: [
           heartRateProvider.overrideWith(
-            (ref) => Future.value([HeartRateData(60.0, DateTime.now())]),
+            (ref) => Future.value(
+              VitalDataResult.real([HeartRateData(60.0, DateTime.now())]),
+            ),
           ),
           heartRateInsightProvider.overrideWith((ref) => Future.value('mock')),
           nutritionProvider.overrideWith(

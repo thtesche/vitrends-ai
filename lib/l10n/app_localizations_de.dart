@@ -118,4 +118,21 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get permissionMissingOtherApps => 'Berechtigung fehlt (Andere Apps)';
+
+  @override
+  String get sampleDataBadge => 'Beispielwerte';
+
+  @override
+  String sampleDataNote(Object days) {
+    return 'Beispielwerte – keine Messdaten in den letzten $days Tagen.';
+  }
+
+  @override
+  String get sampleDataInsight => 'Beispielwerte – keine echten Daten.';
+
+  @override
+  String get targetEstimated => 'Ziel geschätzt';
+
+  @override
+  String get noData => 'Keine Daten';
 }

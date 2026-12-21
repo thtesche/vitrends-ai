@@ -5,6 +5,7 @@ import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
 import 'health_permission_provider.dart';
+import 'data_provenance.dart';
 import '../services/cancel_token.dart';
 
 import 'package:flutter/foundation.dart';
@@ -68,76 +69,75 @@ final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
   }
 });
 
-final historicalEnergyTargetsProvider = FutureProvider<List<double>>((
-  ref,
-) async {
-  final permissionState = ref.watch(healthPermissionProvider);
-  if (permissionState.status == HealthPermissionStatus.denied) {
-    return List.filled(14, 2000.0);
-  }
+final historicalEnergyTargetsProvider =
+    FutureProvider<VitalDataResult<List<double>>>((ref) async {
+      final permissionState = ref.watch(healthPermissionProvider);
+      if (permissionState.status == HealthPermissionStatus.denied) {
+        return VitalDataResult.generated(List.filled(14, 2000.0));
+      }
 
-  try {
-    // Capture everything from `ref` before the async gaps: if this provider
-    // is invalidated (e.g. pull-to-refresh) while awaiting, the ref is
-    // disposed and any further ref usage throws a StateError.
-    final healthSource = ref.watch(healthDataSourceProvider);
-    final todayTargetFuture = ref.watch(dailyEnergyTargetProvider.future);
-    final settingsFuture = ref.watch(settingsProvider.future);
+      try {
+        // Capture everything from `ref` before the async gaps: if this provider
+        // is invalidated (e.g. pull-to-refresh) while awaiting, the ref is
+        // disposed and any further ref usage throws a StateError.
+        final healthSource = ref.watch(healthDataSourceProvider);
+        final todayTargetFuture = ref.watch(dailyEnergyTargetProvider.future);
+        final settingsFuture = ref.watch(settingsProvider.future);
 
-    // Await the daily target first. This ensures we don't trigger concurrent
-    // permission requests for Health Connect which can crash the plugin.
-    final todayTarget = await todayTargetFuture;
+        // Await the daily target first. This ensures we don't trigger concurrent
+        // permission requests for Health Connect which can crash the plugin.
+        final todayTarget = await todayTargetFuture;
 
-    final settings = await settingsFuture;
+        final settings = await settingsFuture;
 
-    double bmr = await healthSource.getLatestBMR();
-    if (bmr <= 0) bmr = 1800.0; // Fallback
+        double bmr = await healthSource.getLatestBMR();
+        if (bmr <= 0) bmr = 1800.0; // Fallback
 
-    final now = DateTime.now();
-    final end = DateTime(now.year, now.month, now.day, 23, 59, 59);
-    final start = end
-        .subtract(const Duration(days: 13))
-        .copyWith(
-          hour: 0,
-          minute: 0,
-          second: 0,
-          millisecond: 0,
-          microsecond: 0,
-        );
+        final now = DateTime.now();
+        final end = DateTime(now.year, now.month, now.day, 23, 59, 59);
+        final start = end
+            .subtract(const Duration(days: 13))
+            .copyWith(
+              hour: 0,
+              minute: 0,
+              second: 0,
+              millisecond: 0,
+              microsecond: 0,
+            );
 
-    final historicalActive = await healthSource.getHistoricalActiveEnergyBurned(
-      start,
-      end,
-    );
+        final historicalActive = await healthSource
+            .getHistoricalActiveEnergyBurned(start, end);
 
-    double baseActive = bmr * (settings.activityLevel.multiplier - 1.0);
+        double baseActive = bmr * (settings.activityLevel.multiplier - 1.0);
 
-    final sortedDates = historicalActive.keys.toList()..sort();
+        final sortedDates = historicalActive.keys.toList()..sort();
 
-    List<double> targets = [];
-    for (final date in sortedDates) {
-      double activeEnergy = historicalActive[date] ?? 0.0;
-      double usedActiveEnergy = activeEnergy > 0 ? activeEnergy : baseActive;
-      double tef = (bmr + usedActiveEnergy) * 0.10;
-      final target = bmr + usedActiveEnergy + tef;
-      targets.add(target);
-    }
+        List<double> targets = [];
+        for (final date in sortedDates) {
+          double activeEnergy = historicalActive[date] ?? 0.0;
+          double usedActiveEnergy = activeEnergy > 0
+              ? activeEnergy
+              : baseActive;
+          double tef = (bmr + usedActiveEnergy) * 0.10;
+          final target = bmr + usedActiveEnergy + tef;
+          targets.add(target);
+        }
 
-    // Fallback safely if empty
-    if (targets.isEmpty) {
-      return List.filled(14, todayTarget);
-    }
+        // Fallback safely if empty
+        if (targets.isEmpty) {
+          return VitalDataResult.generated(List.filled(14, todayTarget));
+        }
 
-    return targets;
-  } catch (e) {
-    debugPrint('Error fetching historical energy targets: $e');
-    if (ref.mounted && e.toString().contains('SecurityException')) {
-      ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
-    }
-    // Always fall back safely so we don't break the UI
-    return List.filled(14, 2000.0);
-  }
-});
+        return VitalDataResult.real(targets);
+      } catch (e) {
+        debugPrint('Error fetching historical energy targets: $e');
+        if (ref.mounted && e.toString().contains('SecurityException')) {
+          ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
+        }
+        // Always fall back safely so we don't break the UI
+        return VitalDataResult.generated(List.filled(14, 2000.0));
+      }
+    });
 
 final proteinMinimumTargetProvider = FutureProvider<double>((ref) async {
   final settings = await ref.watch(settingsProvider.future);
@@ -194,7 +194,7 @@ final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
   }
 
   final nutritionData = nutritionAsync.value ?? [];
-  final historicalTargets = historicalTargetsAsync.value ?? [];
+  final historicalTargets = historicalTargetsAsync.value?.data ?? [];
 
   if (nutritionData.isEmpty) {
     return 'Nicht genug Daten für Analyse.';
@@ -308,7 +308,13 @@ final nutritionMacroInsightProvider = FutureProvider.autoDispose<String?>((
   }
 
   final nutritionData = nutritionAsync.value ?? [];
-  final heartRateData = heartRateAsync.value ?? [];
+  // Only real measurements count for the correlation; generated
+  // sample data must not feed the AI insight.
+  final heartRateResult = heartRateAsync.value;
+  final heartRateData =
+      (heartRateResult != null && heartRateResult.source == DataSourceKind.real)
+      ? heartRateResult.data
+      : <HeartRateData>[];
 
   if (nutritionData.isEmpty) {
     return 'Nicht genug Daten für Analyse.';

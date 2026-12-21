@@ -5,6 +5,7 @@ import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
 import 'blood_pressure_provider.dart';
 import 'nutrition_provider.dart';
+import 'data_provenance.dart';
 import '../services/cancel_token.dart';
 
 import 'package:flutter/foundation.dart';
@@ -145,8 +146,17 @@ final cardioAiInsightProvider = FutureProvider.autoDispose<String?>((
     return null;
   }
 
-  final heartRates = heartRatesAsync.value ?? [];
-  final bpData = bpDataAsync.value ?? [];
+  // Only real measurements feed the insight; generated sample data
+  // must not be presented as the user's actual values.
+  final heartRateResult = heartRatesAsync.value;
+  final bpResult = bpDataAsync.value;
+  final heartRates =
+      (heartRateResult != null && heartRateResult.source == DataSourceKind.real)
+      ? heartRateResult.data
+      : <HeartRateData>[];
+  final bpData = (bpResult != null && bpResult.source == DataSourceKind.real)
+      ? bpResult.data
+      : <BloodPressureData>[];
   final settings = settingsAsync.value ?? UserSettings();
 
   if (heartRates.isEmpty && bpData.isEmpty) {

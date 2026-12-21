@@ -4,6 +4,7 @@ import 'package:vitrends_ai/core/providers/heart_rate_provider.dart';
 import 'package:vitrends_ai/core/providers/blood_pressure_provider.dart';
 import 'package:vitrends_ai/core/providers/settings_provider.dart';
 import 'package:vitrends_ai/core/providers/ai_provider.dart';
+import 'package:vitrends_ai/core/providers/data_provenance.dart';
 import 'package:vitrends_ai/core/services/ai_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vitrends_ai/domain/models/nutrition_result.dart';
@@ -55,20 +56,26 @@ void main() {
           aiServiceProvider.overrideWithValue(mockAiService),
           settingsProvider.overrideWith(() => MockSettingsNotifier()),
           heartRateDetailProvider.overrideWith(
-            (ref) => Future.value([
-              HeartRateData(
-                60,
-                DateTime.now().subtract(const Duration(days: 2)),
-              ),
-              HeartRateData(
-                65,
-                DateTime.now().subtract(const Duration(days: 1)),
-              ),
-              HeartRateData(58, DateTime.now()),
-            ]),
+            (ref) => Future.value(
+              VitalDataResult.real([
+                HeartRateData(
+                  60,
+                  DateTime.now().subtract(const Duration(days: 2)),
+                ),
+                HeartRateData(
+                  65,
+                  DateTime.now().subtract(const Duration(days: 1)),
+                ),
+                HeartRateData(58, DateTime.now()),
+              ]),
+            ),
           ),
           bloodPressureDetailProvider.overrideWith(
-            (ref) => Future.value([BloodPressureData(120, 80, DateTime.now())]),
+            (ref) => Future.value(
+              VitalDataResult.real([
+                BloodPressureData(120, 80, DateTime.now()),
+              ]),
+            ),
           ),
         ],
       );
@@ -99,8 +106,12 @@ void main() {
         overrides: [
           aiServiceProvider.overrideWithValue(mockAiService),
           settingsProvider.overrideWith(() => MockSettingsNotifier()),
-          heartRateDetailProvider.overrideWith((ref) => Future.value([])),
-          bloodPressureDetailProvider.overrideWith((ref) => Future.value([])),
+          heartRateDetailProvider.overrideWith(
+            (ref) => Future.value(VitalDataResult.real(<HeartRateData>[])),
+          ),
+          bloodPressureDetailProvider.overrideWith(
+            (ref) => Future.value(VitalDataResult.real(<BloodPressureData>[])),
+          ),
         ],
       );
 

@@ -9,6 +9,7 @@ import 'package:health/health.dart';
 
 import 'heart_rate_provider.dart';
 import 'health_permission_provider.dart';
+import 'data_provenance.dart';
 
 class BodyWeightData {
   final double value;
@@ -17,7 +18,10 @@ class BodyWeightData {
   BodyWeightData(this.value, this.timestamp);
 }
 
-Future<List<BodyWeightData>> _fetchBodyWeightData(Ref ref, int days) async {
+Future<VitalDataResult<List<BodyWeightData>>> _fetchBodyWeightData(
+  Ref ref,
+  int days,
+) async {
   final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
   final startDate = now.subtract(Duration(days: days));
@@ -46,13 +50,15 @@ Future<List<BodyWeightData>> _fetchBodyWeightData(Ref ref, int days) async {
     }
 
     final sortedKeys = dailyWeights.keys.toList()..sort();
-    return sortedKeys.map((k) => dailyWeights[k]!).toList();
+    return VitalDataResult.real(
+      sortedKeys.map((k) => dailyWeights[k]!).toList(),
+    );
   } catch (e) {
     debugPrint("Error fetching body weight data: $e");
     if (ref.mounted && e.toString().contains('SecurityException')) {
       ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
     }
-    return _mockBodyWeightData(days);
+    return VitalDataResult.generated(_mockBodyWeightData(days));
   }
 }
 
@@ -69,54 +75,60 @@ List<BodyWeightData> _mockBodyWeightData(int days) {
 }
 
 /// 30-day weight trend for the details page.
-final bodyWeightDetailProvider = FutureProvider<List<BodyWeightData>>((
-  ref,
-) async {
-  final data = await _fetchBodyWeightData(ref, 30);
-  if (data.isEmpty) return _mockBodyWeightData(30);
-  return data;
-});
+final bodyWeightDetailProvider =
+    FutureProvider<VitalDataResult<List<BodyWeightData>>>((ref) async {
+      final result = await _fetchBodyWeightData(ref, 30);
+      if (result.data.isEmpty) {
+        return VitalDataResult.generated(_mockBodyWeightData(30));
+      }
+      return result;
+    });
 
 /// 12-month weight trend (monthly average) for the details page.
-final bodyWeightYearProvider = FutureProvider<List<BodyWeightData>>((
+final bodyWeightYearProvider =
+    FutureProvider<VitalDataResult<List<BodyWeightData>>>((ref) async {
+      var dailyResult = await _fetchBodyWeightData(ref, 365);
+      var daily = dailyResult.data;
+      if (daily.isEmpty) {
+        daily = _mockBodyWeightData(365);
+        dailyResult = VitalDataResult.generated(daily);
+      }
+
+      // Average per month from available measurements.
+      final sums = <String, double>{};
+      final counts = <String, int>{};
+      for (final d in daily) {
+        final monthKey =
+            '${d.timestamp.year}-${d.timestamp.month.toString().padLeft(2, '0')}';
+        sums[monthKey] = (sums[monthKey] ?? 0) + d.value;
+        counts[monthKey] = (counts[monthKey] ?? 0) + 1;
+      }
+
+      // Build a full 12-month window. Months without measurements carry forward
+      // the last known weight, so the chart always spans 12 months.
+      final now = DateTime.now();
+      final result = <BodyWeightData>[];
+      double? lastValue;
+      for (int i = 11; i >= 0; i--) {
+        final monthStart = DateTime(now.year, now.month - i, 1);
+        final monthKey =
+            '${monthStart.year}-${monthStart.month.toString().padLeft(2, '0')}';
+        if (sums.containsKey(monthKey)) {
+          // Round monthly average to one decimal place.
+          lastValue = double.parse(
+            (sums[monthKey]! / counts[monthKey]!).toStringAsFixed(1),
+          );
+        }
+        if (lastValue != null) {
+          result.add(BodyWeightData(lastValue, monthStart));
+        }
+      }
+      return VitalDataResult(result, dailyResult.source);
+    });
+
+final bodyWeightProvider = FutureProvider<VitalDataResult<List<double>>>((
   ref,
 ) async {
-  var daily = await _fetchBodyWeightData(ref, 365);
-  if (daily.isEmpty) daily = _mockBodyWeightData(365);
-
-  // Average per month from available measurements.
-  final sums = <String, double>{};
-  final counts = <String, int>{};
-  for (final d in daily) {
-    final monthKey =
-        '${d.timestamp.year}-${d.timestamp.month.toString().padLeft(2, '0')}';
-    sums[monthKey] = (sums[monthKey] ?? 0) + d.value;
-    counts[monthKey] = (counts[monthKey] ?? 0) + 1;
-  }
-
-  // Build a full 12-month window. Months without measurements carry forward
-  // the last known weight, so the chart always spans 12 months.
-  final now = DateTime.now();
-  final result = <BodyWeightData>[];
-  double? lastValue;
-  for (int i = 11; i >= 0; i--) {
-    final monthStart = DateTime(now.year, now.month - i, 1);
-    final monthKey =
-        '${monthStart.year}-${monthStart.month.toString().padLeft(2, '0')}';
-    if (sums.containsKey(monthKey)) {
-      // Round monthly average to one decimal place.
-      lastValue = double.parse(
-        (sums[monthKey]! / counts[monthKey]!).toStringAsFixed(1),
-      );
-    }
-    if (lastValue != null) {
-      result.add(BodyWeightData(lastValue, monthStart));
-    }
-  }
-  return result;
-});
-
-final bodyWeightProvider = FutureProvider<List<double>>((ref) async {
   final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
   final startDate = now.subtract(
@@ -147,13 +159,23 @@ final bodyWeightProvider = FutureProvider<List<double>>((ref) async {
     final sortedKeys = dailyWeight.keys.toList()..sort();
     List<double> trend = sortedKeys.map((k) => dailyWeight[k]!).toList();
 
-    if (trend.isEmpty) return [75.0, 74.8, 75.2]; // Mock for UI
-    return trend;
+    if (trend.isEmpty) {
+      return VitalDataResult.generated([75.0, 74.8, 75.2]);
+    }
+    return VitalDataResult.real(trend);
   } catch (e) {
     debugPrint("Error fetching body weight data: $e");
     if (ref.mounted && e.toString().contains('SecurityException')) {
       ref.read(healthPermissionProvider.notifier).setOtherAppsAccess(false);
     }
-    return [75.0, 74.8, 74.5, 74.2, 74.0, 73.8, 73.5]; // Mock
+    return VitalDataResult.generated([
+      75.0,
+      74.8,
+      74.5,
+      74.2,
+      74.0,
+      73.8,
+      73.5,
+    ]);
   }
 });

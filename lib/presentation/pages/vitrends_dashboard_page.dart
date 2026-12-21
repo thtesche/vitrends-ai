@@ -13,6 +13,7 @@ import '../../core/providers/health_permission_provider.dart';
 import '../../core/providers/water_provider.dart';
 import '../../core/providers/body_provider.dart';
 import '../../core/providers/pending_scan_provider.dart';
+import '../../core/providers/data_provenance.dart';
 
 import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 
@@ -143,7 +144,9 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     return Container(
       key: const ValueKey('heart_rate'),
       child: heartRateAsync.when(
-        data: (heartRates) {
+        data: (result) {
+          final heartRates = result.data;
+          final isGenerated = result.isGenerated || heartRates.isEmpty;
           final latestHr = heartRates.isNotEmpty
               ? heartRates.last.value.toInt().toString()
               : '--';
@@ -166,7 +169,10 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             secondaryLabel: 'Ø Letzte 7 Tage',
             trendData: trendData,
             accentColor: ViTrendsTheme.mintGreen,
-            aiInsightText: latestHr == '--' ? 'Keine Daten' : insightText,
+            aiInsightText: isGenerated
+                ? AppLocalizations.of(context)!.sampleDataInsight
+                : (latestHr == '--' ? 'Keine Daten' : insightText),
+            isGenerated: isGenerated,
             targetValue: targetHr,
             onTap: () => context.push('/cardio'),
           );
@@ -197,7 +203,9 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         secondaryLabel: 'Schritte',
         trendData: const [8000, 9000, 7500, 10000, 9543],
         accentColor: ViTrendsTheme.electricBlue,
-        aiInsightText: 'Fast am heutigen Ziel!',
+        // TODO: replace with a real activity provider.
+        isGenerated: true,
+        aiInsightText: AppLocalizations.of(context)!.sampleDataInsight,
         targetValue: settings?.activityTarget,
         onTap: () => context.push('/activity'),
       ),
@@ -215,7 +223,9 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         secondaryLabel: 'Schlafdauer',
         trendData: const [7.5, 6.8, 7.2, 8.0, 7.3],
         accentColor: Colors.deepPurpleAccent,
-        aiInsightText: '+15% mehr Tiefschlaf heute.',
+        // TODO: replace with a real sleep provider.
+        isGenerated: true,
+        aiInsightText: AppLocalizations.of(context)!.sampleDataInsight,
         targetValue: settings?.sleepTarget,
         onTap: () => context.push('/sleep'),
       ),
@@ -236,13 +246,17 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
           final trendData = nutritionData.isNotEmpty
               ? nutritionData.map((e) => e.kcal).toList()
-              : const [0.0];
+              : const <double>[];
 
           final permissionState = ref.watch(healthPermissionProvider);
           final historicalTargetsAsync = ref.watch(
             historicalEnergyTargetsProvider,
           );
-          final targetTrendData = historicalTargetsAsync.value;
+          final targetResult = historicalTargetsAsync.value;
+          final targetTrendData = targetResult?.data;
+          final isTargetEstimated =
+              targetResult != null &&
+              targetResult.source != DataSourceKind.real;
 
           String insightText = nutritionInsightAsync.when(
             data: (text) => text ?? 'Keine Daten für KI-Analyse.',
@@ -266,6 +280,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             aiInsightText: latestKcal == '--' ? 'Keine Daten' : insightText,
             targetValue: null,
             targetTrendData: targetTrendData,
+            isTargetEstimated: isTargetEstimated,
             onTap: () {
               if (permissionState.status == HealthPermissionStatus.denied ||
                   !permissionState.canReadOtherApps) {
@@ -300,7 +315,10 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     return Container(
       key: const ValueKey('water'),
       child: waterAsync.when(
-        data: (trendData) {
+        data: (result) {
+          final trendData = result.data;
+          final isGenerated = result.isGenerated;
+          final isUnavailable = result.source == DataSourceKind.unavailable;
           final latest = trendData.isNotEmpty ? trendData.last : 0.0;
           final String displayValue = latest > 10
               ? '${latest.toInt()} ml'
@@ -320,13 +338,18 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           return SmartCard(
             title: AppLocalizations.of(context)!.water,
             icon: Icons.water_drop,
-            primaryValue: displayValue,
+            primaryValue: isUnavailable ? '–' : displayValue,
             secondaryLabel: 'Heute',
-            trendData: chartTrendData,
+            trendData: isUnavailable ? const <double>[] : chartTrendData,
             accentColor: Colors.lightBlueAccent,
-            aiInsightText: isGoalReached
-                ? 'Ziel erreicht! Gut hydriert.'
-                : 'Trink noch ein Glas Wasser.',
+            aiInsightText: isUnavailable
+                ? AppLocalizations.of(context)!.noData
+                : isGenerated
+                ? AppLocalizations.of(context)!.sampleDataInsight
+                : (isGoalReached
+                      ? 'Ziel erreicht! Gut hydriert.'
+                      : 'Trink noch ein Glas Wasser.'),
+            isGenerated: isGenerated,
             targetValue: chartGoal,
             onTap: () {},
           );
@@ -360,16 +383,22 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
     return Container(
       key: const ValueKey('body'),
       child: bodyWeightAsync.when(
-        data: (trendData) {
+        data: (result) {
+          final trendData = result.data;
           final latest = trendData.isNotEmpty ? trendData.last : 0.0;
           return SmartCard(
             title: AppLocalizations.of(context)!.body,
             icon: Icons.scale,
-            primaryValue: '${latest.toStringAsFixed(1)} kg',
+            primaryValue: trendData.isEmpty
+                ? '–'
+                : '${latest.toStringAsFixed(1)} kg',
             secondaryLabel: 'Gewicht',
-            trendData: trendData.length > 1 ? trendData : const [0.0],
+            trendData: trendData.length > 1 ? trendData : const <double>[],
             accentColor: Colors.tealAccent,
-            aiInsightText: 'Dein Gewicht ist stabil.',
+            aiInsightText: result.isGenerated
+                ? AppLocalizations.of(context)!.sampleDataInsight
+                : 'Dein Gewicht ist stabil.',
+            isGenerated: result.isGenerated,
             onTap: () => context.push('/body'),
           );
         },

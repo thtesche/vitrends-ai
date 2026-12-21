@@ -13,6 +13,7 @@ import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
 import 'package:vitrends_ai/core/providers/water_provider.dart';
 import 'package:vitrends_ai/core/providers/body_provider.dart';
 import 'package:vitrends_ai/core/providers/settings_provider.dart';
+import 'package:vitrends_ai/core/providers/data_provenance.dart';
 
 class MockSettingsNotifier extends SettingsNotifier {
   @override
@@ -43,13 +44,19 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          heartRateProvider.overrideWith((ref) => Future.value([])),
+          heartRateProvider.overrideWith(
+            (ref) => Future.value(VitalDataResult.real(<HeartRateData>[])),
+          ),
           heartRateInsightProvider.overrideWith((ref) => Future.value('')),
           settingsProvider.overrideWith(() => MockSettingsNotifier()),
           nutritionProvider.overrideWith((ref) => Future.value([])),
           nutritionAiInsightProvider.overrideWith((ref) => Future.value('')),
-          waterProvider.overrideWith((ref) => Future.value([])),
-          bodyWeightProvider.overrideWith((ref) => Future.value([])),
+          waterProvider.overrideWith(
+            (ref) => Future.value(VitalDataResult.real(<double>[])),
+          ),
+          bodyWeightProvider.overrideWith(
+            (ref) => Future.value(VitalDataResult.real(<double>[])),
+          ),
         ],
         child: MaterialApp(
           localizationsDelegates: [

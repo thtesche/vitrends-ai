@@ -14,6 +14,7 @@ import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
 import 'package:vitrends_ai/core/providers/water_provider.dart';
 import 'package:vitrends_ai/core/providers/body_provider.dart';
 import 'package:vitrends_ai/core/providers/settings_provider.dart';
+import 'package:vitrends_ai/core/providers/data_provenance.dart';
 import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
 
 class MockSettingsNotifier extends SettingsNotifier {
@@ -56,29 +57,31 @@ void main() {
         ProviderScope(
           overrides: [
             heartRateProvider.overrideWith(
-              (ref) => Future.value([
-                HeartRateData(60.0, DateTime.now()),
-                HeartRateData(
-                  60.0,
-                  DateTime.now().subtract(const Duration(days: 5)),
-                ),
-                HeartRateData(
-                  62.0,
-                  DateTime.now().subtract(const Duration(days: 4)),
-                ),
-                HeartRateData(
-                  61.0,
-                  DateTime.now().subtract(const Duration(days: 3)),
-                ),
-                HeartRateData(
-                  59.0,
-                  DateTime.now().subtract(const Duration(days: 2)),
-                ),
-                HeartRateData(
-                  60.0,
-                  DateTime.now().subtract(const Duration(days: 1)),
-                ),
-              ]),
+              (ref) => Future.value(
+                VitalDataResult.real([
+                  HeartRateData(60.0, DateTime.now()),
+                  HeartRateData(
+                    60.0,
+                    DateTime.now().subtract(const Duration(days: 5)),
+                  ),
+                  HeartRateData(
+                    62.0,
+                    DateTime.now().subtract(const Duration(days: 4)),
+                  ),
+                  HeartRateData(
+                    61.0,
+                    DateTime.now().subtract(const Duration(days: 3)),
+                  ),
+                  HeartRateData(
+                    59.0,
+                    DateTime.now().subtract(const Duration(days: 2)),
+                  ),
+                  HeartRateData(
+                    60.0,
+                    DateTime.now().subtract(const Duration(days: 1)),
+                  ),
+                ]),
+              ),
             ),
             heartRateInsightProvider.overrideWith(
               (ref) => Future.value('All good'),
@@ -98,9 +101,11 @@ void main() {
             nutritionAiInsightProvider.overrideWith(
               (ref) => Future.value('Nutrition is fine'),
             ),
-            waterProvider.overrideWith((ref) => Future.value([2.0, 2.5, 2.2])),
+            waterProvider.overrideWith(
+              (ref) => Future.value(VitalDataResult.real([2.0, 2.5, 2.2])),
+            ),
             bodyWeightProvider.overrideWith(
-              (ref) => Future.value([75.0, 74.8, 75.2]),
+              (ref) => Future.value(VitalDataResult.real([75.0, 74.8, 75.2])),
             ),
           ],
           child: MaterialApp.router(
