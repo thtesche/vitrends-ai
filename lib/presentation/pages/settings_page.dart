@@ -107,14 +107,29 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     try {
       final importService = ref.read(samsungHealthImportServiceProvider);
-      await importService.importBloodPressureData(_samsungHealthPath);
-      await importService.importHrvData(_samsungHealthPath);
+      // Sleep first: the HRV import aggregates per sleep session found
+      // in Health Connect.
+      final sleepResult = await importService.importSleepData(
+        _samsungHealthPath,
+      );
+      final bpResult = await importService.importBloodPressureData(
+        _samsungHealthPath,
+      );
+      final hrvResult = await importService.importHrvData(_samsungHealthPath);
       if (mounted) {
+        final errors = [
+          if (sleepResult.hasError) 'Schlaf: ${sleepResult.error}',
+          if (bpResult.hasError) 'Blutdruck: ${bpResult.error}',
+          if (hrvResult.hasError) 'HRV: ${hrvResult.error}',
+        ];
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Theme.of(context).colorScheme.primary,
             content: Text(
-              'Import ausgeführt! Siehe Debug-Log für neue Werte.',
+              errors.isEmpty
+                  ? 'Import fertig: ${sleepResult.imported} Schlaf-Sessions, '
+                        '${bpResult.imported} Blutdruck, ${hrvResult.imported} HRV.'
+                  : 'Import mit Fehlern: ${errors.join(' · ')}',
               style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
             ),
           ),
@@ -380,7 +395,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _buildSectionHeader('Samsung Health Import'),
                   const SizedBox(height: 16),
                   const Text(
-                    'Der Import sucht automatisch im Ordner "Downloads/Samsung Health" nach dem neuesten Export.',
+                    'Der Import sucht automatisch im Ordner "Downloads/Samsung Health" nach dem neuesten Export und importiert Schlaf (mit Phasen), Blutdruck und HRV nach Health Connect.',
                     style: TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 16),

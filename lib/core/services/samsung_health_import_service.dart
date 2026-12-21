@@ -14,10 +14,37 @@ final samsungHealthImportServiceProvider = Provider<SamsungHealthImportService>(
   },
 );
 
+/// Outcome of one Samsung Health import run, for user feedback.
+class SamsungImportResult {
+  final int imported;
+  final int skipped;
+  final String? error;
+
+  const SamsungImportResult({this.imported = 0, this.skipped = 0, this.error});
+
+  bool get hasError => error != null;
+}
+
+/// One sleep session parsed from a Samsung Health export.
+class SamsungSleepSession {
+  final DateTime start;
+  final DateTime end;
+  final String id;
+  final List<SleepSessionStage> stages;
+
+  const SamsungSleepSession({
+    required this.start,
+    required this.end,
+    required this.id,
+    this.stages = const [],
+  });
+}
+
 class SamsungHealthImportService {
   static const String _lastImportedTimeKey =
       'samsung_health_last_bp_import_time';
   static const String _importedHrvDatesKey = 'samsung_hrv_imported_dates';
+  static const String _importedSleepStartsKey = 'samsung_sleep_imported_starts';
   final Health _health = Health();
 
   void _logOffset(String operation, DateTime dateTime) {
@@ -36,6 +63,138 @@ class SamsungHealthImportService {
     }
   }
 
+  /// Samsung Health export timestamps are UTC without a 'Z' suffix.
+  static DateTime? parseSamsungUtc(String raw) {
+    final value = raw.replaceAll('"', '').trim();
+    if (value.isEmpty) return null;
+    try {
+      return DateTime.parse(value.endsWith('Z') ? value : '${value}Z')
+          .toLocal();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Parses `com.samsung.shealth.sleep.*.csv` (header on line index 1).
+  /// Sessions shorter than 15 minutes are dropped as artifacts.
+  static List<SamsungSleepSession> parseSleepCsv(List<String> lines) {
+    if (lines.length < 3) return const [];
+    final headers = lines[1].split(',');
+    final startIdx = headers.indexOf('com.samsung.health.sleep.start_time');
+    final endIdx = headers.indexOf('com.samsung.health.sleep.end_time');
+    final idIdx = headers.indexOf('com.samsung.health.sleep.datauuid');
+    if (startIdx == -1 || endIdx == -1) return const [];
+
+    final sessions = <SamsungSleepSession>[];
+    for (var i = 2; i < lines.length; i++) {
+      final values = lines[i].split(',');
+      if (values.length <= startIdx || values.length <= endIdx) continue;
+      final start = parseSamsungUtc(values[startIdx]);
+      final end = parseSamsungUtc(values[endIdx]);
+      if (start == null || end == null || !end.isAfter(start)) continue;
+      if (end.difference(start) < const Duration(minutes: 15)) continue;
+      sessions.add(
+        SamsungSleepSession(
+          start: start,
+          end: end,
+          id: idIdx < values.length ? values[idIdx].trim() : '',
+        ),
+      );
+    }
+    return sessions;
+  }
+
+  /// Parses `com.samsung.health.sleep_stage.*.csv` into stages grouped by
+  /// sleep_id. Samsung stage codes: 40001 awake, 40002 light,
+  /// 40003 deep, 40004 REM.
+  static Map<String, List<SleepSessionStage>> parseSleepStageCsv(
+    List<String> lines,
+  ) {
+    if (lines.length < 3) return const {};
+    final headers = lines[1].split(',');
+    final startIdx = headers.indexOf('start_time');
+    final endIdx = headers.indexOf('end_time');
+    final idIdx = headers.indexOf('sleep_id');
+    final stageIdx = headers.indexOf('stage');
+    if (startIdx == -1 || endIdx == -1 || idIdx == -1 || stageIdx == -1) {
+      return const {};
+    }
+
+    const stageTypes = {
+      '40001': HealthDataType.SLEEP_AWAKE,
+      '40002': HealthDataType.SLEEP_LIGHT,
+      '40003': HealthDataType.SLEEP_DEEP,
+      '40004': HealthDataType.SLEEP_REM,
+    };
+
+    final byId = <String, List<SleepSessionStage>>{};
+    for (var i = 2; i < lines.length; i++) {
+      final values = lines[i].split(',');
+      if (values.length <= stageIdx) continue;
+      final type = stageTypes[values[stageIdx].trim()];
+      final start = parseSamsungUtc(values[startIdx]);
+      final end = parseSamsungUtc(values[endIdx]);
+      if (type == null || start == null || end == null || !end.isAfter(start)) {
+        continue;
+      }
+      byId
+          .putIfAbsent(values[idIdx].trim(), () => [])
+          .add(SleepSessionStage(type: type, startTime: start, endTime: end));
+    }
+
+    // Sort and drop overlapping stages (Health Connect requires sorted,
+    // non-overlapping stages inside the session).
+    for (final stages in byId.values) {
+      stages.sort((a, b) => a.startTime.compareTo(b.startTime));
+      final cleaned = <SleepSessionStage>[];
+      for (final stage in stages) {
+        if (cleaned.isEmpty ||
+            !stage.startTime.isBefore(cleaned.last.endTime)) {
+          cleaned.add(stage);
+        }
+      }
+      stages
+        ..clear()
+        ..addAll(cleaned);
+    }
+    return byId;
+  }
+
+  /// Stages of [session] clipped to the session bounds.
+  static List<SleepSessionStage> stagesForSession(
+    SamsungSleepSession session,
+    Map<String, List<SleepSessionStage>> stagesById,
+  ) {
+    final stages = stagesById[session.id] ?? const [];
+    return stages
+        .where(
+          (s) =>
+              !s.startTime.isBefore(session.start) &&
+              !s.endTime.isAfter(session.end),
+        )
+        .toList();
+  }
+
+  /// Finds the newest `samsunghealth_*` export directory in [rootDir].
+  static Future<Directory?> findLatestExportDir(Directory rootDir) async {
+    final dirs = <Directory>[];
+    await for (final entity in rootDir.list(followLinks: false)) {
+      if (entity is Directory &&
+          entity.path.split('/').last.startsWith('samsunghealth_')) {
+        dirs.add(entity);
+      }
+    }
+    if (dirs.isEmpty) return null;
+    dirs.sort((a, b) {
+      final aParts = a.path.split('/').last.split('_');
+      final bParts = b.path.split('/').last.split('_');
+      final aTime = aParts.length > 2 ? (int.tryParse(aParts.last) ?? 0) : 0;
+      final bTime = bParts.length > 2 ? (int.tryParse(bParts.last) ?? 0) : 0;
+      return aTime.compareTo(bTime);
+    });
+    return dirs.last;
+  }
+
   Future<String?> _getDefaultDownloadsPath() async {
     if (Platform.isAndroid) {
       // Standard Android download path
@@ -49,17 +208,21 @@ class SamsungHealthImportService {
     return null;
   }
 
-  Future<void> importBloodPressureData(String? customPath) async {
+  Future<SamsungImportResult> importBloodPressureData(
+    String? customPath,
+  ) async {
     final rootPath = customPath ?? await _getDefaultDownloadsPath();
     if (rootPath == null) {
       debugPrint('Could not determine default Downloads directory.');
-      return;
+      return const SamsungImportResult(
+        error: 'Downloads-Ordner nicht gefunden.',
+      );
     }
 
     final rootDir = Directory(rootPath);
     if (!await rootDir.exists()) {
       debugPrint('Samsung Health directory does not exist at: $rootPath');
-      return;
+      return SamsungImportResult(error: 'Ordner nicht gefunden: $rootPath');
     }
 
     // 1. Request Health Connect permissions first
@@ -78,41 +241,19 @@ class SamsungHealthImportService {
     );
     if (!authorized) {
       debugPrint('Health Connect authorization denied for Blood Pressure.');
-      return;
+      return const SamsungImportResult(
+        error: 'Berechtigung für Blutdruck verweigert.',
+      );
     }
 
-    // 2. Find all directories matching samsunghealth_*
-    final List<Directory> samsungHealthDirs = [];
-
-    await for (final entity in rootDir.list(followLinks: false)) {
-      if (entity is Directory) {
-        final name = entity.path.split('/').last;
-        if (name.startsWith('samsunghealth_')) {
-          samsungHealthDirs.add(entity);
-        }
-      }
-    }
-
-    if (samsungHealthDirs.isEmpty) {
+    // 2. Find the newest samsunghealth_* export directory.
+    final latestDir = await findLatestExportDir(rootDir);
+    if (latestDir == null) {
       debugPrint('No samsunghealth_ directories found in $rootPath');
-      return;
+      return const SamsungImportResult(
+        error: 'Kein Samsung-Health-Export gefunden.',
+      );
     }
-
-    // Sort to find the one with the latest timestamp.
-    samsungHealthDirs.sort((a, b) {
-      final aName = a.path.split('/').last;
-      final bName = b.path.split('/').last;
-
-      final aParts = aName.split('_');
-      final bParts = bName.split('_');
-
-      final aTime = aParts.length > 2 ? (int.tryParse(aParts.last) ?? 0) : 0;
-      final bTime = bParts.length > 2 ? (int.tryParse(bParts.last) ?? 0) : 0;
-
-      return aTime.compareTo(bTime);
-    });
-
-    final latestDir = samsungHealthDirs.last;
     debugPrint('Using latest directory: ${latestDir.path}');
 
     // 3. Find the blood pressure CSV file
@@ -136,7 +277,7 @@ class SamsungHealthImportService {
 
     if (bpFile == null) {
       debugPrint('Blood pressure CSV file not found in ${latestDir.path}');
-      return;
+      return const SamsungImportResult(error: 'Blutdruck-CSV nicht gefunden.');
     }
 
     debugPrint('Reading file: ${bpFile.path}');
@@ -144,7 +285,9 @@ class SamsungHealthImportService {
 
     if (lines.length < 2) {
       debugPrint('File does not contain enough data.');
-      return;
+      return const SamsungImportResult(
+        error: 'Blutdruck-CSV enthält keine Daten.',
+      );
     }
 
     final headers = lines[1].split(',');
@@ -160,7 +303,7 @@ class SamsungHealthImportService {
 
     if (startTimeIdx == -1 || systolicIdx == -1 || diastolicIdx == -1) {
       debugPrint('Could not find required columns.');
-      return;
+      return const SamsungImportResult(error: 'Blutdruck-CSV: Spalten fehlen.');
     }
 
     final prefs = await SharedPreferences.getInstance();
@@ -245,45 +388,143 @@ class SamsungHealthImportService {
     } else {
       debugPrint('No new blood pressure records to import.');
     }
+    return SamsungImportResult(
+      imported: newRecordsCount,
+      skipped: skippedRecordsCount,
+    );
+  }
+
+  /// Imports sleep sessions (with stages) from the Samsung Health export
+  /// into Health Connect. Must run before [importHrvData], which aggregates
+  /// HRV per sleep session found in Health Connect.
+  Future<SamsungImportResult> importSleepData(String? customPath) async {
+    final rootPath = customPath ?? await _getDefaultDownloadsPath();
+    if (rootPath == null) {
+      debugPrint('[SLEEP] Could not determine Samsung Health directory.');
+      return const SamsungImportResult(
+        error: 'Downloads-Ordner nicht gefunden.',
+      );
+    }
+
+    final rootDir = Directory(rootPath);
+    if (!await rootDir.exists()) {
+      debugPrint('[SLEEP] Samsung Health directory not found: $rootPath');
+      return SamsungImportResult(error: 'Ordner nicht gefunden: $rootPath');
+    }
+
+    final latestDir = await findLatestExportDir(rootDir);
+    if (latestDir == null) {
+      debugPrint('[SLEEP] No samsunghealth_ directories found.');
+      return const SamsungImportResult(
+        error: 'Kein Samsung-Health-Export gefunden.',
+      );
+    }
+    debugPrint('[SLEEP] Using directory: ${latestDir.path}');
+
+    File? sleepFile;
+    File? stageFile;
+    await for (final entity in latestDir.list(recursive: false)) {
+      if (entity is! File) continue;
+      final name = entity.path.split('/').last;
+      if (name.startsWith('com.samsung.shealth.sleep.') &&
+          name.endsWith('.csv')) {
+        sleepFile ??= entity;
+      } else if (name.contains('com.samsung.health.sleep_stage') &&
+          name.endsWith('.csv')) {
+        stageFile ??= entity;
+      }
+    }
+
+    if (sleepFile == null) {
+      debugPrint('[SLEEP] Sleep CSV file not found in ${latestDir.path}');
+      return const SamsungImportResult(error: 'Schlaf-CSV nicht gefunden.');
+    }
+
+    final sessions = parseSleepCsv(await sleepFile.readAsLines());
+    debugPrint('[SLEEP] Parsed ${sessions.length} sleep sessions from CSV.');
+    if (sessions.isEmpty) {
+      return const SamsungImportResult(
+        error: 'Schlaf-CSV enthält keine gültigen Sessions.',
+      );
+    }
+
+    final stagesById = stageFile == null
+        ? const <String, List<SleepSessionStage>>{}
+        : parseSleepStageCsv(await stageFile.readAsLines());
+    debugPrint('[SLEEP] Parsed stages for ${stagesById.length} sessions.');
+
+    final authorized = await _health.requestAuthorization(
+      [HealthDataType.SLEEP_SESSION, HealthDataType.SLEEP_ASLEEP],
+      permissions: [HealthDataAccess.READ_WRITE, HealthDataAccess.READ_WRITE],
+    );
+    if (!authorized) {
+      debugPrint('[SLEEP] Health Connect authorization denied for sleep.');
+      return const SamsungImportResult(
+        error: 'Berechtigung für Schlaf-Sessions verweigert.',
+      );
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final importedStarts = (prefs.getStringList(_importedSleepStartsKey) ?? [])
+        .toSet();
+
+    int importedCount = 0;
+    int skippedCount = 0;
+    for (final session in sessions) {
+      final startKey = session.start.toIso8601String();
+      if (importedStarts.contains(startKey)) {
+        skippedCount++;
+        continue;
+      }
+      try {
+        final success = await _health.writeSleepSession(
+          startTime: session.start,
+          endTime: session.end,
+          stages: stagesForSession(session, stagesById),
+        );
+        if (success) {
+          importedStarts.add(startKey);
+          importedCount++;
+        } else {
+          debugPrint('[SLEEP] Failed to write session $startKey.');
+        }
+      } catch (e) {
+        debugPrint('[SLEEP] Error writing session $startKey: $e');
+      }
+    }
+
+    await prefs.setStringList(_importedSleepStartsKey, importedStarts.toList());
+    debugPrint(
+      '[SLEEP] Import complete. $importedCount new sleep sessions written.',
+    );
+    return SamsungImportResult(imported: importedCount, skipped: skippedCount);
   }
 
   /// Imports HRV data (RMSSD averaged per sleep session) from Samsung Health export
   /// into Health Connect as HEART_RATE_VARIABILITY_SDNN.
-  Future<void> importHrvData(String? customPath) async {
+  Future<SamsungImportResult> importHrvData(String? customPath) async {
     final rootPath = customPath ?? await _getDefaultDownloadsPath();
     if (rootPath == null) {
       debugPrint('[HRV] Could not determine Samsung Health directory.');
-      return;
+      return const SamsungImportResult(
+        error: 'Downloads-Ordner nicht gefunden.',
+      );
     }
 
     final rootDir = Directory(rootPath);
     if (!await rootDir.exists()) {
       debugPrint('[HRV] Samsung Health directory not found: $rootPath');
-      return;
+      return SamsungImportResult(error: 'Ordner nicht gefunden: $rootPath');
     }
 
     // Find latest samsunghealth_ export directory
-    final List<Directory> samsungHealthDirs = [];
-    await for (final entity in rootDir.list(followLinks: false)) {
-      if (entity is Directory &&
-          entity.path.split('/').last.startsWith('samsunghealth_')) {
-        samsungHealthDirs.add(entity);
-      }
-    }
-
-    if (samsungHealthDirs.isEmpty) {
+    final latestDir = await findLatestExportDir(rootDir);
+    if (latestDir == null) {
       debugPrint('[HRV] No samsunghealth_ directories found.');
-      return;
+      return const SamsungImportResult(
+        error: 'Kein Samsung-Health-Export gefunden.',
+      );
     }
-
-    samsungHealthDirs.sort((a, b) {
-      final aParts = a.path.split('/').last.split('_');
-      final bParts = b.path.split('/').last.split('_');
-      final aTime = aParts.length > 2 ? (int.tryParse(aParts.last) ?? 0) : 0;
-      final bTime = bParts.length > 2 ? (int.tryParse(bParts.last) ?? 0) : 0;
-      return aTime.compareTo(bTime);
-    });
-    final latestDir = samsungHealthDirs.last;
     debugPrint('[HRV] Using directory: ${latestDir.path}');
 
     // 1. Find the HRV CSV file
@@ -300,14 +541,14 @@ class SamsungHealthImportService {
 
     if (hrvCsvFile == null) {
       debugPrint('[HRV] HRV CSV file not found in ${latestDir.path}');
-      return;
+      return const SamsungImportResult(error: 'HRV-CSV nicht gefunden.');
     }
 
     debugPrint('[HRV] Reading CSV: ${hrvCsvFile.path}');
     final lines = await hrvCsvFile.readAsLines();
     if (lines.length < 3) {
       debugPrint('[HRV] CSV has insufficient data.');
-      return;
+      return const SamsungImportResult(error: 'HRV-CSV enthält keine Daten.');
     }
 
     // 2. Parse CSV header (row index 1) and build hourly HRV map
@@ -319,7 +560,7 @@ class SamsungHealthImportService {
 
     if (startTimeIdx == -1 || binningDataIdx == -1 || endTimeIdx == -1) {
       debugPrint('[HRV] CSV missing required columns. Headers: $headers');
-      return;
+      return const SamsungImportResult(error: 'HRV-CSV: Spalten fehlen.');
     }
 
     // Map of hourly start -> {binningFile, start, end}
@@ -360,7 +601,9 @@ class SamsungHealthImportService {
       '[HRV] Parsed ${hourlyEntries.length} hourly HRV entries from CSV.',
     );
 
-    if (hourlyEntries.isEmpty) return;
+    if (hourlyEntries.isEmpty) {
+      return const SamsungImportResult(error: 'Keine HRV-Einträge gefunden.');
+    }
 
     // 3. Authorize: reading sleep sessions (required) and writing HRV (best-effort)
     final sleepAuthorized = await _health.requestAuthorization(
@@ -371,7 +614,9 @@ class SamsungHealthImportService {
       debugPrint(
         '[HRV] Health Connect authorization denied for SLEEP_SESSION.',
       );
-      return;
+      return const SamsungImportResult(
+        error: 'Berechtigung für Schlaf-Sessions verweigert.',
+      );
     }
 
     // HRV write permission is best-effort – some Health Connect versions may not support it
@@ -406,6 +651,14 @@ class SamsungHealthImportService {
     debugPrint(
       '[HRV] Found ${sleepData.length} sleep sessions in Health Connect.',
     );
+    if (sleepData.isEmpty) {
+      // HRV is aggregated per sleep session, so without sessions in
+      // Health Connect there is nothing to match against. Import sleep
+      // data first (importSleepData) so sessions exist.
+      return const SamsungImportResult(
+        error: 'Keine Schlaf-Sessions in Health Connect – zuerst Schlaf importieren.',
+      );
+    }
 
     // 4. Load already-imported HRV dates to skip duplicates
     final prefs = await SharedPreferences.getInstance();
@@ -552,5 +805,6 @@ class SamsungHealthImportService {
     debugPrint(
       '[HRV] Import complete. $importedCount new HRV records written.',
     );
+    return SamsungImportResult(imported: importedCount);
   }
 }
