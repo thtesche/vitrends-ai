@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/foundation.dart';
 
@@ -41,10 +42,42 @@ class SamsungSleepSession {
 }
 
 class SamsungHealthImportService {
-  static const String _lastImportedTimeKey =
-      'samsung_health_last_bp_import_time';
   static const String _importedHrvDatesKey = 'samsung_hrv_imported_dates';
   static const String _importedSleepStartsKey = 'samsung_sleep_imported_starts';
+  static const String _importedBpStartsKey = 'samsung_bp_imported_starts';
+
+  /// Health Connect rate-limits writes ("API call quota exceeded").
+  /// Writes are throttled with a base delay and retried with backoff so
+  /// a bulk import of thousands of records does not lose data.
+  static const Duration _writeDelay = Duration(milliseconds: 200);
+
+  /// Runs [write], retrying up to 3 times with backoff on failure
+  /// (quota errors surface only as `false` from the health plugin).
+  Future<bool> _writeWithRetry(
+    Future<bool> Function() write, {
+    required String label,
+  }) async {
+    const delays = [
+      Duration(seconds: 1),
+      Duration(seconds: 2),
+      Duration(seconds: 4),
+    ];
+    for (var attempt = 0; attempt <= delays.length; attempt++) {
+      try {
+        if (await write()) return true;
+      } catch (e) {
+        debugPrint('[IMPORT] $label attempt ${attempt + 1} threw: $e');
+      }
+      if (attempt < delays.length) {
+        debugPrint(
+          '[IMPORT] $label failed, retrying in ${delays[attempt].inSeconds}s…',
+        );
+        await Future.delayed(delays[attempt]);
+      }
+    }
+    return false;
+  }
+
   final Health _health = Health();
 
   void _logOffset(String operation, DateTime dateTime) {
@@ -195,6 +228,22 @@ class SamsungHealthImportService {
     return dirs.last;
   }
 
+  /// Whether the app may read arbitrary files under /storage/emulated/0
+  /// (Android 11+ "All files access"). Without it, directory listings of
+  /// the Samsung Health export silently yield no files.
+  static Future<bool> hasAllFilesAccess() async {
+    if (!Platform.isAndroid) return true;
+    return Permission.manageExternalStorage.isGranted;
+  }
+
+  /// Opens the system settings page where "All files access" can be
+  /// granted. Returns once the settings page has been opened; the user
+  /// must enable the toggle and retry the import.
+  static Future<void> requestAllFilesAccess() async {
+    if (!Platform.isAndroid) return;
+    await Permission.manageExternalStorage.request();
+  }
+
   Future<String?> _getDefaultDownloadsPath() async {
     if (Platform.isAndroid) {
       // Standard Android download path
@@ -256,12 +305,14 @@ class SamsungHealthImportService {
     }
     debugPrint('Using latest directory: ${latestDir.path}');
 
-    // 3. Find the blood pressure CSV file
+    // 3. Find the blood pressure CSV file (CSVs live at the top level of
+    //    the export; a recursive scan over the whole export is slow).
     File? bpFile;
+    int listedEntries = 0;
     try {
-      await for (var entity in latestDir.list(recursive: true)) {
-        final path = entity.path;
-        final name = path.split('/').last;
+      await for (var entity in latestDir.list(recursive: false)) {
+        listedEntries++;
+        final name = entity.path.split('/').last;
 
         if (entity is File &&
             (name.contains('health.blood_pressure') ||
@@ -274,6 +325,7 @@ class SamsungHealthImportService {
     } catch (e) {
       debugPrint('Error listing directory ${latestDir.path}: $e');
     }
+    debugPrint('Listed $listedEntries entries in ${latestDir.path}.');
 
     if (bpFile == null) {
       debugPrint('Blood pressure CSV file not found in ${latestDir.path}');
@@ -307,11 +359,13 @@ class SamsungHealthImportService {
     }
 
     final prefs = await SharedPreferences.getInstance();
-    String lastImportedTime = prefs.getString(_lastImportedTimeKey) ?? '';
+    // Set-based dedup (not a time watermark): a failed write must be
+    // retried on the next run even if later records succeeded.
+    final importedStarts = (prefs.getStringList(_importedBpStartsKey) ?? [])
+        .toSet();
     debugPrint(
-      'Starting BP import. Last imported time from prefs: "$lastImportedTime"',
+      'Starting BP import. ${importedStarts.length} records already imported.',
     );
-    String newMaxTime = lastImportedTime;
 
     int newRecordsCount = 0;
     int skippedRecordsCount = 0;
@@ -325,16 +379,8 @@ class SamsungHealthImportService {
         String startTimeStr = values[startTimeIdx];
         startTimeStr = startTimeStr.replaceAll('"', '').trim();
 
-        if (lastImportedTime.isNotEmpty &&
-            startTimeStr.compareTo(lastImportedTime) <= 0) {
+        if (importedStarts.contains(startTimeStr)) {
           skippedRecordsCount++;
-          if (skippedRecordsCount <= 5) {
-            debugPrint(
-              'Skipping record with time: "$startTimeStr" (<= "$lastImportedTime")',
-            );
-          } else if (skippedRecordsCount == 6) {
-            debugPrint('... skipping more records silently ...');
-          }
           continue;
         }
 
@@ -354,21 +400,22 @@ class SamsungHealthImportService {
           _logOffset("WRITE (BP)", dateTime);
 
           // Write to Health Connect using specialized API
-          bool success = await _health.writeBloodPressure(
-            systolic: systolic.toInt(),
-            diastolic: diastolic.toInt(),
-            startTime: dateTime,
-            endTime: dateTime,
+          final success = await _writeWithRetry(
+            () => _health.writeBloodPressure(
+              systolic: systolic.toInt(),
+              diastolic: diastolic.toInt(),
+              startTime: dateTime,
+              endTime: dateTime,
+            ),
+            label: 'BP $startTimeStr',
           );
 
           if (success) {
             debugPrint(
               'IMPORTED TO HEALTH CONNECT -> $startTimeStr | Systolic: $systolic | Diastolic: $diastolic',
             );
+            importedStarts.add(startTimeStr);
             newRecordsCount++;
-            if (startTimeStr.compareTo(newMaxTime) > 0) {
-              newMaxTime = startTimeStr;
-            }
           } else {
             debugPrint(
               'Failed to write record for $startTimeStr to Health Connect.',
@@ -377,14 +424,15 @@ class SamsungHealthImportService {
         } catch (e) {
           debugPrint('Error parsing or writing record for $startTimeStr: $e');
         }
+        await Future.delayed(_writeDelay);
       }
     }
 
+    await prefs.setStringList(_importedBpStartsKey, importedStarts.toList());
     if (newRecordsCount > 0) {
       debugPrint(
-        'Successfully imported $newRecordsCount new blood pressure records to Health Connect. (Max time: $newMaxTime)',
+        'Successfully imported $newRecordsCount new blood pressure records to Health Connect.',
       );
-      await prefs.setString(_lastImportedTimeKey, newMaxTime);
     } else {
       debugPrint('No new blood pressure records to import.');
     }
@@ -423,17 +471,24 @@ class SamsungHealthImportService {
 
     File? sleepFile;
     File? stageFile;
-    await for (final entity in latestDir.list(recursive: false)) {
-      if (entity is! File) continue;
-      final name = entity.path.split('/').last;
-      if (name.startsWith('com.samsung.shealth.sleep.') &&
-          name.endsWith('.csv')) {
-        sleepFile ??= entity;
-      } else if (name.contains('com.samsung.health.sleep_stage') &&
-          name.endsWith('.csv')) {
-        stageFile ??= entity;
+    int listedEntries = 0;
+    try {
+      await for (final entity in latestDir.list(recursive: false)) {
+        listedEntries++;
+        if (entity is! File) continue;
+        final name = entity.path.split('/').last;
+        if (name.startsWith('com.samsung.shealth.sleep.') &&
+            name.endsWith('.csv')) {
+          sleepFile ??= entity;
+        } else if (name.contains('com.samsung.health.sleep_stage') &&
+            name.endsWith('.csv')) {
+          stageFile ??= entity;
+        }
       }
+    } catch (e) {
+      debugPrint('[SLEEP] Error listing directory ${latestDir.path}: $e');
     }
+    debugPrint('[SLEEP] Listed $listedEntries entries in ${latestDir.path}.');
 
     if (sleepFile == null) {
       debugPrint('[SLEEP] Sleep CSV file not found in ${latestDir.path}');
@@ -470,27 +525,31 @@ class SamsungHealthImportService {
 
     int importedCount = 0;
     int skippedCount = 0;
-    for (final session in sessions) {
+    // Newest first: the dashboard shows recent nights sooner if the
+    // user stops the import early.
+    final orderedSessions = [...sessions]
+      ..sort((a, b) => b.start.compareTo(a.start));
+    for (final session in orderedSessions) {
       final startKey = session.start.toIso8601String();
       if (importedStarts.contains(startKey)) {
         skippedCount++;
         continue;
       }
-      try {
-        final success = await _health.writeSleepSession(
+      final success = await _writeWithRetry(
+        () => _health.writeSleepSession(
           startTime: session.start,
           endTime: session.end,
           stages: stagesForSession(session, stagesById),
-        );
-        if (success) {
-          importedStarts.add(startKey);
-          importedCount++;
-        } else {
-          debugPrint('[SLEEP] Failed to write session $startKey.');
-        }
-      } catch (e) {
-        debugPrint('[SLEEP] Error writing session $startKey: $e');
+        ),
+        label: 'SLEEP $startKey',
+      );
+      if (success) {
+        importedStarts.add(startKey);
+        importedCount++;
+      } else {
+        debugPrint('[SLEEP] Failed to write session $startKey.');
       }
+      await Future.delayed(_writeDelay);
     }
 
     await prefs.setStringList(_importedSleepStartsKey, importedStarts.toList());
@@ -529,15 +588,23 @@ class SamsungHealthImportService {
 
     // 1. Find the HRV CSV file
     File? hrvCsvFile;
-    await for (final entity in latestDir.list(recursive: false)) {
-      if (entity is File) {
-        final name = entity.path.split('/').last;
-        if (name.contains('com.samsung.health.hrv') && name.endsWith('.csv')) {
-          hrvCsvFile = entity;
-          break;
+    int listedEntries = 0;
+    try {
+      await for (final entity in latestDir.list(recursive: false)) {
+        listedEntries++;
+        if (entity is File) {
+          final name = entity.path.split('/').last;
+          if (name.contains('com.samsung.health.hrv') &&
+              name.endsWith('.csv')) {
+            hrvCsvFile = entity;
+            break;
+          }
         }
       }
+    } catch (e) {
+      debugPrint('[HRV] Error listing directory ${latestDir.path}: $e');
     }
+    debugPrint('[HRV] Listed $listedEntries entries in ${latestDir.path}.');
 
     if (hrvCsvFile == null) {
       debugPrint('[HRV] HRV CSV file not found in ${latestDir.path}');
@@ -780,12 +847,15 @@ class SamsungHealthImportService {
       // 8. Write to Health Connect
       try {
         _logOffset("WRITE (HRV)", sleepEnd);
-        final success = await _health.writeHealthData(
-          value: sleepHrv,
-          type: HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
-          startTime: sleepEnd,
-          endTime: sleepEnd,
-          recordingMethod: RecordingMethod.manual,
+        final success = await _writeWithRetry(
+          () => _health.writeHealthData(
+            value: sleepHrv,
+            type: HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
+            startTime: sleepEnd,
+            endTime: sleepEnd,
+            recordingMethod: RecordingMethod.manual,
+          ),
+          label: 'HRV $dateKey',
         );
 
         if (success) {
@@ -798,6 +868,7 @@ class SamsungHealthImportService {
       } catch (e) {
         debugPrint('[HRV] Error writing to Health Connect for $dateKey: $e');
       }
+      await Future.delayed(_writeDelay);
     }
 
     // 9. Persist imported dates

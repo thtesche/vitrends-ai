@@ -106,6 +106,34 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     });
 
     try {
+      // Reading the export from /storage/emulated/0/Download requires
+      // "All files access" on Android 11+. Without it the export
+      // directory appears empty, so ask first and bail out early.
+      if (!await SamsungHealthImportService.hasAllFilesAccess()) {
+        if (mounted) {
+          await showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Dateizugriff erforderlich'),
+              content: const Text(
+                'Zum Lesen des Samsung-Health-Exports braucht die App '
+                'den Zugriff auf alle Dateien. Bitte aktiviere in den '
+                'geöffneten Einstellungen „Zugriff auf alle Dateien“ '
+                'für ViTrends und starte dann den Import erneut.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+          await SamsungHealthImportService.requestAllFilesAccess();
+        }
+        return;
+      }
+
       final importService = ref.read(samsungHealthImportServiceProvider);
       // Sleep first: the HRV import aggregates per sleep session found
       // in Health Connect.
