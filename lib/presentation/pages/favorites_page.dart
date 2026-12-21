@@ -60,6 +60,10 @@ class FavoritesPage extends ConsumerWidget {
                               content: Text('${dish.name} gelöscht'),
                               backgroundColor: Colors.redAccent,
                               duration: const Duration(seconds: 4),
+                              // material_ui lässt SnackBars mit Aktion
+                              // standardmäßig bestehen (persist: true) und
+                              // würde sie sonst nie automatisch ausblenden.
+                              persist: false,
                               action: SnackBarAction(
                                 label: 'Rückgängig',
                                 textColor: Colors.white,

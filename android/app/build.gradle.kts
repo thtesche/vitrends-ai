@@ -28,6 +28,11 @@ android {
         versionName = flutter.versionName
     }
 
+    lint {
+        // Lint-Vital crasht aktuell in image_picker_android (Lint-Bug).
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

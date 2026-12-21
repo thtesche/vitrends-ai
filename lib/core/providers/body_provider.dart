@@ -104,7 +104,10 @@ final bodyWeightYearProvider = FutureProvider<List<BodyWeightData>>((
     final monthKey =
         '${monthStart.year}-${monthStart.month.toString().padLeft(2, '0')}';
     if (sums.containsKey(monthKey)) {
-      lastValue = sums[monthKey]! / counts[monthKey]!;
+      // Round monthly average to one decimal place.
+      lastValue = double.parse(
+        (sums[monthKey]! / counts[monthKey]!).toStringAsFixed(1),
+      );
     }
     if (lastValue != null) {
       result.add(BodyWeightData(lastValue, monthStart));
