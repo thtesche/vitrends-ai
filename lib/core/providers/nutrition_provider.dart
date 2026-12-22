@@ -208,10 +208,18 @@ final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
     return 'Nicht genug Daten für Analyse.';
   }
 
-  // Calculate averages for the last 13 FULL days (excluding today)
-  final fullDaysData = nutritionData.length > 1
-      ? nutritionData.sublist(0, nutritionData.length - 1)
-      : nutritionData;
+  // Calculate averages for the last 13 FULL days (excluding today),
+  // nur Tage mit echten Daten (leere Tage verzerren die Øwerte)
+  final fullDaysData =
+      (nutritionData.length > 1
+              ? nutritionData.sublist(0, nutritionData.length - 1)
+              : nutritionData)
+          .where(_hasNutritionData)
+          .toList();
+
+  if (fullDaysData.isEmpty) {
+    return 'Nicht genug Daten für Analyse.';
+  }
 
   double totalKcal = 0;
   double totalProtein = 0;
@@ -296,6 +304,17 @@ final nutritionDetailProvider = FutureProvider<List<DailyNutrition>>((
 
 String? _cachedMacroInsight;
 
+/// True wenn am Tag überhaupt Nährwertdaten erfasst wurden (leere Tage
+/// dürfen nicht in Durchschnitten mitzählen).
+bool _hasNutritionData(DailyNutrition day) =>
+    day.kcal > 0 ||
+    day.protein > 0 ||
+    day.carbs > 0 ||
+    day.fat > 0 ||
+    day.calcium > 0 ||
+    day.vitaminD > 0 ||
+    day.magnesium > 0;
+
 final nutritionMacroInsightProvider = FutureProvider.autoDispose<String?>((
   ref,
 ) async {
@@ -328,22 +347,32 @@ final nutritionMacroInsightProvider = FutureProvider.autoDispose<String?>((
     return 'Nicht genug Daten für Analyse.';
   }
 
+  // Nur Tage mit echten Daten aggregieren (leere Tage verzerren die Øwerte)
+  final dataDays = nutritionData.where(_hasNutritionData).toList();
+  if (dataDays.isEmpty) {
+    return 'Nicht genug Daten für Analyse.';
+  }
+
   // Calculate 30-day nutrition averages
   double totalKcal = 0;
   double totalProtein = 0;
   double totalCarbs = 0;
   double totalFat = 0;
   double totalMagnesium = 0;
+  double totalCalcium = 0;
+  double totalVitaminD = 0;
 
-  for (final day in nutritionData) {
+  for (final day in dataDays) {
     totalKcal += day.kcal;
     totalProtein += day.protein;
     totalCarbs += day.carbs;
     totalFat += day.fat;
     totalMagnesium += day.magnesium;
+    totalCalcium += day.calcium;
+    totalVitaminD += day.vitaminD;
   }
 
-  final days = nutritionData.length;
+  final days = dataDays.length;
   final avgKcal = totalKcal / days;
 
   // Very loose check - if average is basically 0, skip
@@ -353,6 +382,8 @@ final nutritionMacroInsightProvider = FutureProvider.autoDispose<String?>((
   final avgCarbs = totalCarbs / days;
   final avgFat = totalFat / days;
   final avgMagnesium = totalMagnesium / days;
+  final avgCalcium = totalCalcium / days;
+  final avgVitaminD = totalVitaminD / days;
 
   final avgHr = heartRateData.isEmpty
       ? 0.0
@@ -370,6 +401,8 @@ Nutzer-Daten (30 Tage Durchschnitt):
 - Kohlenhydrate: ${avgCarbs.toStringAsFixed(0)} g
 - Fett: ${avgFat.toStringAsFixed(0)} g
 - Magnesium: ${avgMagnesium.toStringAsFixed(0)} mg
+- Calcium: ${avgCalcium.toStringAsFixed(0)} mg
+- Vitamin D: ${avgVitaminD.toStringAsFixed(0)} µg
 - Ruheherzfrequenz: ${avgHr > 0 ? "${avgHr.toStringAsFixed(0)} bpm" : "Nicht verfügbar"}
 
 Aufgabe:

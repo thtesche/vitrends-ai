@@ -28,9 +28,14 @@ void main() {
 
       expect(sessions, hasLength(3));
       expect(sessions.first.id, '057e4799-0515-4c36-9ffa-777fffe78bf9');
-      // CSV times are UTC: 21:19 UTC == 22:19 local (UTC+1).
-      expect(sessions.first.start.hour, 22);
-      expect(sessions.first.end.hour, 4);
+      // CSV times are UTC without 'Z'; the parser converts to local time.
+      // Compare against UTC-anchored expectations so the test does not
+      // depend on the runner's timezone.
+      expect(
+        sessions.first.start,
+        DateTime.utc(2023, 11, 29, 21, 19).toLocal(),
+      );
+      expect(sessions.first.end, DateTime.utc(2023, 11, 30, 3, 41).toLocal());
       expect(
         sessions.first.end.difference(sessions.first.start),
         const Duration(hours: 6, minutes: 22),
@@ -63,7 +68,10 @@ void main() {
         HealthDataType.SLEEP_LIGHT,
         HealthDataType.SLEEP_AWAKE,
       ]);
-      expect(stages.first.startTime.hour, 22); // 21:19 UTC -> 22:19 local
+      expect(
+        stages.first.startTime,
+        DateTime.utc(2023, 11, 29, 21, 19).toLocal(),
+      ); // 21:19 UTC -> local, timezone-independent
     });
 
     test('stagesForSession clips stages outside the session', () {
