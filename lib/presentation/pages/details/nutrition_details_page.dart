@@ -8,6 +8,7 @@ import '../../widgets/nutrition_stacked_area_chart.dart';
 import '../../widgets/nutrition_protein_chart.dart';
 import '../../widgets/nutrition_magnesium_chart.dart';
 import '../../widgets/nutrition_calcium_chart.dart';
+import '../../widgets/nutrition_vitamin_d_chart.dart';
 import '../../../../core/theme/vitrends_theme.dart';
 
 class NutritionDetailsPage extends ConsumerStatefulWidget {
@@ -26,6 +27,7 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
     'protein_intake',
     'magnesium_intake',
     'calcium_intake',
+    'vitaminD_intake',
   ];
 
   bool _isAiInsightExpanded = false;
@@ -76,6 +78,8 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
       return _buildMagnesiumChartCard(key: ValueKey(id));
     } else if (id == 'calcium_intake') {
       return _buildCalciumChartCard(key: ValueKey(id));
+    } else if (id == 'vitaminD_intake') {
+      return _buildVitaminDChartCard(key: ValueKey(id));
     }
     return SizedBox(key: ValueKey(id));
   }
@@ -431,6 +435,68 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
                 SizedBox(
                   height: 300,
                   child: NutritionCalciumChart(
+                    nutritionData: data,
+                    targetValue: targetValue,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVitaminDChartCard({required Key key}) {
+    final nutritionDataAsync = ref.watch(nutritionDetailProvider);
+    final vitaminDTargetAsync = ref.watch(vitaminDTargetProvider);
+    final targetValue = vitaminDTargetAsync.value;
+
+    return Card(
+      key: key,
+      margin: const EdgeInsets.only(bottom: 16),
+      color: Theme.of(context).cardTheme.color,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Colors.orange.withValues(alpha: 0.3), width: 1),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: nutritionDataAsync.when(
+          loading: () => const SizedBox(
+            height: 200,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (err, stack) =>
+              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          data: (data) {
+            if (data.isEmpty) {
+              return const SizedBox(
+                height: 200,
+                child: Center(child: Text('Keine Daten verfügbar.')),
+              );
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.wb_sunny, color: Colors.orange, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Vitamin-D-Aufnahme',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 300,
+                  child: NutritionVitaminDChart(
                     nutritionData: data,
                     targetValue: targetValue,
                   ),

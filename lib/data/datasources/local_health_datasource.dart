@@ -146,6 +146,7 @@ class LocalHealthDataSource implements HealthRepository {
         HealthDataType.DIETARY_FATS_CONSUMED,
         HealthDataType.DIETARY_MAGNESIUM,
         HealthDataType.DIETARY_CALCIUM,
+        HealthDataType.DIETARY_VITAMIN_D,
         HealthDataType.WATER,
       ];
     }
@@ -217,6 +218,11 @@ class LocalHealthDataSource implements HealthRepository {
             calcium:
                 dn.calcium +
                 (nv.calcium != null ? nv.calcium! * 1000.0 : 0.0), // g to mg
+            vitaminD:
+                dn.vitaminD +
+                (nv.vitaminD != null
+                    ? nv.vitaminD! * 1000000.0
+                    : 0.0), // g to µg
             water: dn.water + (nv.water ?? 0.0),
           );
         }
@@ -246,6 +252,11 @@ class LocalHealthDataSource implements HealthRepository {
               break;
             case HealthDataType.DIETARY_CALCIUM:
               dn = dn.copyWith(calcium: dn.calcium + (val * 1000.0)); // g to mg
+              break;
+            case HealthDataType.DIETARY_VITAMIN_D:
+              dn = dn.copyWith(
+                vitaminD: dn.vitaminD + (val * 1000000.0),
+              ); // g to µg
               break;
             case HealthDataType.WATER:
               dn = dn.copyWith(water: dn.water + val);

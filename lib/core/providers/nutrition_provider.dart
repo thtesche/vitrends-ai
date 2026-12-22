@@ -183,6 +183,10 @@ final calciumTargetProvider = FutureProvider<double>((ref) async {
   return 1000.0; // mg, DGE-Empfehlung für Erwachsene
 });
 
+final vitaminDTargetProvider = FutureProvider<double>((ref) async {
+  return 25.0; // µg (= 1000 IE), gängige Empfehlung
+});
+
 final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
   ref,
 ) async {

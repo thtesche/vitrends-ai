@@ -6,6 +6,7 @@ class DailyNutrition {
   final double fat;
   final double magnesium;
   final double calcium;
+  final double vitaminD; // µg
   final double water;
 
   const DailyNutrition({
@@ -16,6 +17,7 @@ class DailyNutrition {
     this.fat = 0.0,
     this.magnesium = 0.0,
     this.calcium = 0.0,
+    this.vitaminD = 0.0,
     this.water = 0.0,
   });
 
@@ -27,6 +29,7 @@ class DailyNutrition {
     double? fat,
     double? magnesium,
     double? calcium,
+    double? vitaminD,
     double? water,
   }) {
     return DailyNutrition(
@@ -37,6 +40,7 @@ class DailyNutrition {
       fat: fat ?? this.fat,
       magnesium: magnesium ?? this.magnesium,
       calcium: calcium ?? this.calcium,
+      vitaminD: vitaminD ?? this.vitaminD,
       water: water ?? this.water,
     );
   }
@@ -50,6 +54,7 @@ class DailyNutrition {
       fat: (json['fat'] as num?)?.toDouble() ?? 0.0,
       magnesium: (json['magnesium'] as num?)?.toDouble() ?? 0.0,
       calcium: (json['calcium'] as num?)?.toDouble() ?? 0.0,
+      vitaminD: (json['vitaminD'] as num?)?.toDouble() ?? 0.0,
       water: (json['water'] as num?)?.toDouble() ?? 0.0,
     );
   }
@@ -63,6 +68,7 @@ class DailyNutrition {
       'fat': fat,
       'magnesium': magnesium,
       'calcium': calcium,
+      'vitaminD': vitaminD,
       'water': water,
     };
   }
