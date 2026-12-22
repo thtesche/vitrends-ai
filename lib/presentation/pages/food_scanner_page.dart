@@ -255,7 +255,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Analyse verfeinern',
+                                AppLocalizations.of(context)!.refineAnalysis,
                                 style: Theme.of(context).textTheme.titleLarge
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
@@ -270,7 +270,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                             controller: _refineController,
                             autofocus: false,
                             decoration: InputDecoration(
-                              hintText: 'Was möchtest du ergänzen?',
+                              hintText: AppLocalizations.of(context)!
+                                  .refineHint,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -318,15 +319,15 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              child: const Text(
-                                'Analyse starten',
+                              child: Text(
+                                AppLocalizations.of(context)!.startAnalysis,
                                 style: TextStyle(fontWeight: FontWeight.bold),
                               ),
                             ),
                           ),
                           const SizedBox(height: 24),
                           Text(
-                            'Häufige Ergänzungen:',
+                            AppLocalizations.of(context)!.frequentAdditions,
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
                                   color:
@@ -341,8 +342,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                             child: wordsAsync.when(
                               data: (wordsMap) {
                                 if (wordsMap.isEmpty) {
-                                  return const Text(
-                                    'Noch keine Wörter vorhanden.',
+                                  return Text(
+                                    AppLocalizations.of(context)!.noWordsYet,
                                   );
                                 }
 
@@ -446,7 +447,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                               loading: () => const Center(
                                 child: CircularProgressIndicator(),
                               ),
-                              error: (e, _) => Text('Fehler: $e'),
+                              error: (e, _) => Text(
+                                AppLocalizations.of(context)!
+                                    .errorWithMessage(e.toString()),
+                              ),
                             ),
                           ),
                         ],
@@ -504,8 +508,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                             ),
                             const SizedBox(height: 24),
                             if (_isAnalyzing) ...[
-                              const Text(
-                                'KI analysiert dein Foto...',
+                              Text(
+                                AppLocalizations.of(context)!.aiAnalyzingPhoto,
                                 style: TextStyle(fontSize: 18),
                               ),
                               const SizedBox(height: 24),
@@ -557,11 +561,15 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                     _analysisCancelToken?.cancel();
                                     _analysisCancelToken = null;
                                     _isAnalyzing = false;
-                                    _errorMessage = 'Analyse abgebrochen.';
+                                    _errorMessage = AppLocalizations.of(
+                                      context,
+                                    )!.analysisCancelled;
                                   });
                                 },
                                 icon: const Icon(Icons.close),
-                                label: const Text('Abbrechen'),
+                                label: Text(
+                                  AppLocalizations.of(context)!.cancel,
+                                ),
                                 style: TextButton.styleFrom(
                                   foregroundColor: Colors.redAccent,
                                 ),
@@ -608,8 +616,12 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                               ),
                                               Text(
                                                 _analysisResult!.isMainMeal
-                                                    ? 'Hauptmahlzeit'
-                                                    : 'Snack',
+                                                    ? AppLocalizations.of(
+                                                        context,
+                                                      )!.mainMeal
+                                                    : AppLocalizations.of(
+                                                        context,
+                                                      )!.snack,
                                                 style: TextStyle(
                                                   color: Theme.of(context)
                                                       .textTheme
@@ -629,7 +641,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                             Icons.edit_note,
                                             size: 20,
                                           ),
-                                          label: const Text('Anpassen'),
+                                          label: Text(
+                                            AppLocalizations.of(context)!
+                                                .adjust,
+                                          ),
                                           style: TextButton.styleFrom(
                                             foregroundColor:
                                                 ViTrendsTheme.electricBlue,
@@ -642,7 +657,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                     ),
                                     const SizedBox(height: 12),
                                     Text(
-                                      'Kalorien: ${_analysisResult!.kcal} kcal',
+                                      AppLocalizations.of(context)!
+                                          .caloriesWithValue(
+                                            _analysisResult!.kcal.toString(),
+                                          ),
                                       style: TextStyle(
                                         color: Theme.of(context)
                                             .textTheme
@@ -652,7 +670,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                     ),
                                     Text(
-                                      'Protein: ${_analysisResult!.protein} g',
+                                      AppLocalizations.of(context)!
+                                          .proteinWithValue(
+                                            _analysisResult!.protein.toString(),
+                                          ),
                                       style: TextStyle(
                                         color: Theme.of(context)
                                             .textTheme
@@ -662,7 +683,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                     ),
                                     Text(
-                                      'Fett gesamt: ${_analysisResult!.fat} g',
+                                      AppLocalizations.of(context)!
+                                          .totalFatWithValue(
+                                            _analysisResult!.fat.toString(),
+                                          ),
                                       style: TextStyle(
                                         color: Theme.of(context)
                                             .textTheme
@@ -672,7 +696,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                     ),
                                     Text(
-                                      'Kohlenhydrate gesamt: ${_analysisResult!.carbs} g',
+                                      AppLocalizations.of(context)!
+                                          .totalCarbsWithValue(
+                                            _analysisResult!.carbs.toString(),
+                                          ),
                                       style: TextStyle(
                                         color: Theme.of(context)
                                             .textTheme
@@ -683,7 +710,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                     ),
                                     if (_analysisResult!.sugar != null)
                                       Text(
-                                        '  davon Zucker: ${_analysisResult!.sugar} g',
+                                        AppLocalizations.of(context)!
+                                            .ofWhichSugarWithValue(
+                                              _analysisResult!.sugar.toString(),
+                                            ),
                                         style: TextStyle(
                                           color: Theme.of(context)
                                               .textTheme
@@ -694,7 +724,11 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                     if (_analysisResult!.dietaryFiber != null)
                                       Text(
-                                        'Ballaststoffe: ${_analysisResult!.dietaryFiber} g',
+                                        AppLocalizations.of(context)!
+                                            .fiberWithValue(
+                                              _analysisResult!.dietaryFiber
+                                                  .toString(),
+                                            ),
                                         style: TextStyle(
                                           color: Theme.of(context)
                                               .textTheme
@@ -705,7 +739,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                     const SizedBox(height: 12),
                                     Text(
-                                      'Mikronährstoffe:',
+                                      AppLocalizations.of(context)!
+                                          .micronutrientsColon,
                                       style: TextStyle(
                                         color: Theme.of(context)
                                             .textTheme
@@ -716,22 +751,52 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                     ),
                                     ...[
                                       if (_analysisResult!.calcium != null)
-                                        'Kalzium: ${_analysisResult!.calcium} mg',
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.calciumWithValue(
+                                          _analysisResult!.calcium.toString(),
+                                        ),
                                       if (_analysisResult!.iron != null)
-                                        'Eisen: ${_analysisResult!.iron} mg',
+                                        AppLocalizations.of(context)!
+                                            .ironWithValue(
+                                              _analysisResult!.iron.toString(),
+                                            ),
                                       if (_analysisResult!.potassium != null)
-                                        'Kalium: ${_analysisResult!.potassium} mg',
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.potassiumWithValue(
+                                          _analysisResult!.potassium.toString(),
+                                        ),
                                       if (_analysisResult!.zinc != null)
-                                        'Zink: ${_analysisResult!.zinc} mg',
+                                        AppLocalizations.of(context)!
+                                            .zincWithValue(
+                                              _analysisResult!.zinc.toString(),
+                                            ),
                                       if (_analysisResult!.vitaminC != null)
-                                        'Vitamin C: ${_analysisResult!.vitaminC} mg',
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.vitaminCWithValue(
+                                          _analysisResult!.vitaminC.toString(),
+                                        ),
                                       if (_analysisResult!.vitaminD != null)
-                                        'Vitamin D: ${_analysisResult!.vitaminD} mg',
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.vitaminDWithValue(
+                                          _analysisResult!.vitaminD.toString(),
+                                        ),
                                       if (_analysisResult!.caffeine != null)
-                                        'Koffein: ${_analysisResult!.caffeine} mg',
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.caffeineWithValue(
+                                          _analysisResult!.caffeine.toString(),
+                                        ),
                                       if (_analysisResult!.water != null &&
                                           _analysisResult!.water! > 0)
-                                        'Wasser: ${_analysisResult!.water!.toStringAsFixed(0)} ml',
+                                        AppLocalizations.of(context)!
+                                            .waterWithValue(
+                                              _analysisResult!.water!
+                                                  .toStringAsFixed(0),
+                                            ),
                                     ].map(
                                       (t) => Text(
                                         t,
@@ -754,7 +819,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        'Quelle: ${_analysisResult!.aiSource == 'OpenAI' ? 'ViTrends Cloud (OpenAI-kompatibel)' : 'Eigene KI (${_analysisResult!.aiSource})'}${_analysisResult!.analysisDuration != null ? ' • ${_analysisResult!.analysisDuration!.inMilliseconds / 1000}s' : ''}',
+                                        '${AppLocalizations.of(context)!.sourcePrefix}${_analysisResult!.aiSource == 'OpenAI' ? AppLocalizations.of(context)!.aiSourceCloud : AppLocalizations.of(context)!.aiSourceOwn(_analysisResult!.aiSource!)}${_analysisResult!.analysisDuration != null ? AppLocalizations.of(context)!.sourceDuration((_analysisResult!.analysisDuration!.inMilliseconds / 1000).toString()) : ''}',
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontStyle: FontStyle.italic,
@@ -797,7 +862,9 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                   ElevatedButton.icon(
                                     onPressed: _saveForLater,
                                     icon: const Icon(Icons.history),
-                                    label: const Text('Später bestimmen'),
+                                    label: Text(
+                                      AppLocalizations.of(context)!.decideLater,
+                                    ),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor:
                                           ViTrendsTheme.electricBlue,
@@ -836,8 +903,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                     _saveAsFavoriteDish = val;
                                   });
                                 },
-                                title: const Text(
-                                  'Als Favorit merken',
+                                title: Text(
+                                  AppLocalizations.of(context)!.saveAsFavorite,
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
@@ -869,7 +936,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                               vertical: 16,
                                             ),
                                           ),
-                                          child: const Text('Neu'),
+                                          child: Text(
+                                            AppLocalizations.of(context)!
+                                                .newLabel,
+                                          ),
                                         ),
                                       ),
                                     const SizedBox(width: 8),
@@ -1032,8 +1102,12 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                               SnackBar(
                                                 content: Text(
                                                   _saveAsFavoriteDish
-                                                      ? 'Analyse & Favorit gespeichert'
-                                                      : 'Analyse gespeichert',
+                                                      ? AppLocalizations.of(
+                                                          context,
+                                                        )!.analysisAndFavoriteSaved
+                                                      : AppLocalizations.of(
+                                                          context,
+                                                        )!.analysisSaved,
                                                 ),
                                                 backgroundColor:
                                                     ViTrendsTheme.mintGreen,
@@ -1081,7 +1155,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Bereit für dein Essen?',
+                    AppLocalizations.of(context)!.readyForFood,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       color: Theme.of(context).textTheme.titleLarge?.color,
                       fontWeight: FontWeight.bold,
@@ -1091,7 +1165,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 40),
                     child: Text(
-                      'Mache ein Foto von deinem Gericht, um Kalorien und Nährwerte automatisch zu bestimmen.',
+                      AppLocalizations.of(context)!.foodScannerIntro,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Theme.of(context).textTheme.bodyMedium?.color
@@ -1104,7 +1178,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                   ElevatedButton.icon(
                     onPressed: _takePhoto,
                     icon: const Icon(Icons.camera_alt),
-                    label: const Text('Kamera öffnen'),
+                    label: Text(AppLocalizations.of(context)!.openCamera),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ViTrendsTheme.electricBlue,
                       foregroundColor: Colors.black,

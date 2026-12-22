@@ -117,8 +117,8 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'KI-Analyse',
+                      Text(
+                        AppLocalizations.of(context)!.aiAnalysis,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -145,8 +145,8 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
                           },
                           child: Text(
                             _isAiInsightExpanded
-                                ? 'Weniger anzeigen'
-                                : 'Mehr anzeigen',
+                                ? AppLocalizations.of(context)!.showLess
+                                : AppLocalizations.of(context)!.showMore,
                             style: const TextStyle(
                               color: ViTrendsTheme.mintGreen,
                             ),
@@ -200,29 +200,35 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
           ),
           error: (err, stack) => SizedBox(
             height: 200,
-            child: Center(child: Text('Fehler: \$err')),
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context)!.errorWithMessage(err.toString()),
+              ),
+            ),
           ),
           data: (data) {
             if (data.isEmpty) {
-              return const SizedBox(
+              return SizedBox(
                 height: 200,
-                child: Center(child: Text('Keine Daten verfügbar.')),
+                child: Center(
+                  child: Text(AppLocalizations.of(context)!.noDataAvailable),
+                ),
               );
             }
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.restaurant,
                       color: ViTrendsTheme.mintGreen,
                       size: 20,
                     ),
                     SizedBox(width: 8),
                     Text(
-                      'Makros der letzten 30 Tage',
+                      AppLocalizations.of(context)!.macros30Days,
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -266,29 +272,37 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
             height: 200,
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (err, stack) =>
-              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          error: (err, stack) => SizedBox(
+            height: 200,
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context)!.errorWithMessage(err.toString()),
+              ),
+            ),
+          ),
           data: (data) {
             if (data.isEmpty) {
-              return const SizedBox(
+              return SizedBox(
                 height: 200,
-                child: Center(child: Text('Keine Daten verfügbar.')),
+                child: Center(
+                  child: Text(AppLocalizations.of(context)!.noDataAvailable),
+                ),
               );
             }
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.fitness_center,
                       color: Colors.pinkAccent,
                       size: 20,
                     ),
                     SizedBox(width: 8),
                     Text(
-                      'Proteinaufnahme',
+                      AppLocalizations.of(context)!.proteinIntake,
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -335,29 +349,37 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
             height: 200,
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (err, stack) =>
-              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          error: (err, stack) => SizedBox(
+            height: 200,
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context)!.errorWithMessage(err.toString()),
+              ),
+            ),
+          ),
           data: (data) {
             if (data.isEmpty) {
-              return const SizedBox(
+              return SizedBox(
                 height: 200,
-                child: Center(child: Text('Keine Daten verfügbar.')),
+                child: Center(
+                  child: Text(AppLocalizations.of(context)!.noDataAvailable),
+                ),
               );
             }
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.bolt,
                       color: ViTrendsTheme.electricBlue,
                       size: 20,
                     ),
                     SizedBox(width: 8),
                     Text(
-                      'Magnesiumaufnahme',
+                      AppLocalizations.of(context)!.magnesiumIntake,
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -401,29 +423,37 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
             height: 200,
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (err, stack) =>
-              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          error: (err, stack) => SizedBox(
+            height: 200,
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context)!.errorWithMessage(err.toString()),
+              ),
+            ),
+          ),
           data: (data) {
             if (data.isEmpty) {
-              return const SizedBox(
+              return SizedBox(
                 height: 200,
-                child: Center(child: Text('Keine Daten verfügbar.')),
+                child: Center(
+                  child: Text(AppLocalizations.of(context)!.noDataAvailable),
+                ),
               );
             }
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.health_and_safety,
                       color: Colors.amber,
                       size: 20,
                     ),
                     SizedBox(width: 8),
                     Text(
-                      'Kalziumaufnahme',
+                      AppLocalizations.of(context)!.calciumIntake,
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -467,25 +497,33 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
             height: 200,
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (err, stack) =>
-              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          error: (err, stack) => SizedBox(
+            height: 200,
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context)!.errorWithMessage(err.toString()),
+              ),
+            ),
+          ),
           data: (data) {
             if (data.isEmpty) {
-              return const SizedBox(
+              return SizedBox(
                 height: 200,
-                child: Center(child: Text('Keine Daten verfügbar.')),
+                child: Center(
+                  child: Text(AppLocalizations.of(context)!.noDataAvailable),
+                ),
               );
             }
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.wb_sunny, color: Colors.orange, size: 20),
+                    const Icon(Icons.wb_sunny, color: Colors.orange, size: 20),
                     SizedBox(width: 8),
                     Text(
-                      'Vitamin-D-Aufnahme',
+                      AppLocalizations.of(context)!.vitaminDIntake,
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,

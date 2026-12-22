@@ -98,8 +98,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'KI-Analyse',
+                      Text(
+                        AppLocalizations.of(context)!.aiAnalysis,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -126,8 +126,8 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                           },
                           child: Text(
                             _isAiInsightExpanded
-                                ? 'Weniger anzeigen'
-                                : 'Mehr anzeigen',
+                                ? AppLocalizations.of(context)!.showLess
+                                : AppLocalizations.of(context)!.showMore,
                             style: const TextStyle(
                               color: ViTrendsTheme.mintGreen,
                             ),
@@ -179,15 +179,23 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
             height: 200,
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (err, stack) =>
-              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          error: (err, stack) => SizedBox(
+            height: 200,
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context)!.errorWithMessage(err.toString()),
+              ),
+            ),
+          ),
           data: (result) {
             final data = result.data;
             final isGenerated = result.isGenerated;
             if (data.isEmpty) {
-              return const SizedBox(
+              return SizedBox(
                 height: 200,
-                child: Center(child: Text('Keine Daten verfügbar.')),
+                child: Center(
+                  child: Text(AppLocalizations.of(context)!.noDataAvailable),
+                ),
               );
             }
 
@@ -239,7 +247,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Ruhepuls der letzten 30 Tage',
+                        AppLocalizations.of(context)!.restingHr30Days,
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -384,15 +392,23 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
             height: 200,
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (err, stack) =>
-              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          error: (err, stack) => SizedBox(
+            height: 200,
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context)!.errorWithMessage(err.toString()),
+              ),
+            ),
+          ),
           data: (result) {
             final data = result.data;
             final isGenerated = result.isGenerated;
             if (data.isEmpty) {
-              return const SizedBox(
+              return SizedBox(
                 height: 200,
-                child: Center(child: Text('Keine Daten verfügbar.')),
+                child: Center(
+                  child: Text(AppLocalizations.of(context)!.noDataAvailable),
+                ),
               );
             }
 
@@ -475,7 +491,7 @@ class _CardioDetailsPageState extends ConsumerState<CardioDetailsPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Blutdruck der letzten 30 Tage',
+                        AppLocalizations.of(context)!.bloodPressure30Days,
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

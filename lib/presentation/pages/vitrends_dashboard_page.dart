@@ -160,8 +160,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
           final String insightText = hrInsightAsync.when(
             data: (text) => text,
-            loading: () => 'Analysiere Daten...',
-            error: (e, st) => 'Analyse fehlgeschlagen.',
+            loading: () => AppLocalizations.of(context)!.analyzingData,
+            error: (e, st) => AppLocalizations.of(context)!.analysisFailed,
           );
 
           final targetHr = ref.watch(settingsProvider).value?.heartRateTarget;
@@ -170,12 +170,14 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             title: AppLocalizations.of(context)!.heartRate,
             icon: Icons.monitor_heart,
             primaryValue: '$latestHr bpm',
-            secondaryLabel: 'Ø Letzte 7 Tage',
+            secondaryLabel: AppLocalizations.of(context)!.avg7Days,
             trendData: trendData,
             accentColor: ViTrendsTheme.mintGreen,
             aiInsightText: isGenerated
                 ? AppLocalizations.of(context)!.sampleDataInsight
-                : (latestHr == '--' ? 'Keine Daten' : insightText),
+                : (latestHr == '--'
+                      ? AppLocalizations.of(context)!.noData
+                      : insightText),
             isGenerated: isGenerated,
             targetValue: targetHr,
             onTap: () => context.push('/cardio'),
@@ -185,11 +187,11 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         error: (e, st) => SmartCard(
           title: AppLocalizations.of(context)!.heartRate,
           icon: Icons.monitor_heart,
-          primaryValue: 'Fehler',
-          secondaryLabel: 'Laden fehlgeschlagen',
+          primaryValue: AppLocalizations.of(context)!.error,
+          secondaryLabel: AppLocalizations.of(context)!.loadFailed,
           trendData: const [],
           accentColor: Colors.redAccent,
-          aiInsightText: 'Bitte Berechtigung prüfen.',
+          aiInsightText: AppLocalizations.of(context)!.checkPermission,
           onTap: () {},
         ),
       ),
@@ -217,19 +219,20 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           } else if (!hasData) {
             insightText = AppLocalizations.of(context)!.noData;
           } else if (target != null && latest >= target) {
-            insightText = 'Tagesziel erreicht!';
+            insightText = AppLocalizations.of(context)!.dailyGoalReached;
           } else {
             final remaining = target != null
                 ? (target - latest).round().toString()
                 : '?';
-            insightText = 'Noch $remaining Schritte bis zum Ziel.';
+            insightText = AppLocalizations.of(context)!
+                .nochSchritteBisZiel(remaining);
           }
 
           return SmartCard(
             title: AppLocalizations.of(context)!.activity,
             icon: Icons.directions_run,
             primaryValue: hasData ? latest.toString() : '--',
-            secondaryLabel: 'Schritte',
+            secondaryLabel: AppLocalizations.of(context)!.stepsLabel,
             trendData: hasData
                 ? steps.map((s) => s.toDouble()).toList()
                 : const <double>[],
@@ -243,11 +246,11 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         error: (e, st) => SmartCard(
           title: AppLocalizations.of(context)!.activity,
           icon: Icons.directions_run,
-          primaryValue: 'Fehler',
-          secondaryLabel: 'Laden fehlgeschlagen',
+          primaryValue: AppLocalizations.of(context)!.error,
+          secondaryLabel: AppLocalizations.of(context)!.loadFailed,
           trendData: const [],
           accentColor: Colors.redAccent,
-          aiInsightText: 'Bitte Berechtigung prüfen.',
+          aiInsightText: AppLocalizations.of(context)!.checkPermission,
           onTap: () {},
         ),
       ),
@@ -291,15 +294,16 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           } else {
             final target = settings?.sleepTarget;
             if (target == null) {
-              insightText =
-                  'Letzte Nacht: ${latest.durationHours.toStringAsFixed(1)}h';
+              insightText = AppLocalizations.of(context)!
+                  .letzteNacht(latest.durationHours.toStringAsFixed(1));
             } else if (latest.durationHours >= target) {
-              insightText = 'Schlafziel erreicht!';
+              insightText = AppLocalizations.of(context)!.sleepGoalReached;
             } else {
               final remaining = (target - latest.durationHours).toStringAsFixed(
                 1,
               );
-              insightText = 'Noch bis zum Schlafziel: ${remaining}h';
+              insightText = AppLocalizations.of(context)!
+                  .nochBisSchlafziel(remaining);
             }
           }
 
@@ -307,7 +311,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             title: AppLocalizations.of(context)!.sleep,
             icon: Icons.nights_stay,
             primaryValue: primaryValue,
-            secondaryLabel: 'Schlafdauer',
+            secondaryLabel: AppLocalizations.of(context)!.sleepDurationLabel,
             trendData: trendData,
             accentColor: Colors.deepPurpleAccent,
             aiInsightText: insightText,
@@ -319,11 +323,11 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         error: (e, st) => SmartCard(
           title: AppLocalizations.of(context)!.sleep,
           icon: Icons.nights_stay,
-          primaryValue: 'Fehler',
-          secondaryLabel: 'Laden fehlgeschlagen',
+          primaryValue: AppLocalizations.of(context)!.error,
+          secondaryLabel: AppLocalizations.of(context)!.loadFailed,
           trendData: const [],
           accentColor: Colors.redAccent,
-          aiInsightText: 'Bitte Berechtigung prüfen.',
+          aiInsightText: AppLocalizations.of(context)!.checkPermission,
           onTap: () {},
         ),
       ),
@@ -357,9 +361,10 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
               targetResult.source != DataSourceKind.real;
 
           String insightText = nutritionInsightAsync.when(
-            data: (text) => text ?? 'Keine Daten für KI-Analyse.',
-            loading: () => 'Analysiere Ernährung...',
-            error: (e, st) => 'Analyse fehlgeschlagen.',
+            data: (text) =>
+                text ?? AppLocalizations.of(context)!.noDataForAiInsight,
+            loading: () => AppLocalizations.of(context)!.analyzingNutrition,
+            error: (e, st) => AppLocalizations.of(context)!.analysisFailed,
           );
 
           if (permissionState.status == HealthPermissionStatus.denied ||
@@ -375,7 +380,9 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             secondaryLabel: 'kcal',
             trendData: trendData,
             accentColor: Colors.orangeAccent,
-            aiInsightText: latestKcal == '--' ? 'Keine Daten' : insightText,
+            aiInsightText: latestKcal == '--'
+                ? AppLocalizations.of(context)!.noData
+                : insightText,
             targetValue: null,
             targetTrendData: targetTrendData,
             isTargetEstimated: isTargetEstimated,
@@ -395,11 +402,11 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
         error: (e, st) => SmartCard(
           title: AppLocalizations.of(context)!.nutrition,
           icon: Icons.restaurant,
-          primaryValue: 'Fehler',
+          primaryValue: AppLocalizations.of(context)!.error,
           secondaryLabel: 'kcal',
           trendData: const [],
           accentColor: Colors.redAccent,
-          aiInsightText: 'Bitte Berechtigung prüfen.',
+          aiInsightText: AppLocalizations.of(context)!.checkPermission,
           onTap: () {},
         ),
       ),
@@ -437,7 +444,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             title: AppLocalizations.of(context)!.water,
             icon: Icons.water_drop,
             primaryValue: isUnavailable ? '–' : displayValue,
-            secondaryLabel: 'Heute',
+            secondaryLabel: AppLocalizations.of(context)!.today,
             trendData: isUnavailable ? const <double>[] : chartTrendData,
             accentColor: Colors.lightBlueAccent,
             aiInsightText: isUnavailable
@@ -445,8 +452,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
                 : isGenerated
                 ? AppLocalizations.of(context)!.sampleDataInsight
                 : (isGoalReached
-                      ? 'Ziel erreicht! Gut hydriert.'
-                      : 'Trink noch ein Glas Wasser.'),
+                      ? AppLocalizations.of(context)!.hydrationGoalReached
+                      : AppLocalizations.of(context)!.drinkWater),
             isGenerated: isGenerated,
             targetValue: chartGoal,
             onTap: () {},
@@ -462,11 +469,11 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           return SmartCard(
             title: AppLocalizations.of(context)!.water,
             icon: Icons.water_drop,
-            primaryValue: 'Fehler',
+            primaryValue: AppLocalizations.of(context)!.error,
             secondaryLabel: errMsg,
             trendData: const [],
             accentColor: Colors.redAccent,
-            aiInsightText: 'Bitte Berechtigung prüfen.',
+            aiInsightText: AppLocalizations.of(context)!.checkPermission,
             onTap: () => ref
                 .read(healthPermissionProvider.notifier)
                 .requestPermissions(),
@@ -490,12 +497,12 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             primaryValue: trendData.isEmpty
                 ? '–'
                 : '${latest.toStringAsFixed(1)} kg',
-            secondaryLabel: 'Gewicht',
+            secondaryLabel: AppLocalizations.of(context)!.weightLabel,
             trendData: trendData.length > 1 ? trendData : const <double>[],
             accentColor: Colors.tealAccent,
             aiInsightText: result.isGenerated
                 ? AppLocalizations.of(context)!.sampleDataInsight
-                : 'Dein Gewicht ist stabil.',
+                : AppLocalizations.of(context)!.weightStable,
             isGenerated: result.isGenerated,
             onTap: () => context.push('/body'),
           );
@@ -510,11 +517,11 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           return SmartCard(
             title: AppLocalizations.of(context)!.body,
             icon: Icons.scale,
-            primaryValue: 'Fehler',
+            primaryValue: AppLocalizations.of(context)!.error,
             secondaryLabel: errMsg,
             trendData: const [],
             accentColor: Colors.redAccent,
-            aiInsightText: 'Bitte Berechtigung prüfen.',
+            aiInsightText: AppLocalizations.of(context)!.checkPermission,
             onTap: () => ref
                 .read(healthPermissionProvider.notifier)
                 .requestPermissions(),

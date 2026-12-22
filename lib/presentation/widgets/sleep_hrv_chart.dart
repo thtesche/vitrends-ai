@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../core/providers/hrv_provider.dart';
 import '../../core/providers/settings_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
@@ -25,11 +26,11 @@ class SleepHrvChart extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (data.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'Keine HRV-Daten vorhanden.\nBitte Samsung Health Daten importieren.',
+          AppLocalizations.of(context)!.noHrvData,
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.grey),
+          style: const TextStyle(color: Colors.grey),
         ),
       );
     }
@@ -116,7 +117,8 @@ class SleepHrvChart extends ConsumerWidget {
                     fontSize: 11,
                   ),
                   labelResolver: (_) =>
-                      'Baseline Ø ${baselineHrv.toStringAsFixed(1)} ms',
+                      AppLocalizations.of(context)!
+                          .baselineHrvLabel(baselineHrv.toStringAsFixed(1)),
                 ),
               ),
               // Age-based reference – dashed green line
@@ -136,7 +138,8 @@ class SleepHrvChart extends ConsumerWidget {
                       fontSize: 11,
                     ),
                     labelResolver: (_) =>
-                        'Alter ~${ageRefHrv.toStringAsFixed(0)} ms',
+                        AppLocalizations.of(context)!
+                            .ageReferenceLabel(ageRefHrv.toStringAsFixed(0)),
                   ),
                 ),
             ],

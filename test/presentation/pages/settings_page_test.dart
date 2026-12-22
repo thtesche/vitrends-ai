@@ -27,6 +27,7 @@ Future<void> pumpSettingsPage(WidgetTester tester) async {
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('de'),
         home: const SettingsPage(),
       ),
     ),

@@ -38,5 +38,426 @@
   "sampleDataNote": "Sample data – no measurements in the last {days} days.",
   "sampleDataInsight": "Sample data – no real measurements.",
   "targetEstimated": "Estimated target",
-  "noData": "No data"
+  "noData": "No data",
+  "analyzingData": "Analyzing data...",
+  "analysisFailed": "Analysis failed.",
+  "error": "Error",
+  "loadFailed": "Loading failed",
+  "checkPermission": "Please check permissions.",
+  "dailyGoalReached": "Daily goal reached!",
+  "stepsLabel": "Steps",
+  "nochSchritteBisZiel": "{remaining} steps left to reach your goal.",
+  "@nochSchritteBisZiel": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "letzteNacht": "Last night: {hours}h",
+  "@letzteNacht": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepGoalReached": "Sleep goal reached!",
+  "nochBisSchlafziel": "{remaining}h left to reach your sleep goal.",
+  "@nochBisSchlafziel": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepDurationLabel": "Sleep duration",
+  "avg7Days": "Ø Last 7 days",
+  "noDataForAiInsight": "No data for AI analysis.",
+  "analyzingNutrition": "Analyzing nutrition...",
+  "today": "Today",
+  "hydrationGoalReached": "Goal reached! Well hydrated.",
+  "drinkWater": "Drink another glass of water.",
+  "weightStable": "Your weight is stable.",
+  "weightLabel": "Weight",
+  "errorWithMessage": "Error: {message}",
+  "@errorWithMessage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "loadErrorWithMessage": "Error loading: {message}",
+  "@loadErrorWithMessage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "noDataAvailable": "No data available.",
+  "aiAnalysis": "AI Analysis",
+  "showLess": "Show less",
+  "showMore": "Show more",
+  "macros30Days": "Macros of the last 30 days",
+  "proteinIntake": "Protein intake",
+  "magnesiumIntake": "Magnesium intake",
+  "calciumIntake": "Calcium intake",
+  "vitaminDIntake": "Vitamin D intake",
+  "restingHr30Days": "Resting heart rate of the last 30 days",
+  "bloodPressure30Days": "Blood pressure of the last 30 days",
+  "weight30Days": "Weight of the last 30 days",
+  "weight12Months": "Weight of the last 12 months",
+  "hrvTitle30Days": "HRV (RMSSD) – 30 days",
+  "hrvDescription": "Heart rate variability during sleep. Higher values = better recovery. Orange: personal 30-day baseline · Green: age reference.",
+  "currently": "Current",
+  "avg30Days": "Ø 30 days",
+  "maximum": "Maximum",
+  "noHrvData": "No HRV data available.\nPlease import Samsung Health data.",
+  "baselineHrvLabel": "Baseline Ø {value} ms",
+  "@baselineHrvLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ageReferenceLabel": "Age ~{value} ms",
+  "@ageReferenceLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "noFavoritesYet": "No favorites saved yet.",
+  "dishDeleted": "{name} deleted",
+  "@dishDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Undo",
+  "dishUsage": "{kcal} kcal • used {count}x",
+  "@dishUsage": {
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Edit",
+  "saveToHealth": "Save to Health",
+  "editFavoriteTitle": "Edit favorite",
+  "nameLabel": "Name",
+  "requiredField": "Required field",
+  "invalidInput": "Invalid",
+  "calories": "Calories",
+  "protein": "Protein",
+  "fat": "Fat",
+  "carbs": "Carbs",
+  "micronutrients": "Micronutrients",
+  "micronutrientsColon": "Micronutrients:",
+  "noWordsYet": "No words yet.",
+  "refineAnalysis": "Refine analysis",
+  "refineHint": "What would you like to add?",
+  "startAnalysis": "Start analysis",
+  "frequentAdditions": "Frequent additions:",
+  "aiAnalyzingPhoto": "AI is analyzing your photo...",
+  "analysisCancelled": "Analysis cancelled.",
+  "mainMeal": "Main meal",
+  "snack": "Snack",
+  "adjust": "Adjust",
+  "caloriesWithValue": "Calories: {value} kcal",
+  "@caloriesWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "proteinWithValue": "Protein: {value} g",
+  "@proteinWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "totalFatWithValue": "Total fat: {value} g",
+  "@totalFatWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "totalCarbsWithValue": "Total carbs: {value} g",
+  "@totalCarbsWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ofWhichSugarWithValue": "  of which sugar: {value} g",
+  "@ofWhichSugarWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fiberWithValue": "Fiber: {value} g",
+  "@fiberWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "calciumWithValue": "Calcium: {value} mg",
+  "@calciumWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ironWithValue": "Iron: {value} mg",
+  "@ironWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "potassiumWithValue": "Potassium: {value} mg",
+  "@potassiumWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "zincWithValue": "Zinc: {value} mg",
+  "@zincWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "vitaminCWithValue": "Vitamin C: {value} mg",
+  "@vitaminCWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "vitaminDWithValue": "Vitamin D: {value} mg",
+  "@vitaminDWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "caffeineWithValue": "Caffeine: {value} mg",
+  "@caffeineWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "waterWithValue": "Water: {value} ml",
+  "@waterWithValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sourcePrefix": "Source: ",
+  "aiSourceCloud": "ViTrends Cloud (OpenAI-compatible)",
+  "aiSourceOwn": "Own AI ({provider})",
+  "@aiSourceOwn": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceDuration": " • {seconds}s",
+  "@sourceDuration": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "decideLater": "Decide later",
+  "saveAsFavorite": "Save as favorite",
+  "newLabel": "New",
+  "analysisAndFavoriteSaved": "Analysis & favorite saved",
+  "analysisSaved": "Analysis saved",
+  "readyForFood": "Ready for your meal?",
+  "foodScannerIntro": "Take a photo of your dish to automatically determine calories and nutrients.",
+  "openCamera": "Open camera",
+  "fileAccessRequired": "File access required",
+  "fileAccessRequiredContent": "To read the Samsung Health export, the app needs access to all files. Please enable \"Access to all files\" for ViTrends in the opened settings, then start the import again.",
+  "ok": "OK",
+  "importErrorSleep": "Sleep: {error}",
+  "@importErrorSleep": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "importErrorBloodPressure": "Blood pressure: {error}",
+  "@importErrorBloodPressure": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "importErrorHrv": "HRV: {error}",
+  "@importErrorHrv": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "importDone": "Import done: {sleep} sleep sessions, {bp} blood pressure, {hrv} HRV.",
+  "@importDone": {
+    "placeholders": {
+      "sleep": {
+        "type": "String"
+      },
+      "bp": {
+        "type": "String"
+      },
+      "hrv": {
+        "type": "String"
+      }
+    }
+  },
+  "importWithErrors": "Import with errors: {errors}",
+  "@importWithErrors": {
+    "placeholders": {
+      "errors": {
+        "type": "String"
+      }
+    }
+  },
+  "importError": "Import error: {message}",
+  "@importError": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "modelsMissingCredentials": "Please enter base URL and API key before loading the models.",
+  "connectionOk": "Connection OK! Found {count} models.",
+  "@connectionOk": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "modelsLoadFailed": "Could not load models: {message}",
+  "@modelsLoadFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionTestError": "Connection test error",
+  "healthSyncRunning": "Syncing with Health Connect...",
+  "syncSuccess": "Data synchronized successfully.",
+  "noRecentData": "No recent data found.",
+  "userProfile": "User profile",
+  "birthYear": "Birth year",
+  "heightMeters": "Height (m)",
+  "weightKg": "Weight (kg)",
+  "samsungHealthImport": "Samsung Health Import",
+  "samsungHealthImportDescription": "The import automatically looks for the newest export in the \"Downloads/Samsung Health\" folder and imports sleep (with stages), blood pressure and HRV to Health Connect.",
+  "startImport": "Start import",
+  "customPath": "Custom path: {path}",
+  "@customPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectionTitle": "AI connection (OpenAI-compatible)",
+  "aiConnectionDescription": "Any OpenAI-compatible service (OpenAI, OpenRouter, LM Studio, vLLM ...). The API key is stored securely on the device (Keychain/Keystore). Without configuration, AI features are not available.",
+  "baseUrl": "Base URL",
+  "apiKey": "API Key",
+  "model": "Model",
+  "selectModel": "Select model",
+  "loadingModels": "Loading models...",
+  "testConnection": "Test connection",
+  "showApiKey": "Show API key",
+  "hideApiKey": "Hide API key",
+  "targetValues": "Target values",
+  "targetHeartRate": "Target resting heart rate (bpm)",
+  "targetSteps": "Target steps (day)",
+  "targetSleep": "Target sleep (hours)",
+  "activityLevel": "Activity level",
+  "dietaryPreference": "Dietary preference",
+  "noNutritionData": "No nutrition data available.",
+  "relativeMode": "Relative (%)",
+  "absoluteMode": "Absolute (kcal)",
+  "sugarLabel": "Sugar",
+  "dietaryFiberLabel": "Dietary fiber",
+  "saturatedFatLabel": "Saturated fats",
+  "monounsaturatedFatLabel": "Monounsaturated fats",
+  "polyunsaturatedFatLabel": "Polyunsaturated fats",
+  "unsaturatedFatLabel": "Unsaturated fats",
+  "transFatLabel": "Trans fats",
+  "cholesterolLabel": "Cholesterol",
+  "sodiumLabel": "Sodium",
+  "calciumLabel": "Calcium",
+  "magnesiumLabel": "Magnesium",
+  "phosphorusLabel": "Phosphorus",
+  "potassiumLabel": "Potassium",
+  "ironLabel": "Iron",
+  "zincLabel": "Zinc",
+  "copperLabel": "Copper",
+  "manganeseLabel": "Manganese",
+  "seleniumLabel": "Selenium",
+  "iodineLabel": "Iodine",
+  "chlorideLabel": "Chloride",
+  "chromiumLabel": "Chromium",
+  "molybdenumLabel": "Molybdenum",
+  "vitaminALabel": "Vitamin A",
+  "vitaminCLabel": "Vitamin C",
+  "vitaminDLabel": "Vitamin D",
+  "vitaminELabel": "Vitamin E",
+  "vitaminKLabel": "Vitamin K",
+  "vitaminB1Label": "Vitamin B1 (Thiamine)",
+  "vitaminB2Label": "Vitamin B2 (Riboflavin)",
+  "vitaminB3Label": "Vitamin B3 (Niacin)",
+  "vitaminB5Label": "Vitamin B5 (Pantothenic acid)",
+  "vitaminB6Label": "Vitamin B6",
+  "biotinLabel": "Vitamin B7 (Biotin)",
+  "folateLabel": "Folate",
+  "vitaminB12Label": "Vitamin B12",
+  "caffeineLabel": "Caffeine"
 }

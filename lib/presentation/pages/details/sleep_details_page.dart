@@ -44,7 +44,7 @@ class SleepDetailsPage extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'HRV (RMSSD) – 30 Tage',
+                        AppLocalizations.of(context)!.hrvTitle30Days,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -53,8 +53,7 @@ class SleepDetailsPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Herzratenvariabilität während des Schlafs. Höhere Werte = bessere Erholung. '
-                    'Orange: eigene 30-Tage-Baseline · Grün: Alters-Referenz.',
+                    AppLocalizations.of(context)!.hrvDescription,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: Colors.grey,
                     ),
@@ -67,7 +66,8 @@ class SleepDetailsPage extends ConsumerWidget {
                           const Center(child: CircularProgressIndicator()),
                       error: (e, _) => Center(
                         child: Text(
-                          'Fehler beim Laden: $e',
+                          AppLocalizations.of(context)!
+                              .loadErrorWithMessage(e.toString()),
                           style: const TextStyle(color: Colors.red),
                         ),
                       ),
@@ -103,9 +103,18 @@ class _HrvSummary extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _StatTile(label: 'Aktuell', value: '${latest.toStringAsFixed(1)} ms'),
-          _StatTile(label: 'Ø 30 Tage', value: '${avg.toStringAsFixed(1)} ms'),
-          _StatTile(label: 'Maximum', value: '${max.toStringAsFixed(1)} ms'),
+          _StatTile(
+            label: AppLocalizations.of(context)!.currently,
+            value: '${latest.toStringAsFixed(1)} ms',
+          ),
+          _StatTile(
+            label: AppLocalizations.of(context)!.avg30Days,
+            value: '${avg.toStringAsFixed(1)} ms',
+          ),
+          _StatTile(
+            label: AppLocalizations.of(context)!.maximum,
+            value: '${max.toStringAsFixed(1)} ms',
+          ),
         ],
       ),
     );

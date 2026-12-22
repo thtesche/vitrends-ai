@@ -114,17 +114,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           await showDialog<void>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('Dateizugriff erforderlich'),
-              content: const Text(
-                'Zum Lesen des Samsung-Health-Exports braucht die App '
-                'den Zugriff auf alle Dateien. Bitte aktiviere in den '
-                'geöffneten Einstellungen „Zugriff auf alle Dateien“ '
-                'für ViTrends und starte dann den Import erneut.',
+              title: Text(AppLocalizations.of(context)!.fileAccessRequired),
+              content: Text(
+                AppLocalizations.of(context)!.fileAccessRequiredContent,
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('OK'),
+                  child: Text(AppLocalizations.of(context)!.ok),
                 ),
               ],
             ),
@@ -146,18 +143,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       final hrvResult = await importService.importHrvData(_samsungHealthPath);
       if (mounted) {
         final errors = [
-          if (sleepResult.hasError) 'Schlaf: ${sleepResult.error}',
-          if (bpResult.hasError) 'Blutdruck: ${bpResult.error}',
-          if (hrvResult.hasError) 'HRV: ${hrvResult.error}',
+          if (sleepResult.hasError)
+            AppLocalizations.of(context)!
+                .importErrorSleep(sleepResult.error.toString()),
+          if (bpResult.hasError)
+            AppLocalizations.of(context)!
+                .importErrorBloodPressure(bpResult.error.toString()),
+          if (hrvResult.hasError)
+            AppLocalizations.of(context)!
+                .importErrorHrv(hrvResult.error.toString()),
         ];
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Theme.of(context).colorScheme.primary,
             content: Text(
               errors.isEmpty
-                  ? 'Import fertig: ${sleepResult.imported} Schlaf-Sessions, '
-                        '${bpResult.imported} Blutdruck, ${hrvResult.imported} HRV.'
-                  : 'Import mit Fehlern: ${errors.join(' · ')}',
+                  ? AppLocalizations.of(context)!.importDone(
+                      sleepResult.imported.toString(),
+                      bpResult.imported.toString(),
+                      hrvResult.imported.toString(),
+                    )
+                  : AppLocalizations.of(context)!
+                        .importWithErrors(errors.join(' · ')),
               style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
             ),
           ),
@@ -169,7 +176,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SnackBar(
             backgroundColor: Theme.of(context).colorScheme.primary,
             content: Text(
-              'Fehler beim Import: $e',
+              AppLocalizations.of(context)!.importError(e.toString()),
               style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
             ),
           ),
@@ -194,7 +201,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     if (baseUrl.isEmpty || apiKey.isEmpty) {
       setState(() {
-        _modelsError = 'Bitte Base-URL und API-Key eingeben, bevor die Modelle geladen werden.';
+        _modelsError = AppLocalizations.of(context)!.modelsMissingCredentials;
       });
       return;
     }
@@ -228,7 +235,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SnackBar(
             backgroundColor: Theme.of(context).colorScheme.primary,
             content: Text(
-              'Verbindung OK! ${models.length} Modelle gefunden.',
+              AppLocalizations.of(context)!
+                  .connectionOk(models.length.toString()),
               style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
             ),
           ),
@@ -237,17 +245,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _modelsError = 'Modelle konnten nicht geladen werden: $e';
+          _modelsError = AppLocalizations.of(context)!
+              .modelsLoadFailed(e.toString());
         });
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Verbindungstest Fehler'),
+            title: Text(AppLocalizations.of(context)!.connectionTestError),
             content: Text(e.toString()),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('OK'),
+                child: Text(AppLocalizations.of(context)!.ok),
               ),
             ],
           ),
@@ -273,7 +282,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         SnackBar(
           backgroundColor: Theme.of(context).colorScheme.primary,
           content: Text(
-            'Abgleich mit Health Connect läuft...',
+            AppLocalizations.of(context)!.healthSyncRunning,
             style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
           ),
         ),
@@ -301,7 +310,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SnackBar(
             backgroundColor: Theme.of(context).colorScheme.primary,
             content: Text(
-              'Daten erfolgreich synchronisiert.',
+              AppLocalizations.of(context)!.syncSuccess,
               style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
             ),
           ),
@@ -311,7 +320,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SnackBar(
             backgroundColor: Theme.of(context).colorScheme.primary,
             content: Text(
-              'Keine aktuellen Daten gefunden.',
+              AppLocalizations.of(context)!.noRecentData,
               style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
             ),
           ),
@@ -360,7 +369,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ),
       body: settingsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, st) => Center(child: Text('Fehler beim Laden: $e')),
+        error: (e, st) => Center(
+          child: Text(
+            AppLocalizations.of(context)!.loadErrorWithMessage(e.toString()),
+          ),
+        ),
         data: (settings) {
           return PopScope(
             onPopInvokedWithResult: (didPop, result) {
@@ -377,24 +390,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildSectionHeader('Benutzerprofil'),
+                          _buildSectionHeader(
+                            AppLocalizations.of(context)!.userProfile,
+                          ),
                           const SizedBox(height: 16),
                           _buildTargetField(
-                            title: 'Geburtsjahr',
+                            title: AppLocalizations.of(context)!.birthYear,
                             controller: _birthYearController,
                             icon: Icons.calendar_today,
                             color: ViTrendsTheme.electricBlue,
                           ),
                           const SizedBox(height: 16),
                           _buildTargetField(
-                            title: 'Größe (m)',
+                            title: AppLocalizations.of(context)!.heightMeters,
                             controller: _heightController,
                             icon: Icons.height,
                             color: ViTrendsTheme.electricBlue,
                           ),
                           const SizedBox(height: 16),
                           _buildTargetField(
-                            title: 'Gewicht (kg)',
+                            title: AppLocalizations.of(context)!.weightKg,
                             controller: _weightController,
                             icon: Icons.scale,
                             color: ViTrendsTheme.electricBlue,
@@ -420,10 +435,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ],
                   ),
                   const SizedBox(height: 32),
-                  _buildSectionHeader('Samsung Health Import'),
+                  _buildSectionHeader(
+                    AppLocalizations.of(context)!.samsungHealthImport,
+                  ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Der Import sucht automatisch im Ordner "Downloads/Samsung Health" nach dem neuesten Export und importiert Schlaf (mit Phasen), Blutdruck und HRV nach Health Connect.',
+                  Text(
+                    AppLocalizations.of(context)!
+                        .samsungHealthImportDescription,
                     style: TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 16),
@@ -433,7 +451,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         child: ElevatedButton.icon(
                           onPressed: _runSamsungHealthHealthImportDefault,
                           icon: const Icon(Icons.download),
-                          label: const Text('Import starten'),
+                          label: Text(
+                            AppLocalizations.of(context)!.startImport,
+                          ),
                         ),
                       ),
                     ],
@@ -442,7 +462,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        'Benutzerdefinierter Pfad: $_samsungHealthPath',
+                        AppLocalizations.of(context)!
+                            .customPath(_samsungHealthPath!),
                         style: TextStyle(
                           color: Theme.of(context).textTheme.bodySmall?.color,
                           fontSize: 10,
@@ -450,15 +471,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                     ),
                   const SizedBox(height: 32),
-                  _buildSectionHeader('KI-Anbindung (OpenAI-kompatibel)'),
+                  _buildSectionHeader(
+                    AppLocalizations.of(context)!.aiConnectionTitle,
+                  ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Jeder OpenAI-kompatible Dienst (OpenAI, OpenRouter, LM Studio, vLLM ...). Der API-Key wird sicher im Gerätespeicher (Keychain/Keystore) abgelegt. Ohne Konfiguration ist die KI-Funktion nicht verfügbar.',
+                  Text(
+                    AppLocalizations.of(context)!.aiConnectionDescription,
                     style: TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 16),
                   _buildTextField(
-                    title: 'Base URL',
+                    title: AppLocalizations.of(context)!.baseUrl,
                     controller: _openaiUrlController,
                     icon: Icons.link,
                     color: ViTrendsTheme.electricBlue,
@@ -478,7 +501,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ),
                   const SizedBox(height: 16),
                   _buildTextField(
-                    title: 'API-Key',
+                    title: AppLocalizations.of(context)!.apiKey,
                     controller: _openaiKeyController,
                     icon: Icons.lock,
                     color: Colors.deepPurpleAccent,
@@ -504,8 +527,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               : const Icon(Icons.hub),
                           label: Text(
                             _isLoadingModels
-                                ? 'Lade Modelle...'
-                                : 'Verbindung testen',
+                                ? AppLocalizations.of(context)!.loadingModels
+                                : AppLocalizations.of(context)!.testConnection,
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: ViTrendsTheme.electricBlue
@@ -516,24 +539,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ],
                   ),
                   const SizedBox(height: 32),
-                  _buildSectionHeader('Zielwerte'),
+                  _buildSectionHeader(
+                    AppLocalizations.of(context)!.targetValues,
+                  ),
                   const SizedBox(height: 16),
                   _buildTargetField(
-                    title: 'Ziel Ruhepuls (bpm)',
+                    title: AppLocalizations.of(context)!.targetHeartRate,
                     controller: _heartRateController,
                     icon: Icons.monitor_heart,
                     color: ViTrendsTheme.mintGreen,
                   ),
                   const SizedBox(height: 16),
                   _buildTargetField(
-                    title: 'Ziel Schritte (Tag)',
+                    title: AppLocalizations.of(context)!.targetSteps,
                     controller: _activityController,
                     icon: Icons.directions_run,
                     color: ViTrendsTheme.electricBlue,
                   ),
                   const SizedBox(height: 16),
                   _buildTargetField(
-                    title: 'Ziel Schlaf (Stunden)',
+                    title: AppLocalizations.of(context)!.targetSleep,
                     controller: _sleepController,
                     icon: Icons.nights_stay,
                     color: Colors.deepPurpleAccent,
@@ -627,7 +652,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   isObscured ? Icons.visibility : Icons.visibility_off,
                   color: color,
                 ),
-                tooltip: isObscured ? 'API-Key anzeigen' : 'API-Key verbergen',
+                tooltip: isObscured
+                    ? AppLocalizations.of(context)!.showApiKey
+                    : AppLocalizations.of(context)!.hideApiKey,
                 onPressed: () {
                   setState(() {
                     _isApiKeyObscured = !_isApiKeyObscured;
@@ -653,7 +680,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget _buildModelField() {
     if (_availableModels.isEmpty) {
       return _buildTextField(
-        title: 'Modell',
+        title: AppLocalizations.of(context)!.model,
         controller: _openaiModelController,
         icon: Icons.smart_toy,
         color: ViTrendsTheme.mintGreen,
@@ -668,9 +695,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       isExpanded: true,
       dropdownColor: Theme.of(context).cardTheme.color,
       style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
-      hint: const Text('Modell wählen'),
+      hint: Text(AppLocalizations.of(context)!.selectModel),
       decoration: InputDecoration(
-        labelText: 'Modell',
+        labelText: AppLocalizations.of(context)!.model,
         labelStyle: TextStyle(
           color: Theme.of(context).textTheme.bodySmall?.color
               ?.withValues(alpha: 0.7),
@@ -710,7 +737,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       dropdownColor: Theme.of(context).cardTheme.color,
       style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
       decoration: InputDecoration(
-        labelText: 'Ernährungsweise',
+        labelText: AppLocalizations.of(context)!.dietaryPreference,
         labelStyle: TextStyle(
           color: Theme.of(context).textTheme.bodySmall?.color
               ?.withValues(alpha: 0.7),
@@ -752,7 +779,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       dropdownColor: Theme.of(context).cardTheme.color,
       style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
       decoration: InputDecoration(
-        labelText: 'Aktivitätslevel',
+        labelText: AppLocalizations.of(context)!.activityLevel,
         labelStyle: TextStyle(
           color: Theme.of(context).textTheme.bodySmall?.color
               ?.withValues(alpha: 0.7),

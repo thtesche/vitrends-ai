@@ -46,13 +46,13 @@ class WeightDetailsPage extends ConsumerWidget {
             ref: ref,
             provider: bodyWeightDetailProvider,
             icon: Icons.scale,
-            title: 'Gewicht der letzten 30 Tage',
+            title: AppLocalizations.of(context)!.weight30Days,
           ),
           _buildWeightChart(
             ref: ref,
             provider: bodyWeightYearProvider,
             icon: Icons.timeline,
-            title: 'Gewicht der letzten 12 Monate',
+            title: AppLocalizations.of(context)!.weight12Months,
             monthly: true,
           ),
         ],
@@ -86,15 +86,26 @@ class WeightDetailsPage extends ConsumerWidget {
             height: 200,
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (err, stack) =>
-              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          error: (err, stack) => SizedBox(
+            height: 200,
+            child: Center(
+              child: Text(
+                AppLocalizations.of(ref.context)!
+                    .errorWithMessage(err.toString()),
+              ),
+            ),
+          ),
           data: (result) {
             final data = result.data;
             final isGenerated = result.isGenerated;
             if (data.isEmpty) {
-              return const SizedBox(
+              return SizedBox(
                 height: 200,
-                child: Center(child: Text('Keine Daten verfügbar.')),
+                child: Center(
+                  child: Text(
+                    AppLocalizations.of(ref.context)!.noDataAvailable,
+                  ),
+                ),
               );
             }
 

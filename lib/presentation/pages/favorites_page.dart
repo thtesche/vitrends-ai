@@ -33,8 +33,8 @@ class FavoritesPage extends ConsumerWidget {
       body: dishesAsync.when(
         data: (dishes) {
           if (dishes.isEmpty) {
-            return const Center(
-              child: Text('Noch keine Favoriten gespeichert.'),
+            return Center(
+              child: Text(AppLocalizations.of(context)!.noFavoritesYet),
             );
           }
 
@@ -57,7 +57,10 @@ class FavoritesPage extends ConsumerWidget {
                       final snackBarController = ScaffoldMessenger.of(context)
                           .showSnackBar(
                             SnackBar(
-                              content: Text('${dish.name} gelöscht'),
+                              content: Text(
+                                AppLocalizations.of(context)!
+                                    .dishDeleted(dish.name),
+                              ),
                               backgroundColor: Colors.redAccent,
                               duration: const Duration(seconds: 4),
                               // material_ui lässt SnackBars mit Aktion
@@ -65,7 +68,7 @@ class FavoritesPage extends ConsumerWidget {
                               // würde sie sonst nie automatisch ausblenden.
                               persist: false,
                               action: SnackBarAction(
-                                label: 'Rückgängig',
+                                label: AppLocalizations.of(context)!.undo,
                                 textColor: Colors.white,
                                 onPressed: () async {
                                   await service.addDish(dish);
@@ -127,7 +130,10 @@ class FavoritesPage extends ConsumerWidget {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
-                        '${dish.kcal.toInt()} kcal • ${dish.usageCount}x genutzt',
+                        AppLocalizations.of(context)!.dishUsage(
+                          dish.kcal.toInt().toString(),
+                          dish.usageCount.toString(),
+                        ),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -137,7 +143,7 @@ class FavoritesPage extends ConsumerWidget {
                               Icons.edit,
                               color: ViTrendsTheme.electricBlue,
                             ),
-                            tooltip: 'Bearbeiten',
+                            tooltip: AppLocalizations.of(context)!.edit,
                             onPressed: () =>
                                 _showEditDialog(context, ref, dish),
                           ),
@@ -146,9 +152,10 @@ class FavoritesPage extends ConsumerWidget {
                               Icons.add_task,
                               color: ViTrendsTheme.electricBlue,
                             ),
-                            tooltip: 'In Health speichern',
+                            tooltip: AppLocalizations.of(context)!.saveToHealth,
                             onPressed: () async {
                               final messenger = ScaffoldMessenger.of(context);
+                              final l10n = AppLocalizations.of(context)!;
                               final healthData = ref.read(
                                 healthDataSourceProvider,
                               );
@@ -172,8 +179,8 @@ class FavoritesPage extends ConsumerWidget {
                               }
 
                               messenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text('In Health gespeichert!'),
+                                SnackBar(
+                                  content: Text(l10n.foodScannerSavedToHealth),
                                   backgroundColor: ViTrendsTheme.mintGreen,
                                 ),
                               );
@@ -189,7 +196,11 @@ class FavoritesPage extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Fehler: $e')),
+        error: (e, _) => Center(
+          child: Text(
+            AppLocalizations.of(context)!.errorWithMessage(e.toString()),
+          ),
+        ),
       ),
     );
   }
@@ -211,44 +222,45 @@ class FavoritesPage extends ConsumerWidget {
     final currentMicros = Map<String, double?>.from(dish.microNutrients);
     final microControllers = <String, TextEditingController>{};
 
-    const microLabels = {
-      'sugar': ('Zucker', 'g'),
-      'dietaryFiber': ('Ballaststoffe', 'g'),
-      'saturatedFat': ('Gesättigte Fette', 'g'),
-      'monounsaturatedFat': ('Einfach ungesättigte Fette', 'g'),
-      'polyunsaturatedFat': ('Mehrfach ungesättigte Fette', 'g'),
-      'unsaturatedFat': ('Ungesättigte Fette', 'g'),
-      'transFat': ('Transfettsäuren', 'g'),
-      'cholesterol': ('Cholesterin', 'mg'),
-      'sodium': ('Natrium', 'mg'),
-      'calcium': ('Kalzium', 'mg'),
-      'magnesium': ('Magnesium', 'mg'),
-      'phosphorus': ('Phosphor', 'mg'),
-      'potassium': ('Kalium', 'mg'),
-      'iron': ('Eisen', 'mg'),
-      'zinc': ('Zink', 'mg'),
-      'copper': ('Kupfer', 'mg'),
-      'manganese': ('Mangan', 'mg'),
-      'selenium': ('Selen', 'µg'),
-      'iodine': ('Jod', 'µg'),
-      'chloride': ('Chlorid', 'mg'),
-      'chromium': ('Chrom', 'µg'),
-      'molybdenum': ('Molybdän', 'µg'),
-      'vitaminA': ('Vitamin A', 'mg'),
-      'vitaminC': ('Vitamin C', 'mg'),
-      'vitaminD': ('Vitamin D', 'mg'),
-      'vitaminE': ('Vitamin E', 'mg'),
-      'vitaminK': ('Vitamin K', 'mg'),
-      'vitaminB1': ('Vitamin B1 (Thiamin)', 'mg'),
-      'vitaminB2': ('Vitamin B2 (Riboflavin)', 'mg'),
-      'vitaminB3': ('Vitamin B3 (Niacin)', 'mg'),
-      'vitaminB5': ('Vitamin B5 (Pantothensäure)', 'mg'),
-      'vitaminB6': ('Vitamin B6', 'mg'),
-      'biotin': ('Vitamin B7 (Biotin)', 'µg'),
-      'folate': ('Folat', 'µg'),
-      'vitaminB12': ('Vitamin B12', 'mg'),
-      'caffeine': ('Koffein', 'mg'),
-      'water': ('Wasser', 'ml'),
+    final l10n = AppLocalizations.of(context)!;
+    final microLabels = <String, (String, String)>{
+      'sugar': (l10n.sugarLabel, 'g'),
+      'dietaryFiber': (l10n.dietaryFiberLabel, 'g'),
+      'saturatedFat': (l10n.saturatedFatLabel, 'g'),
+      'monounsaturatedFat': (l10n.monounsaturatedFatLabel, 'g'),
+      'polyunsaturatedFat': (l10n.polyunsaturatedFatLabel, 'g'),
+      'unsaturatedFat': (l10n.unsaturatedFatLabel, 'g'),
+      'transFat': (l10n.transFatLabel, 'g'),
+      'cholesterol': (l10n.cholesterolLabel, 'mg'),
+      'sodium': (l10n.sodiumLabel, 'mg'),
+      'calcium': (l10n.calciumLabel, 'mg'),
+      'magnesium': (l10n.magnesiumLabel, 'mg'),
+      'phosphorus': (l10n.phosphorusLabel, 'mg'),
+      'potassium': (l10n.potassiumLabel, 'mg'),
+      'iron': (l10n.ironLabel, 'mg'),
+      'zinc': (l10n.zincLabel, 'mg'),
+      'copper': (l10n.copperLabel, 'mg'),
+      'manganese': (l10n.manganeseLabel, 'mg'),
+      'selenium': (l10n.seleniumLabel, 'µg'),
+      'iodine': (l10n.iodineLabel, 'µg'),
+      'chloride': (l10n.chlorideLabel, 'mg'),
+      'chromium': (l10n.chromiumLabel, 'µg'),
+      'molybdenum': (l10n.molybdenumLabel, 'µg'),
+      'vitaminA': (l10n.vitaminALabel, 'mg'),
+      'vitaminC': (l10n.vitaminCLabel, 'mg'),
+      'vitaminD': (l10n.vitaminDLabel, 'mg'),
+      'vitaminE': (l10n.vitaminELabel, 'mg'),
+      'vitaminK': (l10n.vitaminKLabel, 'mg'),
+      'vitaminB1': (l10n.vitaminB1Label, 'mg'),
+      'vitaminB2': (l10n.vitaminB2Label, 'mg'),
+      'vitaminB3': (l10n.vitaminB3Label, 'mg'),
+      'vitaminB5': (l10n.vitaminB5Label, 'mg'),
+      'vitaminB6': (l10n.vitaminB6Label, 'mg'),
+      'biotin': (l10n.biotinLabel, 'µg'),
+      'folate': (l10n.folateLabel, 'µg'),
+      'vitaminB12': (l10n.vitaminB12Label, 'mg'),
+      'caffeine': (l10n.caffeineLabel, 'mg'),
+      'water': (l10n.water, 'ml'),
     };
 
     for (final key in microLabels.keys) {
@@ -265,7 +277,7 @@ class FavoritesPage extends ConsumerWidget {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: const Text('Favorit bearbeiten'),
+              title: Text(AppLocalizations.of(context)!.editFavoriteTitle),
               content: SizedBox(
                 width: MediaQuery.of(context).size.width * 0.9,
                 child: Form(
@@ -276,42 +288,46 @@ class FavoritesPage extends ConsumerWidget {
                       children: [
                         TextFormField(
                           controller: nameController,
-                          decoration: const InputDecoration(labelText: 'Name'),
-                          validator: (v) => v!.isEmpty ? 'Pflichtfeld' : null,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.nameLabel,
+                          ),
+                          validator: (v) => v!.isEmpty
+                              ? AppLocalizations.of(context)!.requiredField
+                              : null,
                         ),
                         const SizedBox(height: 16),
                         _buildMacroField(
                           context,
-                          'Kalorien',
+                          AppLocalizations.of(context)!.calories,
                           kcalController,
                           'kcal',
                           ViTrendsTheme.mintGreen,
                         ),
                         _buildMacroField(
                           context,
-                          'Protein',
+                          AppLocalizations.of(context)!.protein,
                           proteinController,
                           'g',
                           ViTrendsTheme.electricBlue,
                         ),
                         _buildMacroField(
                           context,
-                          'Fett',
+                          AppLocalizations.of(context)!.fat,
                           fatController,
                           'g',
                           Colors.orangeAccent,
                         ),
                         _buildMacroField(
                           context,
-                          'Kohlenhydrate',
+                          AppLocalizations.of(context)!.carbs,
                           carbsController,
                           'g',
                           Colors.purpleAccent,
                         ),
                         const SizedBox(height: 24),
                         const Divider(),
-                        const Text(
-                          'Mikronährstoffe',
+                        Text(
+                          AppLocalizations.of(context)!.micronutrients,
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 8),
@@ -354,7 +370,7 @@ class FavoritesPage extends ConsumerWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Abbrechen'),
+                  child: Text(AppLocalizations.of(context)!.cancel),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -383,7 +399,7 @@ class FavoritesPage extends ConsumerWidget {
                       if (context.mounted) Navigator.pop(context);
                     }
                   },
-                  child: const Text('Speichern'),
+                  child: Text(AppLocalizations.of(context)!.save),
                 ),
               ],
             );
@@ -415,7 +431,9 @@ class FavoritesPage extends ConsumerWidget {
                 ?.withValues(alpha: 0.7),
           ),
         ),
-        validator: (v) => double.tryParse(v ?? '') == null ? 'Ungültig' : null,
+        validator: (v) => double.tryParse(v ?? '') == null
+            ? AppLocalizations.of(context)!.invalidInput
+            : null,
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import '../../domain/entities/daily_nutrition.dart';
@@ -17,7 +18,7 @@ class NutritionMagnesiumChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (nutritionData.isEmpty) {
-      return const Center(child: Text("Keine Ernährungsdaten vorhanden."));
+      return Center(child: Text(AppLocalizations.of(context)!.noNutritionData));
     }
 
     final data = nutritionData.length > 30

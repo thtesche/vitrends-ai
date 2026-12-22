@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import '../../domain/entities/daily_nutrition.dart';
@@ -27,7 +28,7 @@ class _NutritionStackedAreaChartState
   @override
   Widget build(BuildContext context) {
     if (widget.nutritionData.isEmpty) {
-      return const Center(child: Text("No nutrition data available."));
+      return Center(child: Text(AppLocalizations.of(context)!.noNutritionData));
     }
 
     // Colors
@@ -124,14 +125,14 @@ class _NutritionStackedAreaChartState
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: SegmentedButton<ChartMode>(
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: ChartMode.percentage,
-                label: Text('Relative (%)'),
+                label: Text(AppLocalizations.of(context)!.relativeMode),
               ),
               ButtonSegment(
                 value: ChartMode.absolute,
-                label: Text('Absolute (kcal)'),
+                label: Text(AppLocalizations.of(context)!.absoluteMode),
               ),
             ],
             selected: {_currentMode},
@@ -145,16 +146,25 @@ class _NutritionStackedAreaChartState
         const SizedBox(height: 24),
 
         // Legend
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.0),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _LegendItem(color: carbsColor, label: 'Carbs'),
-              SizedBox(width: 16),
-              _LegendItem(color: proteinColor, label: 'Protein'),
-              SizedBox(width: 16),
-              _LegendItem(color: fatColor, label: 'Fat'),
+              _LegendItem(
+                color: carbsColor,
+                label: AppLocalizations.of(context)!.carbs,
+              ),
+              const SizedBox(width: 16),
+              _LegendItem(
+                color: proteinColor,
+                label: AppLocalizations.of(context)!.protein,
+              ),
+              const SizedBox(width: 16),
+              _LegendItem(
+                color: fatColor,
+                label: AppLocalizations.of(context)!.fat,
+              ),
             ],
           ),
         ),
