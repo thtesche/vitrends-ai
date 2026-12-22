@@ -6,8 +6,8 @@ ViTrends AI is an intelligent, AI-powered dashboard for health, fitness, and nut
 
 ## Screenshots
 
-<!-- TODO: capture and add screenshots below, e.g. docs/screenshots/dashboard.png -->
-<!-- ![Dashboard](docs/screenshots/dashboard.png) ![Sleep & HRV](docs/screenshots/sleep_details.png) ![Food Scanner](docs/screenshots/food_scan.png) -->
+<!-- TODO: capture and add a food scanner screenshot below, e.g. docs/screenshots/food_scan.png -->
+![Dashboard](docs/screenshots/dashboard.png) ![Sleep & HRV](docs/screenshots/sleep_details.png)
 
 ## Features
 

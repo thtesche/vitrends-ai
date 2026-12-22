@@ -7,6 +7,7 @@ import '../../data/datasources/local_health_datasource.dart';
 import '../../domain/entities/vital_data.dart';
 
 import 'package:flutter/foundation.dart';
+
 import 'package:health/health.dart';
 
 import 'ai_provider.dart';
@@ -14,6 +15,13 @@ import 'settings_provider.dart';
 import 'health_permission_provider.dart';
 import 'data_provenance.dart';
 import '../services/cancel_token.dart';
+
+/// Language the AI should reply in, following the active app locale.
+String _aiLanguage() {
+  final locales = PlatformDispatcher.instance.locales;
+  final code = locales.isNotEmpty ? locales.first.languageCode : 'de';
+  return code == 'de' ? 'Deutsch' : 'English';
+}
 
 final healthDataSourceProvider = Provider<HealthRepository>((ref) {
   return LocalHealthDataSource();
@@ -218,8 +226,20 @@ final heartRateInsightProvider = FutureProvider.autoDispose<String>((
 
   final age = DateTime.now().year - settings.birthYear;
 
-  final prompt =
-      '''
+  final prompt = _aiLanguage() == 'English'
+      ? '''
+You are a personal AI fitness coach.
+The user is $age years old.
+The user's average daily resting heart rate over the last days was: ${heartRates.map((e) => e.value.toInt()).join(', ')} bpm.
+Today the value is $latest bpm. The weekly average is $avg bpm.
+
+The personal resting heart rate goal is ${settings.heartRateTarget} bpm.
+
+Give ONE single, short, motivating or informative sentence (max 15 words) analysing or commenting on these values.
+Consider the user's age for a medically plausible interpretation.
+No greeting. No Markdown. Only the sentence.
+'''
+      : '''
 Du bist ein persönlicher KI-Fitness-Coach.
 Der Nutzer ist $age Jahre alt.
 Die durchschnittliche tägliche Herzfrequenz (Ruhepuls) des Nutzers der letzten Tage war: ${heartRates.map((e) => e.value.toInt()).join(', ')} bpm.

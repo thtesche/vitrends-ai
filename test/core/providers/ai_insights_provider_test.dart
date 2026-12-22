@@ -81,9 +81,18 @@ void main() {
 
       expect(
         mockAiService.lastPrompt,
-        contains('Der Nutzer ist 36 Jahre alt.'),
+        anyOf(
+          contains('Der Nutzer ist 36 Jahre alt.'),
+          contains('The user is 36 years old.'),
+        ),
       );
-      expect(mockAiService.lastPrompt, contains('Ruhepuls-Ziel: 60.0 bpm'));
+      expect(
+        mockAiService.lastPrompt,
+        anyOf(
+          contains('Ruhepuls-Ziel: 60.0 bpm'),
+          contains('Resting heart rate goal: 60.0 bpm'),
+        ),
+      );
     });
 
     test('fetchInsights handles error response', () async {

@@ -10,6 +10,13 @@ import '../services/cancel_token.dart';
 
 import 'package:flutter/foundation.dart';
 
+/// Language the AI should reply in, following the active app locale.
+String _aiLanguage() {
+  final locales = PlatformDispatcher.instance.locales;
+  final code = locales.isNotEmpty ? locales.first.languageCode : 'de';
+  return code == 'de' ? 'Deutsch' : 'English';
+}
+
 final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
   final healthSource = ref.watch(healthDataSourceProvider);
 
@@ -251,8 +258,24 @@ final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
   final avgTarget =
       fullDaysTargets.reduce((a, b) => a + b) / fullDaysTargets.length;
 
-  final prompt =
-      '''
+  final prompt = _aiLanguage() == 'English'
+      ? '''
+You are a personal AI health assistant named ViTrends.
+Analyze the nutrition data (last 13 full days, excluding today) of a user and give a short, motivating insight.
+
+User context:
+- Calorie goal (avg 13 days): ${avgTarget.toStringAsFixed(0)} kcal
+- Average calories (13 days): ${avgKcal.toStringAsFixed(0)} kcal
+- Average protein (13 days): ${avgProtein.toStringAsFixed(0)} g
+- Average carbs (13 days): ${avgCarbs.toStringAsFixed(0)} g
+- Average fat (13 days): ${avgFat.toStringAsFixed(0)} g
+- Average magnesium (13 days): ${avgMagnesium.toStringAsFixed(0)} mg
+
+Task:
+Give ONE single, short, motivating or informative sentence (max 15 words) analysing or commenting on these values.
+Respond with the bare text only (no Markdown, no emojis at the start).
+'''
+      : '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
 Analysiere die Ernährungsdaten (letzte 13 volle Tage, ohne heute) eines Nutzers und gib einen kurzen, motivierenden Insight.
 

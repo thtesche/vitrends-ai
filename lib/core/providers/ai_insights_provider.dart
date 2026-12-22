@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dart:math' as math; // Added for math.min and math.max
+
 import 'ai_provider.dart';
 import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
@@ -10,7 +12,14 @@ import '../services/cancel_token.dart';
 
 import 'package:flutter/foundation.dart';
 
-import 'dart:math' as math; // Added for math.min and math.max
+/// Language the AI should reply in, following the active app locale.
+String _aiLanguage() {
+  final locales = PlatformDispatcher.instance.locales;
+  final code = locales.isNotEmpty ? locales.first.languageCode : 'de';
+  return code == 'de' ? 'Deutsch' : 'English';
+}
+
+/// Language the AI should reply in, following the active app locale.
 
 /// Represents a single AI-generated insight card.
 class AiInsight {
@@ -90,8 +99,27 @@ class AiInsightsNotifier extends AsyncNotifier<AiHealthBriefing?> {
     final age = DateTime.now().year - settings.birthYear;
 
     // Modell aus den Einstellungen (via AiService)
-    final prompt =
-        '''
+    final prompt = _aiLanguage() == 'English'
+        ? '''
+You are a personal AI health assistant named ViTrends.
+The user is $age years old.
+Analyze the health data and give 3 insights for today.
+
+Consider the user's personal goals:
+- Resting heart rate goal: ${settings.heartRateTarget} bpm
+- Activity goal: ${settings.activityTarget} steps
+- Sleep goal: ${settings.sleepTarget} hours
+- Nutrition goal: ${dailyTarget.toStringAsFixed(0)} kcal
+
+Consider the user's age for a medically plausible interpretation of the trends.
+
+Respond ONLY in English and in exactly this format (no Markdown, no explanations):
+SUMMARY: <one sentence>
+INSIGHT|❤️|<title>|<one sentence>
+INSIGHT|🏃|<title>|<one sentence>
+INSIGHT|😴|<title>|<one sentence>
+'''
+        : '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
 Der Nutzer ist $age Jahre alt.
 Analysiere die Gesundheitsdaten und gib heute 3 Insights.
@@ -104,11 +132,11 @@ Berücksichtige dabei die persönlichen Ziele des Nutzers:
 
 Berücksichtige das Alter des Nutzers für eine medizinisch plausible Einordnung der Trends.
 
-Antworte AUSSCHLIESSLICH in diesem Format (kein Markdown, keine Erklärungen):
-SUMMARY: Kurze Zusammenfassung in einem Satz.
-INSIGHT|❤️|Herzfrequenz|Ein konkreter Satz über den Ruhepuls-Trend.
-INSIGHT|🏃|Aktivität|Ein konkreter Satz über Schritte und Bewegung.
-INSIGHT|😴|Schlaf|Ein konkreter Satz über die Schlafqualität.
+Antworte AUSSCHLIESSLICH in $_aiLanguage() und exakt in diesem Format (kein Markdown, keine Erklärungen):
+SUMMARY: <ein Satz>
+INSIGHT|❤️|<Titel>|<ein Satz>
+INSIGHT|🏃|<Titel>|<ein Satz>
+INSIGHT|😴|<Titel>|<ein Satz>
 ''';
 
     state = await AsyncValue.guard(() async {
@@ -204,7 +232,7 @@ Aufgabe:
 Gib einen professionellen, motivierenden Insight in 2-3 Sätzen. Beziehe dich auf die Trends oder das Erreichen von Zielen. 
 Nutze das Alter ($age Jahre) und den BMI (${bmi.toStringAsFixed(1)}) explizit für eine medizinisch fundierte und personalisierte Einschätzung.
 
-Antworte NUR mit dem Text des Insights (kein Markdown, keine Formatierung).
+Antworte NUR in $_aiLanguage() mit dem Text des Insights (kein Markdown, keine Formatierung).
 ''';
 
   final aiService = ref.read(aiServiceProvider);
