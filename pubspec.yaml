@@ -55,7 +55,7 @@ dependencies:
   path_provider: ^2.1.5
   reorderable_grid_view: ^2.2.8
   file_picker: ^13.0.0
-  permission_handler: ^12.0.0
+  permission_handler: ^13.1.1
   http: ^1.2.0
   flutter_secure_storage: ^11.2.0
 dev_dependencies:
