@@ -35,7 +35,7 @@ Instead of a static calorie goal, the app dynamically calculates the actual **da
 ### 💤 Sleep & HRV
 
 #### HRV Chart (30-day view)
-The sleep detail page shows a **30-day HRV trend chart** (RMSSD, in milliseconds). A reference line at 50 ms provides orientation for healthy recovery. The chart shows:
+The sleep detail page shows a **30-day HRV trend chart** (RMSSD, in milliseconds). Reference lines show your **personal baseline** and an **age-based reference value** for orientation. The chart shows:
 * **Current** – most recent nightly HRV value
 * **Ø 30 days** – 30-day average
 * **Maximum** – best value in the period
@@ -63,7 +63,7 @@ $$RMSSD_{night} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} RMSSD_i^2}$$
 > `READ_HEART_RATE_VARIABILITY`, `WRITE_HEART_RATE_VARIABILITY`
 
 ### 📥 Samsung Health Import (General)
-A dedicated importer automatically scans the device's `Downloads` folder for the latest *Samsung Health ZIP export* to import data (blood pressure, HRV) locally, offline, and securely — entirely on-device. Triggered via **Settings → Import Samsung Health Data**.
+A dedicated importer automatically scans the device's `Downloads` folder for the latest *Samsung Health ZIP export* to import data (sleep with stages, blood pressure, HRV) locally, offline, and securely — entirely on-device. Triggered via **Settings → Import Samsung Health Data**.
 
 ### 🌍 Bilingual Support
 The app fully supports **German and English** (standard Flutter localisation via `flutter_localizations`), from the dashboard through all interactive detail screens.
