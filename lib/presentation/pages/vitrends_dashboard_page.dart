@@ -13,6 +13,7 @@ import '../../core/providers/health_permission_provider.dart';
 import '../../core/providers/water_provider.dart';
 import '../../core/providers/body_provider.dart';
 import '../../core/providers/pending_scan_provider.dart';
+import '../../core/providers/sleep_provider.dart';
 import '../../core/providers/data_provenance.dart';
 
 import 'package:reorderable_grid_view/reorderable_grid_view.dart';
@@ -73,6 +74,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
                 ref.invalidate(nutritionProvider);
                 ref.invalidate(nutritionAiInsightProvider);
                 ref.invalidate(waterProvider);
+                ref.invalidate(sleepProvider);
                 ref.invalidate(bodyWeightProvider);
                 ref.invalidate(bodyWeightDetailProvider);
                 ref.invalidate(bodyWeightYearProvider);
@@ -214,20 +216,76 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
   Widget _buildSleepCard() {
     final settings = ref.watch(settingsProvider).value;
+    final sleepAsync = ref.watch(sleepProvider);
+
     return Container(
       key: const ValueKey('sleep'),
-      child: SmartCard(
-        title: AppLocalizations.of(context)!.sleep,
-        icon: Icons.nights_stay,
-        primaryValue: '7h 20m',
-        secondaryLabel: 'Schlafdauer',
-        trendData: const [7.5, 6.8, 7.2, 8.0, 7.3],
-        accentColor: Colors.deepPurpleAccent,
-        // TODO: replace with a real sleep provider.
-        isGenerated: true,
-        aiInsightText: AppLocalizations.of(context)!.sampleDataInsight,
-        targetValue: settings?.sleepTarget,
-        onTap: () => context.push('/sleep'),
+      child: sleepAsync.when(
+        data: (nights) {
+          final latest = nights.isNotEmpty ? nights.last : null;
+          final trendData = nights.length > 1
+              ? nights
+                    .map(
+                      (n) => double.parse(n.durationHours.toStringAsFixed(2)),
+                    )
+                    .toList()
+              : const <double>[];
+
+          final String primaryValue;
+          if (latest == null) {
+            primaryValue = '--';
+          } else {
+            final hours = latest.duration.inHours;
+            final minutes = latest.duration.inMinutes.remainder(60);
+            primaryValue = '${hours}h ${minutes}m';
+          }
+
+          final permissionState = ref.watch(healthPermissionProvider);
+          final String insightText;
+          if (permissionState.status == HealthPermissionStatus.denied ||
+              !permissionState.canReadOtherApps) {
+            insightText = AppLocalizations.of(context)!
+                .permissionMissingOtherApps;
+          } else if (latest == null) {
+            insightText = AppLocalizations.of(context)!.noData;
+          } else {
+            final target = settings?.sleepTarget;
+            if (target == null) {
+              insightText =
+                  'Letzte Nacht: ${latest.durationHours.toStringAsFixed(1)}h';
+            } else if (latest.durationHours >= target) {
+              insightText = 'Schlafziel erreicht!';
+            } else {
+              final remaining = (target - latest.durationHours).toStringAsFixed(
+                1,
+              );
+              insightText = 'Noch bis zum Schlafziel: ${remaining}h';
+            }
+          }
+
+          return SmartCard(
+            title: AppLocalizations.of(context)!.sleep,
+            icon: Icons.nights_stay,
+            primaryValue: primaryValue,
+            secondaryLabel: 'Schlafdauer',
+            trendData: trendData,
+            accentColor: Colors.deepPurpleAccent,
+            aiInsightText: insightText,
+            targetValue: settings?.sleepTarget,
+            onTap: () => context.push('/sleep'),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, st) => SmartCard(
+          title: AppLocalizations.of(context)!.sleep,
+          icon: Icons.nights_stay,
+          primaryValue: 'Fehler',
+          secondaryLabel: 'Laden fehlgeschlagen',
+          trendData: const [],
+          accentColor: Colors.redAccent,
+          aiInsightText: 'Bitte Berechtigung prüfen.',
+          onTap: () {},
+        ),
       ),
     );
   }

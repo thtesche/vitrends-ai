@@ -13,6 +13,7 @@ import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
 import 'package:vitrends_ai/core/providers/water_provider.dart';
 import 'package:vitrends_ai/core/providers/body_provider.dart';
 import 'package:vitrends_ai/core/providers/settings_provider.dart';
+import 'package:vitrends_ai/core/providers/sleep_provider.dart';
 import 'package:vitrends_ai/core/providers/data_provenance.dart';
 
 class MockSettingsNotifier extends SettingsNotifier {
@@ -57,6 +58,15 @@ void main() {
           bodyWeightProvider.overrideWith(
             (ref) => Future.value(VitalDataResult.real(<double>[])),
           ),
+          sleepProvider.overrideWith((ref) {
+            final now = DateTime.now();
+            return Future.value([
+              SleepNight(
+                start: now.subtract(const Duration(hours: 16)),
+                end: now.subtract(const Duration(hours: 8, minutes: 40)),
+              ),
+            ]);
+          }),
         ],
         child: MaterialApp(
           localizationsDelegates: [

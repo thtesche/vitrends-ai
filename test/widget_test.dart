@@ -5,6 +5,7 @@ import 'package:vitrends_ai/presentation/pages/vitrends_dashboard_page.dart';
 import 'package:vitrends_ai/core/providers/heart_rate_provider.dart';
 import 'package:vitrends_ai/core/providers/data_provenance.dart';
 import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
+import 'package:vitrends_ai/core/providers/sleep_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
 
@@ -29,6 +30,7 @@ void main() {
           nutritionAiInsightProvider.overrideWith(
             (ref) => Future.value('mock nutrition'),
           ),
+          sleepProvider.overrideWith((ref) => Future.value(<SleepNight>[])),
         ],
         child: const ViTrendsApp(),
       ),

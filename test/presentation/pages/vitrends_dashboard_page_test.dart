@@ -14,6 +14,7 @@ import 'package:vitrends_ai/core/providers/nutrition_provider.dart';
 import 'package:vitrends_ai/core/providers/water_provider.dart';
 import 'package:vitrends_ai/core/providers/body_provider.dart';
 import 'package:vitrends_ai/core/providers/settings_provider.dart';
+import 'package:vitrends_ai/core/providers/sleep_provider.dart';
 import 'package:vitrends_ai/core/providers/data_provenance.dart';
 import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
 
@@ -107,6 +108,21 @@ void main() {
             bodyWeightProvider.overrideWith(
               (ref) => Future.value(VitalDataResult.real([75.0, 74.8, 75.2])),
             ),
+            sleepProvider.overrideWith((ref) {
+              final now = DateTime.now();
+              return Future.value([
+                SleepNight(
+                  start: now.subtract(const Duration(days: 1, hours: 16)),
+                  end: now.subtract(
+                    const Duration(days: 1, hours: 8, minutes: 40),
+                  ),
+                ),
+                SleepNight(
+                  start: now.subtract(const Duration(hours: 16)),
+                  end: now.subtract(const Duration(hours: 8)),
+                ),
+              ]);
+            }),
           ],
           child: MaterialApp.router(
             localizationsDelegates: const [
