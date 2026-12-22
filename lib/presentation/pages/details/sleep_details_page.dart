@@ -53,7 +53,8 @@ class SleepDetailsPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Herzratenvariabilität während des Schlafs. Höhere Werte = bessere Erholung.',
+                    'Herzratenvariabilität während des Schlafs. Höhere Werte = bessere Erholung. '
+                    'Orange: eigene 30-Tage-Baseline · Grün: Alters-Referenz.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: Colors.grey,
                     ),

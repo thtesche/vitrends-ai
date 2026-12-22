@@ -1,16 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/hrv_provider.dart';
+import '../../core/providers/settings_provider.dart';
 import '../../core/theme/vitrends_theme.dart';
 
-class SleepHrvChart extends StatelessWidget {
+/// Typical RMSSD reference values per age decade (midpoint of the common
+/// range, used only as a coarse orientation guide).
+double? _ageReferenceHrv(int age) {
+  if (age < 20) return 75.0; // extrapolated, above 20-29 range
+  if (age <= 29) return (50 + 85) / 2;
+  if (age <= 39) return (40 + 75) / 2;
+  if (age <= 49) return (30 + 60) / 2;
+  if (age <= 59) return (25 + 50) / 2;
+  return (20 + 45) / 2; // 60+
+}
+
+class SleepHrvChart extends ConsumerWidget {
   final List<HrvDataPoint> data;
 
   const SleepHrvChart({super.key, required this.data});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (data.isEmpty) {
       return const Center(
         child: Text(
@@ -26,9 +39,19 @@ class SleepHrvChart extends StatelessWidget {
     double maxY = points.map((e) => e.rmssd).reduce((a, b) => a > b ? a : b);
     double minY = points.map((e) => e.rmssd).reduce((a, b) => a < b ? a : b);
 
-    // Typical healthy HRV range guide line at 50 ms
-    const double guidelineHrv = 50.0;
-    if (guidelineHrv > maxY) maxY = guidelineHrv;
+    // Personal baseline: average of the displayed (30-day) values.
+    final baselineHrv =
+        points.map((e) => e.rmssd).reduce((a, b) => a + b) / points.length;
+    if (baselineHrv > maxY) maxY = baselineHrv;
+
+    // Age-based reference line from the user's birth year in settings.
+    final birthYear = ref.watch(settingsProvider).value?.birthYear ?? 1990;
+    final age = DateTime.now().year - birthYear;
+    final ageRefHrv = _ageReferenceHrv(age);
+    if (ageRefHrv != null && ageRefHrv > maxY) maxY = ageRefHrv;
+    if (ageRefHrv != null && ageRefHrv < minY) {
+      minY = ageRefHrv.clamp(0, double.infinity);
+    }
 
     maxY = (maxY * 1.15).ceilToDouble();
     minY = (minY * 0.85).floorToDouble().clamp(0, double.infinity);
@@ -78,23 +101,44 @@ class SleepHrvChart extends StatelessWidget {
           ),
           extraLinesData: ExtraLinesData(
             horizontalLines: [
+              // Personal baseline (30-day average) – solid amber line
               HorizontalLine(
-                y: guidelineHrv,
-                color: Colors.greenAccent.withValues(alpha: 0.8),
+                y: baselineHrv,
+                color: Colors.amberAccent.withValues(alpha: 0.9),
                 strokeWidth: 1.5,
-                dashArray: [5, 5],
                 label: HorizontalLineLabel(
                   show: true,
                   alignment: Alignment.topRight,
                   padding: const EdgeInsets.only(right: 4, bottom: 4),
                   style: const TextStyle(
-                    color: Colors.greenAccent,
+                    color: Colors.amberAccent,
                     fontWeight: FontWeight.bold,
                     fontSize: 11,
                   ),
-                  labelResolver: (_) => '50 ms',
+                  labelResolver: (_) =>
+                      'Baseline Ø ${baselineHrv.toStringAsFixed(1)} ms',
                 ),
               ),
+              // Age-based reference – dashed green line
+              if (ageRefHrv != null)
+                HorizontalLine(
+                  y: ageRefHrv,
+                  color: Colors.greenAccent.withValues(alpha: 0.8),
+                  strokeWidth: 1.5,
+                  dashArray: [5, 5],
+                  label: HorizontalLineLabel(
+                    show: true,
+                    alignment: Alignment.topRight,
+                    padding: const EdgeInsets.only(right: 4, bottom: 4),
+                    style: const TextStyle(
+                      color: Colors.greenAccent,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                    labelResolver: (_) =>
+                        'Alter ~${ageRefHrv.toStringAsFixed(0)} ms',
+                  ),
+                ),
             ],
           ),
           titlesData: FlTitlesData(
