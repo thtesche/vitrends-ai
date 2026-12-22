@@ -179,6 +179,10 @@ final magnesiumTargetProvider = FutureProvider<double>((ref) async {
   return baseTarget;
 });
 
+final calciumTargetProvider = FutureProvider<double>((ref) async {
+  return 1000.0; // mg, DGE-Empfehlung für Erwachsene
+});
+
 final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
   ref,
 ) async {

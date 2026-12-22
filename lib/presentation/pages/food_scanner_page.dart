@@ -725,6 +725,8 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                         'Zink: ${_analysisResult!.zinc} mg',
                                       if (_analysisResult!.vitaminC != null)
                                         'Vitamin C: ${_analysisResult!.vitaminC} mg',
+                                      if (_analysisResult!.vitaminD != null)
+                                        'Vitamin D: ${_analysisResult!.vitaminD} mg',
                                       if (_analysisResult!.caffeine != null)
                                         'Koffein: ${_analysisResult!.caffeine} mg',
                                       if (_analysisResult!.water != null &&

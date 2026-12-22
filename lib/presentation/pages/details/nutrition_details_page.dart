@@ -7,6 +7,7 @@ import '../../../../core/providers/nutrition_provider.dart';
 import '../../widgets/nutrition_stacked_area_chart.dart';
 import '../../widgets/nutrition_protein_chart.dart';
 import '../../widgets/nutrition_magnesium_chart.dart';
+import '../../widgets/nutrition_calcium_chart.dart';
 import '../../../../core/theme/vitrends_theme.dart';
 
 class NutritionDetailsPage extends ConsumerStatefulWidget {
@@ -24,6 +25,7 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
     'nutrition_macros',
     'protein_intake',
     'magnesium_intake',
+    'calcium_intake',
   ];
 
   bool _isAiInsightExpanded = false;
@@ -72,6 +74,8 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
       return _buildProteinChartCard(key: ValueKey(id));
     } else if (id == 'magnesium_intake') {
       return _buildMagnesiumChartCard(key: ValueKey(id));
+    } else if (id == 'calcium_intake') {
+      return _buildCalciumChartCard(key: ValueKey(id));
     }
     return SizedBox(key: ValueKey(id));
   }
@@ -361,6 +365,72 @@ class _NutritionDetailsPageState extends ConsumerState<NutritionDetailsPage> {
                 SizedBox(
                   height: 300,
                   child: NutritionMagnesiumChart(
+                    nutritionData: data,
+                    targetValue: targetValue,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCalciumChartCard({required Key key}) {
+    final nutritionDataAsync = ref.watch(nutritionDetailProvider);
+    final calciumTargetAsync = ref.watch(calciumTargetProvider);
+    final targetValue = calciumTargetAsync.value;
+
+    return Card(
+      key: key,
+      margin: const EdgeInsets.only(bottom: 16),
+      color: Theme.of(context).cardTheme.color,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: Colors.amber.withValues(alpha: 0.3), width: 1),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: nutritionDataAsync.when(
+          loading: () => const SizedBox(
+            height: 200,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (err, stack) =>
+              SizedBox(height: 200, child: Center(child: Text('Fehler: $err'))),
+          data: (data) {
+            if (data.isEmpty) {
+              return const SizedBox(
+                height: 200,
+                child: Center(child: Text('Keine Daten verfügbar.')),
+              );
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.health_and_safety,
+                      color: Colors.amber,
+                      size: 20,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Kalziumaufnahme',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 300,
+                  child: NutritionCalciumChart(
                     nutritionData: data,
                     targetValue: targetValue,
                   ),
