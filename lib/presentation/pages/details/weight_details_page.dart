@@ -196,7 +196,7 @@ class WeightDetailsPage extends ConsumerWidget {
                               final date = data[index].timestamp;
                               final label = monthly
                                   ? DateFormat.MMM(
-                                      Localizations.localeOf(context)
+                                      Localizations.localeOf(ref.context)
                                           .toString(),
                                     ).format(date)
                                   : '${date.day}.${date.month}.';
