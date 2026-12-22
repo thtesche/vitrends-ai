@@ -729,4 +729,31 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get caffeineLabel => 'Koffein';
+
+  @override
+  String get dietaryVegan => 'Vegan';
+
+  @override
+  String get dietaryVegetarian => 'Vegetarisch';
+
+  @override
+  String get dietaryFlexitarian => 'Flexitarisch';
+
+  @override
+  String get dietaryOmnivore => 'Omnivor (Allesesser)';
+
+  @override
+  String get activitySedentary => 'Wenig bis gar keine Bewegung';
+
+  @override
+  String get activityLightlyActive => 'Leichte Bewegung';
+
+  @override
+  String get activityModeratelyActive => 'Mittlere Bewegung';
+
+  @override
+  String get activityVeryActive => 'Hohe Bewegung';
+
+  @override
+  String get activityExtraActive => 'Extreme Bewegung';
 }

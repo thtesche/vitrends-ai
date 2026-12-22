@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:vitrends_ai/l10n/app_localizations.dart';
 import 'package:fl_chart/fl_chart.dart';
 
@@ -10,21 +11,6 @@ import '../../../core/providers/body_provider.dart';
 import '../../../core/providers/data_provenance.dart';
 import '../../../presentation/widgets/sample_data_badge.dart';
 import '../../../core/theme/vitrends_theme.dart';
-
-const _monthNames = [
-  'Jan',
-  'Feb',
-  'Mär',
-  'Apr',
-  'Mai',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Dez',
-];
 
 class WeightDetailsPage extends ConsumerWidget {
   const WeightDetailsPage({super.key});
@@ -209,7 +195,10 @@ class WeightDetailsPage extends ConsumerWidget {
                               }
                               final date = data[index].timestamp;
                               final label = monthly
-                                  ? _monthNames[date.month - 1]
+                                  ? DateFormat.MMM(
+                                      Localizations.localeOf(context)
+                                          .toString(),
+                                    ).format(date)
                                   : '${date.day}.${date.month}.';
                               return Text(
                                 label,

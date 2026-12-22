@@ -760,7 +760,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       items: DietaryPreference.values.map((pref) {
         return DropdownMenuItem<DietaryPreference>(
           value: pref,
-          child: Text(pref.label),
+          child: Text(_dietaryLabel(pref)),
         );
       }).toList(),
       onChanged: (value) {
@@ -802,7 +802,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       items: ActivityLevel.values.map((level) {
         return DropdownMenuItem<ActivityLevel>(
           value: level,
-          child: Text(level.label),
+          child: Text(_activityLevelLabel(level)),
         );
       }).toList(),
       onChanged: (value) {
@@ -813,5 +813,35 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         }
       },
     );
+  }
+
+  String _dietaryLabel(DietaryPreference pref) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (pref) {
+      case DietaryPreference.vegan:
+        return l10n.dietaryVegan;
+      case DietaryPreference.vegetarian:
+        return l10n.dietaryVegetarian;
+      case DietaryPreference.flexitarian:
+        return l10n.dietaryFlexitarian;
+      case DietaryPreference.omnivore:
+        return l10n.dietaryOmnivore;
+    }
+  }
+
+  String _activityLevelLabel(ActivityLevel level) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (level) {
+      case ActivityLevel.sedentary:
+        return l10n.activitySedentary;
+      case ActivityLevel.lightlyActive:
+        return l10n.activityLightlyActive;
+      case ActivityLevel.moderatelyActive:
+        return l10n.activityModeratelyActive;
+      case ActivityLevel.veryActive:
+        return l10n.activityVeryActive;
+      case ActivityLevel.extraActive:
+        return l10n.activityExtraActive;
+    }
   }
 }

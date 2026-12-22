@@ -1372,6 +1372,60 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Koffein'**
   String get caffeineLabel;
+
+  /// No description provided for @dietaryVegan.
+  ///
+  /// In de, this message translates to:
+  /// **'Vegan'**
+  String get dietaryVegan;
+
+  /// No description provided for @dietaryVegetarian.
+  ///
+  /// In de, this message translates to:
+  /// **'Vegetarisch'**
+  String get dietaryVegetarian;
+
+  /// No description provided for @dietaryFlexitarian.
+  ///
+  /// In de, this message translates to:
+  /// **'Flexitarisch'**
+  String get dietaryFlexitarian;
+
+  /// No description provided for @dietaryOmnivore.
+  ///
+  /// In de, this message translates to:
+  /// **'Omnivor (Allesesser)'**
+  String get dietaryOmnivore;
+
+  /// No description provided for @activitySedentary.
+  ///
+  /// In de, this message translates to:
+  /// **'Wenig bis gar keine Bewegung'**
+  String get activitySedentary;
+
+  /// No description provided for @activityLightlyActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Leichte Bewegung'**
+  String get activityLightlyActive;
+
+  /// No description provided for @activityModeratelyActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Mittlere Bewegung'**
+  String get activityModeratelyActive;
+
+  /// No description provided for @activityVeryActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Hohe Bewegung'**
+  String get activityVeryActive;
+
+  /// No description provided for @activityExtraActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Extreme Bewegung'**
+  String get activityExtraActive;
 }
 
 class _AppLocalizationsDelegate

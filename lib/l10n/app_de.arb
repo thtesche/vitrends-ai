@@ -459,5 +459,14 @@
   "biotinLabel": "Vitamin B7 (Biotin)",
   "folateLabel": "Folat",
   "vitaminB12Label": "Vitamin B12",
-  "caffeineLabel": "Koffein"
+  "caffeineLabel": "Koffein",
+  "dietaryVegan": "Vegan",
+  "dietaryVegetarian": "Vegetarisch",
+  "dietaryFlexitarian": "Flexitarisch",
+  "dietaryOmnivore": "Omnivor (Allesesser)",
+  "activitySedentary": "Wenig bis gar keine Bewegung",
+  "activityLightlyActive": "Leichte Bewegung",
+  "activityModeratelyActive": "Mittlere Bewegung",
+  "activityVeryActive": "Hohe Bewegung",
+  "activityExtraActive": "Extreme Bewegung"
 }
