@@ -15,6 +15,7 @@ import 'package:vitrends_ai/core/providers/water_provider.dart';
 import 'package:vitrends_ai/core/providers/body_provider.dart';
 import 'package:vitrends_ai/core/providers/settings_provider.dart';
 import 'package:vitrends_ai/core/providers/sleep_provider.dart';
+import 'package:vitrends_ai/core/providers/steps_provider.dart';
 import 'package:vitrends_ai/core/providers/data_provenance.dart';
 import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
 
@@ -123,6 +124,10 @@ void main() {
                 ),
               ]);
             }),
+            stepsProvider.overrideWith(
+              (ref) =>
+                  Future.value([8000, 9000, 7500, 10000, 9543, 8800, 9100]),
+            ),
           ],
           child: MaterialApp.router(
             localizationsDelegates: const [

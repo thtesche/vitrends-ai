@@ -52,9 +52,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get favoritesTitle => 'Favoriten';
 
   @override
-  String get activityDetails => 'Aktivität Details';
-
-  @override
   String get cardioDetails => 'Herz & Kreislauf';
 
   @override

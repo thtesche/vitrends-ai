@@ -179,12 +179,6 @@ abstract class AppLocalizations {
   /// **'Favoriten'**
   String get favoritesTitle;
 
-  /// No description provided for @activityDetails.
-  ///
-  /// In de, this message translates to:
-  /// **'Aktivität Details'**
-  String get activityDetails;
-
   /// No description provided for @cardioDetails.
   ///
   /// In de, this message translates to:

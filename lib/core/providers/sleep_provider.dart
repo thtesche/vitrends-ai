@@ -19,6 +19,7 @@ class SleepNight {
 final sleepProvider = FutureProvider<List<SleepNight>>((ref) async {
   final permissionState = ref.watch(healthPermissionProvider);
   if (permissionState.status == HealthPermissionStatus.denied) {
+    debugPrint('[Sleep Provider] Permission denied, returning empty.');
     return [];
   }
 
@@ -27,12 +28,11 @@ final sleepProvider = FutureProvider<List<SleepNight>>((ref) async {
 
   try {
     final health = Health();
-    final authorized = await health.requestAuthorization(
-      [HealthDataType.SLEEP_SESSION],
-      permissions: [HealthDataAccess.READ],
-    );
-    if (!authorized) {
-      debugPrint('[Sleep Provider] Not authorized to read sleep sessions.');
+    final hasPermissions = await health.hasPermissions([
+      HealthDataType.SLEEP_SESSION,
+    ]);
+    if (hasPermissions != true) {
+      debugPrint('[Sleep Provider] No read permission for sleep sessions.');
       return [];
     }
 

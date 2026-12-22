@@ -14,6 +14,7 @@ import '../../core/providers/water_provider.dart';
 import '../../core/providers/body_provider.dart';
 import '../../core/providers/pending_scan_provider.dart';
 import '../../core/providers/sleep_provider.dart';
+import '../../core/providers/steps_provider.dart';
 import '../../core/providers/data_provenance.dart';
 
 import 'package:reorderable_grid_view/reorderable_grid_view.dart';
@@ -75,6 +76,7 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
                 ref.invalidate(nutritionAiInsightProvider);
                 ref.invalidate(waterProvider);
                 ref.invalidate(sleepProvider);
+                ref.invalidate(stepsProvider);
                 ref.invalidate(bodyWeightProvider);
                 ref.invalidate(bodyWeightDetailProvider);
                 ref.invalidate(bodyWeightYearProvider);
@@ -196,20 +198,58 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
 
   Widget _buildActivityCard() {
     final settings = ref.watch(settingsProvider).value;
+    final stepsAsync = ref.watch(stepsProvider);
+
     return Container(
       key: const ValueKey('activity'),
-      child: SmartCard(
-        title: AppLocalizations.of(context)!.activity,
-        icon: Icons.directions_run,
-        primaryValue: '9,543',
-        secondaryLabel: 'Schritte',
-        trendData: const [8000, 9000, 7500, 10000, 9543],
-        accentColor: ViTrendsTheme.electricBlue,
-        // TODO: replace with a real activity provider.
-        isGenerated: true,
-        aiInsightText: AppLocalizations.of(context)!.sampleDataInsight,
-        targetValue: settings?.activityTarget,
-        onTap: () => context.push('/activity'),
+      child: stepsAsync.when(
+        data: (steps) {
+          final latest = steps.isNotEmpty ? steps.last : 0;
+          final hasData = steps.any((s) => s > 0);
+          final target = settings?.activityTarget;
+
+          final permissionState = ref.watch(healthPermissionProvider);
+          final String insightText;
+          if (permissionState.status == HealthPermissionStatus.denied ||
+              !permissionState.canReadOtherApps) {
+            insightText = AppLocalizations.of(context)!
+                .permissionMissingOtherApps;
+          } else if (!hasData) {
+            insightText = AppLocalizations.of(context)!.noData;
+          } else if (target != null && latest >= target) {
+            insightText = 'Tagesziel erreicht!';
+          } else {
+            final remaining = target != null
+                ? (target - latest).round().toString()
+                : '?';
+            insightText = 'Noch $remaining Schritte bis zum Ziel.';
+          }
+
+          return SmartCard(
+            title: AppLocalizations.of(context)!.activity,
+            icon: Icons.directions_run,
+            primaryValue: hasData ? latest.toString() : '--',
+            secondaryLabel: 'Schritte',
+            trendData: hasData
+                ? steps.map((s) => s.toDouble()).toList()
+                : const <double>[],
+            accentColor: ViTrendsTheme.electricBlue,
+            aiInsightText: insightText,
+            targetValue: target,
+            onTap: () {},
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, st) => SmartCard(
+          title: AppLocalizations.of(context)!.activity,
+          icon: Icons.directions_run,
+          primaryValue: 'Fehler',
+          secondaryLabel: 'Laden fehlgeschlagen',
+          trendData: const [],
+          accentColor: Colors.redAccent,
+          aiInsightText: 'Bitte Berechtigung prüfen.',
+          onTap: () {},
+        ),
       ),
     );
   }

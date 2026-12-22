@@ -14,6 +14,7 @@ import 'package:vitrends_ai/core/providers/water_provider.dart';
 import 'package:vitrends_ai/core/providers/body_provider.dart';
 import 'package:vitrends_ai/core/providers/settings_provider.dart';
 import 'package:vitrends_ai/core/providers/sleep_provider.dart';
+import 'package:vitrends_ai/core/providers/steps_provider.dart';
 import 'package:vitrends_ai/core/providers/data_provenance.dart';
 
 class MockSettingsNotifier extends SettingsNotifier {
@@ -67,6 +68,7 @@ void main() {
               ),
             ]);
           }),
+          stepsProvider.overrideWith((ref) => Future.value(<int>[])),
         ],
         child: MaterialApp(
           localizationsDelegates: [
