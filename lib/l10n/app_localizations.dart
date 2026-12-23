@@ -833,18 +833,6 @@ abstract class AppLocalizations {
   /// **'Quelle: '**
   String get sourcePrefix;
 
-  /// No description provided for @aiSourceCloud.
-  ///
-  /// In de, this message translates to:
-  /// **'ViTrends Cloud (OpenAI-kompatibel)'**
-  String get aiSourceCloud;
-
-  /// No description provided for @aiSourceOwn.
-  ///
-  /// In de, this message translates to:
-  /// **'Eigene KI ({provider})'**
-  String aiSourceOwn(String provider);
-
   /// No description provided for @sourceDuration.
   ///
   /// In de, this message translates to:
@@ -1426,6 +1414,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Extreme Bewegung'**
   String get activityExtraActive;
+
+  /// No description provided for @localAiModel.
+  ///
+  /// In de, this message translates to:
+  /// **'Lokale KI ({model})'**
+  String localAiModel(Object model);
 }
 
 class _AppLocalizationsDelegate

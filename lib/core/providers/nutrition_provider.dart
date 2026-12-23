@@ -413,8 +413,27 @@ final nutritionMacroInsightProvider = FutureProvider.autoDispose<String?>((
       : heartRateData.map((e) => e.value).reduce((a, b) => a + b) /
             heartRateData.length;
 
-  final prompt =
-      '''
+  final prompt = _aiLanguage() == 'English'
+      ? '''
+You are a personal AI fitness analyst named ViTrends.
+Analyze 30 days of nutrition and heart rate data of a user. Find a possible (instructive) correlation between the macronutrient distribution and the average resting heart rate.
+
+User data (30-day average):
+- Calories: ${avgKcal.toStringAsFixed(0)} kcal
+- Protein: ${avgProtein.toStringAsFixed(0)} g
+- Carbs: ${avgCarbs.toStringAsFixed(0)} g
+- Fat: ${avgFat.toStringAsFixed(0)} g
+- Magnesium: ${avgMagnesium.toStringAsFixed(0)} mg
+- Calcium: ${avgCalcium.toStringAsFixed(0)} mg
+- Vitamin D: ${avgVitaminD.toStringAsFixed(0)} µg
+- Resting heart rate: ${avgHr > 0 ? "${avgHr.toStringAsFixed(0)} bpm" : "N/A"}
+
+Task:
+Create a single motivating insight card (2-3 sentences).
+Comment on the percentage distribution of the macros (derived from the absolute values) and draw a fictional, science-sounding but easily understandable connection to their effects on metabolism or resting heart rate.
+Output ONLY the bare text (no Markdown).
+'''
+      : '''
 Du bist ein persönlicher KI-Fitness-Analyst namens ViTrends.
 Analysiere die 30-Tage Ernährungs- und Herzfrequenzdaten eines Nutzers. Finde eine mögliche (lehrreiche) Korrelation zwischen der Makronährstoffverteilung und der durchschnittlichen Ruheherzfrequenz.
 
@@ -441,6 +460,8 @@ Gib NUR den blanken Text aus (kein Markdown).
     return _cachedMacroInsight;
   } catch (e) {
     debugPrint("Error fetching nutrition macro insight: $e");
-    return 'Analyse fehlgeschlagen.';
+    return _aiLanguage() == 'English'
+        ? 'Analysis failed.'
+        : 'Analyse fehlgeschlagen.';
   }
 });

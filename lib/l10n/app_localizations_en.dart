@@ -433,14 +433,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourcePrefix => 'Source: ';
 
   @override
-  String get aiSourceCloud => 'ViTrends Cloud (OpenAI-compatible)';
-
-  @override
-  String aiSourceOwn(String provider) {
-    return 'Own AI ($provider)';
-  }
-
-  @override
   String sourceDuration(String seconds) {
     return ' • ${seconds}s';
   }
@@ -755,4 +747,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activityExtraActive => 'Very heavy exercise';
+
+  @override
+  String localAiModel(Object model) {
+    return 'Local AI ($model)';
+  }
 }

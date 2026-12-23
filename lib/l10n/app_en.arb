@@ -287,15 +287,6 @@
     }
   },
   "sourcePrefix": "Source: ",
-  "aiSourceCloud": "ViTrends Cloud (OpenAI-compatible)",
-  "aiSourceOwn": "Own AI ({provider})",
-  "@aiSourceOwn": {
-    "placeholders": {
-      "provider": {
-        "type": "String"
-      }
-    }
-  },
   "sourceDuration": " • {seconds}s",
   "@sourceDuration": {
     "placeholders": {
@@ -468,5 +459,6 @@
   "activityLightlyActive": "Light exercise",
   "activityModeratelyActive": "Moderate exercise",
   "activityVeryActive": "Heavy exercise",
-  "activityExtraActive": "Very heavy exercise"
+  "activityExtraActive": "Very heavy exercise",
+  "localAiModel": "Local AI ({model})"
 }

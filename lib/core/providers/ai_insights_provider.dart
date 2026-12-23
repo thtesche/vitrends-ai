@@ -216,8 +216,25 @@ final cardioAiInsightProvider = FutureProvider.autoDispose<String?>((
       ? "${bpData.last.systolic.toInt()}/${bpData.last.diastolic.toInt()}"
       : "unbekannt";
 
-  final prompt =
-      '''
+  final prompt = _aiLanguage() == 'English'
+      ? '''
+You are a personal AI health assistant named ViTrends.
+Analyze the cardiovascular data (last 30 days) of a user and give one concise insight.
+
+User context:
+- Age: $age years
+- BMI: ${bmi.toStringAsFixed(1)}
+- Resting heart rate (30 days): average $avgHR bpm, range $minHR-$maxHR bpm
+- Latest blood pressure: $lastBP mmHg
+- Resting heart rate goal: ${settings.heartRateTarget} bpm
+
+Task:
+Give a professional, motivating insight in 2-3 sentences. Refer to trends or goal achievement.
+Use the age ($age years) and BMI (${bmi.toStringAsFixed(1)}) explicitly for a medically sound, personalized assessment.
+
+Respond ONLY in English with the text of the insight (no Markdown, no formatting).
+'''
+      : '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
 Analysiere die Herz-Kreislauf-Daten (letzte 30 Tage) eines Nutzers und gib einen prägnanten Insight.
 
@@ -238,6 +255,7 @@ Antworte NUR in $_aiLanguage() mit dem Text des Insights (kein Markdown, keine F
   final aiService = ref.read(aiServiceProvider);
   try {
     final response = await aiService.generateText(prompt, cancelToken: token);
+    debugPrint('Cardio-AI-Rohantwort: ${response?.trim()}');
     return response?.trim();
   } catch (e) {
     debugPrint("Error fetching cardio AI insight: $e");

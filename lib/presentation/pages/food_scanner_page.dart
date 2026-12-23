@@ -809,7 +809,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                         ),
                                       ),
                                     ),
-                                    if (_analysisResult!.aiSource != null) ...[
+                                    if (_analysisResult != null) ...[
                                       const SizedBox(height: 12),
                                       Divider(
                                         height: 1,
@@ -819,7 +819,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        '${AppLocalizations.of(context)!.sourcePrefix}${_analysisResult!.aiSource == 'OpenAI' ? AppLocalizations.of(context)!.aiSourceCloud : AppLocalizations.of(context)!.aiSourceOwn(_analysisResult!.aiSource!)}${_analysisResult!.analysisDuration != null ? AppLocalizations.of(context)!.sourceDuration((_analysisResult!.analysisDuration!.inMilliseconds / 1000).toString()) : ''}',
+                                        '${AppLocalizations.of(context)!.sourcePrefix}${AppLocalizations.of(context)!.localAiModel(_shortModel(ref.watch(settingsProvider).value?.openaiModel ?? ''))}${_analysisResult!.analysisDuration != null ? AppLocalizations.of(context)!.sourceDuration((_analysisResult!.analysisDuration!.inMilliseconds / 1000).toString()) : ''}',
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontStyle: FontStyle.italic,
@@ -1201,5 +1201,13 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         ),
       ),
     );
+  }
+
+  /// Shortens a model identifier for compact display (last path segment,
+  /// truncated).
+  String _shortModel(String model) {
+    if (model.isEmpty) return '—';
+    final last = model.split('/').last;
+    return last.length > 24 ? '${last.substring(0, 24)}…' : last;
   }
 }

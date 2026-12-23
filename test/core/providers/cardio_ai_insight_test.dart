@@ -89,11 +89,26 @@ void main() {
       final result = await container.read(cardioAiInsightProvider.future);
 
       expect(result, "Analysierter Cardio-Insight.");
-      expect(mockAiService.lastPrompt, contains("Alter: 36 Jahre"));
+      expect(
+        mockAiService.lastPrompt,
+        anyOf(contains("Alter: 36 Jahre"), contains("Age: 36 years")),
+      );
       expect(mockAiService.lastPrompt, contains("BMI: 24.5"));
-      expect(mockAiService.lastPrompt, contains("Durchschnitt 61 bpm"));
-      expect(mockAiService.lastPrompt, contains("Bereich 58-65 bpm"));
-      expect(mockAiService.lastPrompt, contains("Blutdruck: 120/80 mmHg"));
+      expect(
+        mockAiService.lastPrompt,
+        anyOf(contains("Durchschnitt 61 bpm"), contains("average 61 bpm")),
+      );
+      expect(
+        mockAiService.lastPrompt,
+        anyOf(contains("Bereich 58-65 bpm"), contains("range 58-65 bpm")),
+      );
+      expect(
+        mockAiService.lastPrompt,
+        anyOf(
+          contains("Blutdruck: 120/80 mmHg"),
+          contains("blood pressure: 120/80 mmHg"),
+        ),
+      );
 
       subscription.close();
       container.dispose();

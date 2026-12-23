@@ -287,15 +287,6 @@
     }
   },
   "sourcePrefix": "Quelle: ",
-  "aiSourceCloud": "ViTrends Cloud (OpenAI-kompatibel)",
-  "aiSourceOwn": "Eigene KI ({provider})",
-  "@aiSourceOwn": {
-    "placeholders": {
-      "provider": {
-        "type": "String"
-      }
-    }
-  },
   "sourceDuration": " • {seconds}s",
   "@sourceDuration": {
     "placeholders": {
@@ -468,5 +459,6 @@
   "activityLightlyActive": "Leichte Bewegung",
   "activityModeratelyActive": "Mittlere Bewegung",
   "activityVeryActive": "Hohe Bewegung",
-  "activityExtraActive": "Extreme Bewegung"
+  "activityExtraActive": "Extreme Bewegung",
+  "localAiModel": "Lokale KI ({model})"
 }

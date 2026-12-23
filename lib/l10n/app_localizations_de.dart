@@ -434,14 +434,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sourcePrefix => 'Quelle: ';
 
   @override
-  String get aiSourceCloud => 'ViTrends Cloud (OpenAI-kompatibel)';
-
-  @override
-  String aiSourceOwn(String provider) {
-    return 'Eigene KI ($provider)';
-  }
-
-  @override
   String sourceDuration(String seconds) {
     return ' • ${seconds}s';
   }
@@ -756,4 +748,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get activityExtraActive => 'Extreme Bewegung';
+
+  @override
+  String localAiModel(Object model) {
+    return 'Lokale KI ($model)';
+  }
 }
