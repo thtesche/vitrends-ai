@@ -759,4 +759,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String localAiModel(Object model) {
     return 'Local AI ($model)';
   }
+
+  @override
+  String get diagnosticsSection => 'Diagnostics';
+
+  @override
+  String get exportLogs => 'Export logs';
+
+  @override
+  String logsExportFailed(Object message) {
+    return 'Log export failed: $message';
+  }
 }

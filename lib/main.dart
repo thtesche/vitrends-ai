@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/vitrends_theme.dart';
 import 'core/router/app_router.dart';
+import 'core/services/app_log_service.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
@@ -11,6 +12,8 @@ import 'package:vitrends_ai/l10n/app_localizations.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  AppLogService.instance.registerGlobalErrorHandlers();
+  AppLogService.instance.info('App', 'App gestartet');
   runApp(const ProviderScope(child: ViTrendsApp()));
 }
 

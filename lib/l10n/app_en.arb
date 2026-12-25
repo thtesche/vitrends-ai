@@ -462,5 +462,8 @@
   "activityModeratelyActive": "Moderate exercise",
   "activityVeryActive": "Heavy exercise",
   "activityExtraActive": "Very heavy exercise",
-  "localAiModel": "Local AI ({model})"
+  "localAiModel": "Local AI ({model})",
+  "diagnosticsSection": "Diagnostics",
+  "exportLogs": "Export logs",
+  "logsExportFailed": "Log export failed: {message}"
 }

@@ -1432,6 +1432,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Lokale KI ({model})'**
   String localAiModel(Object model);
+
+  /// No description provided for @diagnosticsSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Diagnose'**
+  String get diagnosticsSection;
+
+  /// No description provided for @exportLogs.
+  ///
+  /// In de, this message translates to:
+  /// **'Logs exportieren'**
+  String get exportLogs;
+
+  /// No description provided for @logsExportFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Log-Export fehlgeschlagen: {message}'**
+  String logsExportFailed(Object message);
 }
 
 class _AppLocalizationsDelegate

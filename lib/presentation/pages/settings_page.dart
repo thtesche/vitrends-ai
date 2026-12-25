@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +17,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/services/samsung_health_import_service.dart';
 import '../../core/services/openai_chat_service.dart';
+import '../../core/services/app_log_service.dart';
+
+import 'package:share_plus/share_plus.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -197,6 +203,33 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   Future<void> _runSamsungHealthHealthImportDefault() async {
     await _runSamsungHealthImport();
+  }
+
+  Future<void> _exportLogs() async {
+    try {
+      final content = await AppLogService.instance.collectForExport();
+      final dir = await getTemporaryDirectory();
+      final stamp = DateTime.now()
+          .toIso8601String()
+          .replaceAll(':', '-')
+          .substring(0, 19);
+      final file = File('${dir.path}/vitrends_logs_$stamp.txt');
+      await file.writeAsString(content);
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], subject: 'ViTrends Logs'),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            content: Text(
+              AppLocalizations.of(context)!.logsExportFailed(e.toString()),
+            ),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _testOpenAiConnection() async {
@@ -588,6 +621,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                   const SizedBox(height: 16),
                   _buildActivityLevelDropdown(),
+                  const SizedBox(height: 32),
+                  _buildSectionHeader(
+                    AppLocalizations.of(context)!.diagnosticsSection,
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _exportLogs,
+                          icon: const Icon(Icons.bug_report),
+                          label: Text(AppLocalizations.of(context)!.exportLogs),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 32),
                 ],
               ),

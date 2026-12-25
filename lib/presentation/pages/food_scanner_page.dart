@@ -17,6 +17,7 @@ import '../../core/providers/nutrition_provider.dart';
 import '../../core/providers/pending_scan_provider.dart';
 import '../../data/datasources/favorite_dish_db.dart';
 import '../../core/services/cancel_token.dart';
+import '../../core/services/app_log_service.dart';
 
 class FoodScannerPage extends ConsumerStatefulWidget {
   final String? imagePath;
@@ -70,22 +71,32 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
 
   Future<void> _takePhoto() async {
     final picker = ImagePicker();
-    final XFile? image = await picker.pickImage(
-      source: ImageSource.camera,
-      maxWidth: 1024,
-      maxHeight: 1024,
-      imageQuality: 85,
-    );
+    final XFile? image;
+    try {
+      image = await picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+    } catch (e, st) {
+      AppLogService.instance.error('FoodScanner', e, st);
+      return;
+    }
     if (image != null) {
       if (!mounted) return;
       setState(() {
         _analysisCancelToken?.cancel();
         _analysisCancelToken = null;
-        _currentImagePath = image.path;
+        _currentImagePath = image!.path;
         _analysisResult = null;
         _errorMessage = null;
       });
       debugPrint('FoodScanner: Photo taken, path =${image.path}');
+      AppLogService.instance.info(
+        'FoodScanner',
+        'Foto aufgenommen: ${image.path}',
+      );
       _analyzeImage();
     }
   }
@@ -113,6 +124,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       final dietaryPref = settingsAsync.value?.dietaryPreference;
 
       debugPrint('FoodScanner: Calling AI service...');
+      AppLogService.instance.info('FoodScanner', 'KI-Analyse gestartet');
       final aiService = ref.read(aiServiceProvider);
       final result = await aiService.analyzeFoodImage(
         _currentImagePath!,
@@ -132,6 +144,10 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       debugPrint(
         'FoodScanner: AI service returned successfully. result is null? ${result == null}',
       );
+      AppLogService.instance.info(
+        'FoodScanner',
+        'KI-Analyse abgeschlossen, Ergebnis null? ${result == null}',
+      );
       if (!mounted) return;
       setState(() {
         _isAnalyzing = false;
@@ -142,6 +158,12 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       });
 
       if (result == null && mounted) {
+        AppLogService.instance.recordScanFailure(
+          stage: 'analysis',
+          imagePath: _currentImagePath,
+          error: 'KI-Antwort war null (leeres/ungültiges Ergebnis)',
+          details: {'additionalContext': extraInfo},
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(AppLocalizations.of(context)!.foodScannerError),
@@ -155,6 +177,13 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         return;
       }
       debugPrint('FoodScanner: Exception caught in _analyzeImage: $e\n$st');
+      AppLogService.instance.recordScanFailure(
+        stage: 'analysis_exception',
+        imagePath: _currentImagePath,
+        error: e,
+        stack: st,
+        details: {'additionalContext': extraInfo},
+      );
       if (!mounted) return;
       setState(() {
         _isAnalyzing = false;
@@ -1052,6 +1081,11 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                                           } catch (e) {
                                             debugPrint(
                                               'Error saving nutrition data: $e',
+                                            );
+                                            AppLogService.instance.error(
+                                              'FoodScanner',
+                                              e,
+                                              StackTrace.current,
                                             );
                                           }
 
