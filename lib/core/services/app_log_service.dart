@@ -63,15 +63,15 @@ class AppLogService {
   String _ts() => DateTime.now().toIso8601String();
 
   void info(String scope, String message) {
-    _append(appLogFileName, '[$_ts] INFO  [$scope] $message');
+    _append(appLogFileName, '[${_ts()}] INFO  [$scope] $message');
   }
 
   void warning(String scope, String message) {
-    _append(appLogFileName, '[$_ts] WARN  [$scope] $message');
+    _append(appLogFileName, '[${_ts()}] WARN  [$scope] $message');
   }
 
   void error(String scope, Object error, [StackTrace? stack]) {
-    _append(appLogFileName, '[$_ts] ERROR [$scope] $error');
+    _append(appLogFileName, '[${_ts()}] ERROR [$scope] $error');
     if (stack != null) {
       _append(appLogFileName, stack.toString().replaceAll('\n', '\n    '));
     }
