@@ -59,6 +59,11 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
         state = state.copyWith(status: HealthPermissionStatus.granted);
         // Ask for history access once (no-op if already authorized).
         await _requestHistoryAccess();
+      } else if (state.status == HealthPermissionStatus.undetermined) {
+        // Fresh install: user has never been asked yet. Trigger the consent
+        // flow instead of silently marking as denied (which would make the
+        // data providers skip the real requestAuthorization entirely).
+        await requestPermissions();
       } else {
         state = state.copyWith(status: HealthPermissionStatus.denied);
       }

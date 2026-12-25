@@ -192,7 +192,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           trendData: const [],
           accentColor: Colors.redAccent,
           aiInsightText: AppLocalizations.of(context)!.checkPermission,
-          onTap: () {},
+          onTap: () =>
+              ref.read(healthPermissionProvider.notifier).requestPermissions(),
         ),
       ),
     );
@@ -251,7 +252,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           trendData: const [],
           accentColor: Colors.redAccent,
           aiInsightText: AppLocalizations.of(context)!.checkPermission,
-          onTap: () {},
+          onTap: () =>
+              ref.read(healthPermissionProvider.notifier).requestPermissions(),
         ),
       ),
     );
@@ -328,7 +330,8 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
           trendData: const [],
           accentColor: Colors.redAccent,
           aiInsightText: AppLocalizations.of(context)!.checkPermission,
-          onTap: () {},
+          onTap: () =>
+              ref.read(healthPermissionProvider.notifier).requestPermissions(),
         ),
       ),
     );
