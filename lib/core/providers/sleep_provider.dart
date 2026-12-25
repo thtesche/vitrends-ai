@@ -17,6 +17,9 @@ class SleepNight {
 }
 
 final sleepProvider = FutureProvider<List<SleepNight>>((ref) async {
+  // Reagiert auf Statuswechsel (Consent-Dialog-Ergebnis), damit ein nach
+  //träglicher Gewährung sofort neu geladen wird.
+  ref.watch(healthPermissionProvider);
   final now = DateTime.now();
   final startDate = now.subtract(const Duration(days: 30));
 

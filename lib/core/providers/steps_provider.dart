@@ -6,6 +6,9 @@ import 'health_permission_provider.dart';
 
 /// Daily step counts (oldest first) over the last 7 days from Health Connect.
 final stepsProvider = FutureProvider<List<int>>((ref) async {
+  // Reagiert auf Statuswechsel (Consent-Dialog-Ergebnis), damit ein nach
+  //träglicher Gewährung sofort neu geladen wird.
+  ref.watch(healthPermissionProvider);
   final now = DateTime.now();
   final start = DateTime(
     now.year,
