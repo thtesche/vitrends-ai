@@ -26,11 +26,8 @@ Future<VitalDataResult<List<BloodPressureData>>> _fetchBloodPressureData(
   Ref ref,
   int days,
 ) async {
-  final permissionState = ref.watch(healthPermissionProvider);
-  if (permissionState.status == HealthPermissionStatus.denied) {
-    return VitalDataResult.generated(_mockBloodPressureData(days));
-  }
-
+  // Kein globales Denied-Short-Circuit: der DataSource fragt fehlende
+  // Berechtigungen pro Typ direkt an.
   final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
   final startDate = now.subtract(Duration(days: days));

@@ -12,11 +12,6 @@ class HrvDataPoint {
 }
 
 final hrvProvider = FutureProvider<List<HrvDataPoint>>((ref) async {
-  final permissionState = ref.watch(healthPermissionProvider);
-  if (permissionState.status == HealthPermissionStatus.denied) {
-    return [];
-  }
-
   final now = DateTime.now();
   final startDate = now.subtract(const Duration(days: 30));
 

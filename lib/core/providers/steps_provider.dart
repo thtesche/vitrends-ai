@@ -6,11 +6,6 @@ import 'health_permission_provider.dart';
 
 /// Daily step counts (oldest first) over the last 7 days from Health Connect.
 final stepsProvider = FutureProvider<List<int>>((ref) async {
-  final permissionState = ref.watch(healthPermissionProvider);
-  if (permissionState.status == HealthPermissionStatus.denied) {
-    return [];
-  }
-
   final now = DateTime.now();
   final start = DateTime(
     now.year,
@@ -20,7 +15,15 @@ final stepsProvider = FutureProvider<List<int>>((ref) async {
 
   try {
     final health = Health();
-    final hasPermissions = await health.hasPermissions([HealthDataType.STEPS]);
+    // Per-Type-Prüfung statt globalem Status (Health Connect vergibt Rechte
+    // einzeln); bei fehlender Erlaubnis Consent-Dialog zeigen.
+    var hasPermissions = await health.hasPermissions([HealthDataType.STEPS]);
+    if (hasPermissions != true) {
+      hasPermissions = await health.requestAuthorization(
+        [HealthDataType.STEPS],
+        permissions: [HealthDataAccess.READ],
+      );
+    }
     if (hasPermissions != true) {
       debugPrint('[Steps Provider] No read permission for steps.');
       return [];

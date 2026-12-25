@@ -38,11 +38,8 @@ Future<VitalDataResult<List<HeartRateData>>> _fetchHeartRateData(
   Ref ref,
   int days,
 ) async {
-  final permissionState = ref.watch(healthPermissionProvider);
-  if (permissionState.status == HealthPermissionStatus.denied) {
-    return VitalDataResult.generated(_mockHeartRateData(days));
-  }
-
+  // Kein globales Denied-Short-Circuit: Health Connect vergibt Berechtigungen
+  // pro Typ. Der DataSource fragt fehlende Rechte direkt an (Consent-Dialog).
   final dataSource = ref.watch(healthDataSourceProvider);
   final now = DateTime.now();
   final startDate = now.subtract(Duration(days: days));
