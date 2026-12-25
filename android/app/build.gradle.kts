@@ -10,7 +10,7 @@ plugins {
 }
 
 android {
-    namespace = "de.live.vitrends_ai"
+    namespace = "de.health.vitrends_ai"
     // health 14 requires compileSdk 37 (Flutter 3.50 default is 36).
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "de.live.vitrends_ai"
+        applicationId = "de.health.vitrends_ai"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26

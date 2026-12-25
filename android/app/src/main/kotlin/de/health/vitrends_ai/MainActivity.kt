@@ -1,4 +1,4 @@
-package de.live.vitrends_ai
+package de.health.vitrends_ai
 
 import android.content.Intent
 import android.net.Uri

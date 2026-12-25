@@ -1,6 +1,6 @@
 # Google Play Listing – Deutsch (de-DE)
 
-App: VITrends AI · applicationId `de.live.vitrends_ai` · Sprache: Deutsch
+App: VITrends AI · applicationId `de.health.vitrends_ai` · Sprache: Deutsch
 
 ## Titel (max. 30 Zeichen)
 

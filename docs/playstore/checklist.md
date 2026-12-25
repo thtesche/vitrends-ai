@@ -1,6 +1,6 @@
 # Play-Console-Checkliste – restliche Schritte
 
-App: VITrends AI · `de.live.vitrends_ai` · Version 1.0.0 (1) · Android min 26 (Android 8+), nur Android.
+App: VITrends AI · `de.health.vitrends_ai` · Version 1.0.0 (1) · Android min 26 (Android 8+), nur Android.
 
 ## 1. Screenshots (Store-Listing)
 
