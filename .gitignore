@@ -94,6 +94,11 @@ secrets.json
 google-services.json
 GoogleService-Info.plist
 
+# Android signing (never commit!)
+key.properties
+*.jks
+*.keystore
+
 # fvm (Flutter Version Management)
 .fvm/flutter_sdk
 .fvm/fvm_config.json
