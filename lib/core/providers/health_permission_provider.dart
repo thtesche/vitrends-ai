@@ -43,26 +43,28 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
     );
   }
 
+  /// Kern-Typen, deren Gewährung über "App funktioniert" entscheidet.
+  /// optionale Typen (Blutdruck, Wasser, Kalorien ...) blockieren nicht.
+  static const _coreTypes = [
+    HealthDataType.STEPS,
+    HealthDataType.HEART_RATE,
+    HealthDataType.SLEEP_SESSION,
+    HealthDataType.NUTRITION,
+    HealthDataType.WEIGHT,
+  ];
+
   Future<void> checkPermissions() async {
     final health = Health();
 
-    final types = [
-      HealthDataType.STEPS,
-      HealthDataType.HEART_RATE,
-      HealthDataType.NUTRITION,
-      HealthDataType.WEIGHT,
-    ];
-
     try {
-      final hasPermissions = await health.hasPermissions(types);
+      final hasPermissions = await health.hasPermissions(_coreTypes);
       if (hasPermissions == true) {
         state = state.copyWith(status: HealthPermissionStatus.granted);
         // Ask for history access once (no-op if already authorized).
         await _requestHistoryAccess();
       } else if (state.status == HealthPermissionStatus.undetermined) {
-        // Fresh install: user has never been asked yet. Trigger the consent
-        // flow instead of silently marking as denied (which would make the
-        // data providers skip the real requestAuthorization entirely).
+        // Fresh install: user has never been asked yet. Trigger the single
+        // consolidated consent flow instead of silently marking as denied.
         await requestPermissions();
       } else {
         state = state.copyWith(status: HealthPermissionStatus.denied);
@@ -107,20 +109,18 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
         return;
       }
 
-      final authorized = await Health().requestAuthorization(
-        types,
-        permissions: permissions,
+      await Health().requestAuthorization(types, permissions: permissions);
+      // Status hängt an den Kern-Typen, nicht am Alles-oder-nichts-Ergebnis:
+      // optionale Typen dürfen den Rest nicht blockieren.
+      final coreGranted = await Health().hasPermissions(_coreTypes);
+      state = state.copyWith(
+        status: coreGranted == true
+            ? HealthPermissionStatus.granted
+            : HealthPermissionStatus.denied,
+        canReadOtherApps: true,
       );
-      if (authorized) {
-        state = state.copyWith(
-          status: HealthPermissionStatus.granted,
-          canReadOtherApps: true, // Reset on new authorization
-        );
-        ref.invalidate(healthDataSourceProvider);
-        await _requestHistoryAccess();
-      } else {
-        state = state.copyWith(status: HealthPermissionStatus.denied);
-      }
+      ref.invalidate(healthDataSourceProvider);
+      await _requestHistoryAccess();
     } catch (e) {
       if (e.toString().contains('SecurityException')) {
         state = state.copyWith(

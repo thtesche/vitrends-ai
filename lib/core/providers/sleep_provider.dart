@@ -22,18 +22,11 @@ final sleepProvider = FutureProvider<List<SleepNight>>((ref) async {
 
   try {
     final health = Health();
-    // Per-Type-Prüfung statt globalem Status: Health Connect vergibt
-    // Berechtigungen einzeln, ein verweigertes Typ-Set darf den Schlaf-Zugriff
-    // nicht blockieren. Bei fehlender Erlaubnis Consent-Dialog zeigen.
-    var hasPermissions = await health.hasPermissions([
+    // Der konsolidierte Consent-Dialog (healthPermissionProvider) deckt alle
+    // Typen ab; hier nur prüfen, nicht erneut anfragen.
+    final hasPermissions = await health.hasPermissions([
       HealthDataType.SLEEP_SESSION,
     ]);
-    if (hasPermissions != true) {
-      hasPermissions = await health.requestAuthorization(
-        [HealthDataType.SLEEP_SESSION],
-        permissions: [HealthDataAccess.READ],
-      );
-    }
     if (hasPermissions != true) {
       debugPrint('[Sleep Provider] No read permission for sleep sessions.');
       return [];

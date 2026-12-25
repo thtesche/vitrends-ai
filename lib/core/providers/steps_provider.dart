@@ -15,15 +15,9 @@ final stepsProvider = FutureProvider<List<int>>((ref) async {
 
   try {
     final health = Health();
-    // Per-Type-Prüfung statt globalem Status (Health Connect vergibt Rechte
-    // einzeln); bei fehlender Erlaubnis Consent-Dialog zeigen.
-    var hasPermissions = await health.hasPermissions([HealthDataType.STEPS]);
-    if (hasPermissions != true) {
-      hasPermissions = await health.requestAuthorization(
-        [HealthDataType.STEPS],
-        permissions: [HealthDataAccess.READ],
-      );
-    }
+    // Der konsolidierte Consent-Dialog (healthPermissionProvider) deckt alle
+    // Typen ab; hier nur prüfen, nicht erneut anfragen.
+    final hasPermissions = await health.hasPermissions([HealthDataType.STEPS]);
     if (hasPermissions != true) {
       debugPrint('[Steps Provider] No read permission for steps.');
       return [];
