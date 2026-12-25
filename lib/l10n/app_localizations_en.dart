@@ -566,6 +566,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get baseUrl => 'Base URL';
 
   @override
+  String get fallbackBaseUrl => 'Fallback Base URL (optional)';
+
+  @override
+  String get fallbackBaseUrlHint =>
+      'Alternative URL, used automatically when the base URL is unreachable — e.g. LAN IP at home and Tailscale URL on the go.';
+
+  @override
   String get apiKey => 'API Key';
 
   @override

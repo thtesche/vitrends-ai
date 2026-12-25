@@ -27,6 +27,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _activityController = TextEditingController();
   final _sleepController = TextEditingController();
   final _openaiUrlController = TextEditingController();
+  final _openaiFallbackUrlController = TextEditingController();
   final _openaiModelController = TextEditingController();
   final _openaiKeyController = TextEditingController();
 
@@ -69,6 +70,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _weightController.text = settingsAsync.value!.weight.toString();
         _dietaryPreference = settingsAsync.value!.dietaryPreference;
         _openaiUrlController.text = settingsAsync.value!.openaiBaseUrl ?? '';
+        _openaiFallbackUrlController.text =
+            settingsAsync.value!.openaiFallbackBaseUrl ?? '';
         _openaiModelController.text = settingsAsync.value!.openaiModel ?? '';
         _selectedModel = settingsAsync.value!.openaiModel;
         _openaiKeyController.text = settingsAsync.value!.openaiApiKey ?? '';
@@ -88,6 +91,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _heightController.dispose();
     _weightController.dispose();
     _openaiUrlController.dispose();
+    _openaiFallbackUrlController.dispose();
     _openaiModelController.dispose();
     _openaiKeyController.dispose();
     super.dispose();
@@ -215,6 +219,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       baseUrl: baseUrl,
       model: _openaiModelController.text.trim(),
       apiKey: apiKey,
+      fallbackBaseUrl: _openaiFallbackUrlController.text.trim(),
     );
 
     try {
@@ -350,6 +355,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           dietaryPreference: _dietaryPreference,
           activityLevel: _activityLevel,
           openaiBaseUrl: _openaiUrlController.text.trim(),
+          openaiFallbackBaseUrl: _openaiFallbackUrlController.text.trim(),
           openaiModel: _openaiModelController.text.trim(),
           openaiApiKey: _openaiKeyController.text.trim(),
         );
@@ -485,6 +491,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     controller: _openaiUrlController,
                     icon: Icons.link,
                     color: ViTrendsTheme.electricBlue,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTextField(
+                    title: AppLocalizations.of(context)!.fallbackBaseUrl,
+                    controller: _openaiFallbackUrlController,
+                    icon: Icons.link,
+                    color: ViTrendsTheme.electricBlue,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      AppLocalizations.of(context)!.fallbackBaseUrlHint,
+                      style: TextStyle(
+                        color: Theme.of(context).textTheme.bodySmall?.color,
+                        fontSize: 11,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   _buildModelField(),

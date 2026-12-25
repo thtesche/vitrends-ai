@@ -117,4 +117,72 @@ void main() {
       );
     });
   });
+
+  group('OpenAiChatService failover', () {
+    test('falls back to alternative URL on connection error', () async {
+      final attempted = <String>[];
+      final client = MockClient((request) async {
+        attempted.add(request.url.host);
+        if (request.url.host == 'dead.example.com') {
+          throw http.ClientException('connection refused');
+        }
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {'id': 'local-model'},
+            ],
+          }),
+          200,
+        );
+      });
+
+      final ids = await OpenAiChatService(
+        baseUrl: 'https://dead.example.com/v1',
+        model: 'm',
+        apiKey: 'k',
+        fallbackBaseUrl: 'https://alive.example.com/v1',
+      ).fetchModels(httpClient: client);
+
+      expect(ids, ['local-model']);
+      expect(attempted, ['dead.example.com', 'alive.example.com']);
+    });
+
+    test('retries both URLs and throws last connection error', () async {
+      final attempted = <String>[];
+      final client = MockClient((request) async {
+        attempted.add(request.url.host);
+        throw http.ClientException('unreachable');
+      });
+
+      await expectLater(
+        () => OpenAiChatService(
+          baseUrl: 'https://a.example.com/v1',
+          model: 'm',
+          apiKey: 'k',
+          fallbackBaseUrl: 'https://b.example.com/v1',
+        ).fetchModels(httpClient: client),
+        throwsA(isA<http.ClientException>()),
+      );
+      expect(attempted, ['a.example.com', 'b.example.com']);
+    });
+
+    test('does not fail over on API errors (server answered)', () async {
+      final attempted = <String>[];
+      final client = MockClient((request) async {
+        attempted.add(request.url.host);
+        return http.Response('unauthorized', 401);
+      });
+
+      await expectLater(
+        () => OpenAiChatService(
+          baseUrl: 'https://a.example.com/v1',
+          model: 'm',
+          apiKey: 'k',
+          fallbackBaseUrl: 'https://b.example.com/v1',
+        ).fetchModels(httpClient: client),
+        throwsA(isA<Exception>()),
+      );
+      expect(attempted, ['a.example.com']);
+    });
+  });
 }

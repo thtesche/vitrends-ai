@@ -36,6 +36,7 @@ class UserSettings {
   final ActivityLevel activityLevel;
 
   final String? openaiBaseUrl;
+  final String? openaiFallbackBaseUrl;
   final String? openaiModel;
 
   /// Never persisted in shared_preferences; loaded from secure storage.
@@ -51,6 +52,7 @@ class UserSettings {
     this.dietaryPreference = DietaryPreference.omnivore,
     this.activityLevel = ActivityLevel.moderatelyActive,
     this.openaiBaseUrl,
+    this.openaiFallbackBaseUrl,
     this.openaiModel,
     this.openaiApiKey,
   });
@@ -65,6 +67,7 @@ class UserSettings {
     DietaryPreference? dietaryPreference,
     ActivityLevel? activityLevel,
     String? openaiBaseUrl,
+    String? openaiFallbackBaseUrl,
     String? openaiModel,
     String? openaiApiKey,
   }) {
@@ -78,6 +81,8 @@ class UserSettings {
       dietaryPreference: dietaryPreference ?? this.dietaryPreference,
       activityLevel: activityLevel ?? this.activityLevel,
       openaiBaseUrl: openaiBaseUrl ?? this.openaiBaseUrl,
+      openaiFallbackBaseUrl:
+          openaiFallbackBaseUrl ?? this.openaiFallbackBaseUrl,
       openaiModel: openaiModel ?? this.openaiModel,
       openaiApiKey: openaiApiKey ?? this.openaiApiKey,
     );
@@ -94,6 +99,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
   static const _keyDiet = 'user_diet';
   static const _keyActivityLevel = 'user_activity_level';
   static const _keyOpenAiBaseUrl = 'openai_base_url';
+  static const _keyOpenAiFallbackBaseUrl = 'openai_fallback_base_url';
   static const _keyOpenAiModel = 'openai_model';
   static const _secureApiKey = 'openai_api_key';
 
@@ -128,6 +134,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
       dietaryPreference: dietPref,
       activityLevel: actLevel,
       openaiBaseUrl: prefs.getString(_keyOpenAiBaseUrl),
+      openaiFallbackBaseUrl: prefs.getString(_keyOpenAiFallbackBaseUrl),
       openaiModel: prefs.getString(_keyOpenAiModel),
       openaiApiKey: await readSecretOrNull(_secureStore, _secureApiKey),
     );
@@ -143,6 +150,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     DietaryPreference? dietaryPreference,
     ActivityLevel? activityLevel,
     String? openaiBaseUrl,
+    String? openaiFallbackBaseUrl,
     String? openaiModel,
     String? openaiApiKey,
   }) async {
@@ -162,6 +170,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     }
     if (openaiBaseUrl != null) {
       await prefs.setString(_keyOpenAiBaseUrl, openaiBaseUrl);
+    }
+    if (openaiFallbackBaseUrl != null) {
+      await prefs.setString(_keyOpenAiFallbackBaseUrl, openaiFallbackBaseUrl);
     }
     if (openaiModel != null) {
       await prefs.setString(_keyOpenAiModel, openaiModel);
@@ -187,6 +198,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
           dietaryPreference: dietaryPreference,
           activityLevel: activityLevel,
           openaiBaseUrl: openaiBaseUrl,
+          openaiFallbackBaseUrl: openaiFallbackBaseUrl,
           openaiModel: openaiModel,
           openaiApiKey: openaiApiKey,
         ),

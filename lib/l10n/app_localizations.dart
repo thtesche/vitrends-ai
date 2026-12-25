@@ -1049,6 +1049,18 @@ abstract class AppLocalizations {
   /// **'Base URL'**
   String get baseUrl;
 
+  /// No description provided for @fallbackBaseUrl.
+  ///
+  /// In de, this message translates to:
+  /// **'Fallback-Base-URL (optional)'**
+  String get fallbackBaseUrl;
+
+  /// No description provided for @fallbackBaseUrlHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Alternative URL, die automatisch verwendet wird, wenn die Base-URL nicht erreichbar ist – z. B. LAN-IP zu Hause und Tailscale-URL unterwegs.'**
+  String get fallbackBaseUrlHint;
+
   /// No description provided for @apiKey.
   ///
   /// In de, this message translates to:

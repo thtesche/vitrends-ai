@@ -399,6 +399,8 @@
   "aiConnectionTitle": "AI connection (OpenAI-compatible)",
   "aiConnectionDescription": "Any OpenAI-compatible service (OpenAI, OpenRouter, LM Studio, vLLM ...). The API key is stored securely on the device (Keychain/Keystore). Without configuration, AI features are not available.",
   "baseUrl": "Base URL",
+  "fallbackBaseUrl": "Fallback Base URL (optional)",
+  "fallbackBaseUrlHint": "Alternative URL, used automatically when the base URL is unreachable — e.g. LAN IP at home and Tailscale URL on the go.",
   "apiKey": "API Key",
   "model": "Model",
   "selectModel": "Select model",

@@ -22,7 +22,12 @@ final aiServiceProvider = Provider<AiService>((ref) {
       model.isNotEmpty &&
       apiKey != null &&
       apiKey.isNotEmpty) {
-    openai = OpenAiChatService(baseUrl: baseUrl, model: model, apiKey: apiKey);
+    openai = OpenAiChatService(
+      baseUrl: baseUrl,
+      model: model,
+      apiKey: apiKey,
+      fallbackBaseUrl: settings?.openaiFallbackBaseUrl?.trim(),
+    );
     ref.onDispose(openai.dispose);
   }
 
