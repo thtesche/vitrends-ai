@@ -16,6 +16,7 @@ import '../../core/providers/pending_scan_provider.dart';
 import '../../core/providers/sleep_provider.dart';
 import '../../core/providers/steps_provider.dart';
 import '../../core/providers/data_provenance.dart';
+import '../../core/services/health_settings_service.dart';
 
 import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 
@@ -572,9 +573,15 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
             ),
           ),
           TextButton(
-            onPressed: () => ref
-                .read(healthPermissionProvider.notifier)
-                .requestPermissions(),
+            onPressed: () async {
+              // Direkt in die Health-Connect-Einstellungen der App wechseln;
+              // nach Rückkehr Berechtigungen real nachprüfen.
+              await HealthSettingsService.openHealthConnectSettings();
+              if (!mounted) return;
+              await ref
+                  .read(healthPermissionProvider.notifier)
+                  .requestPermissions();
+            },
             child: Text(
               AppLocalizations.of(context)!.settings,
               style: const TextStyle(fontSize: 12),
