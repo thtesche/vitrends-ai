@@ -435,11 +435,20 @@ class LocalHealthDataSource implements HealthRepository {
     // BMR ändert sich kaum, wir suchen in den letzten 7 Tagen
     final start = now.subtract(const Duration(days: 7));
 
-    List<HealthDataPoint> data = await _health.getHealthDataFromTypes(
-      types: types,
-      startTime: start,
-      endTime: now,
-    );
+    List<HealthDataPoint> data;
+    try {
+      data = await _health.getHealthDataFromTypes(
+        types: types,
+        startTime: start,
+        endTime: now,
+      );
+    } on Object catch (e) {
+      // BMR ist optional: ohne Berechtigung/Daten einfach 0 zurückgeben,
+      // der Aufrufer nutzt dann den 1800-kcal-Fallback. Kein
+      // "Berechtigung fehlt"-Banner wegen eines optionalen Typs!
+      debugPrint('getLatestBMR übersprungen: $e');
+      return 0.0;
+    }
 
     data = Health().removeDuplicates(data);
     if (data.isEmpty) return 0.0;
