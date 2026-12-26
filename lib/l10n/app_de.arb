@@ -465,5 +465,10 @@
   "localAiModel": "Lokale KI ({model})",
   "diagnosticsSection": "Diagnose",
   "exportLogs": "Logs exportieren",
+  "dataBackupSection": "Datensicherung",
+  "exportBackup": "Exportieren",
+  "importBackup": "Importieren",
+  "backupImported": "{imported} Gerichte importiert ({total} gesamt)",
+  "backupFailed": "Backup fehlgeschlagen: {error}",
   "logsExportFailed": "Log-Export fehlgeschlagen: {message}"
 }

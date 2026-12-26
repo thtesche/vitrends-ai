@@ -1445,6 +1445,36 @@ abstract class AppLocalizations {
   /// **'Logs exportieren'**
   String get exportLogs;
 
+  /// No description provided for @dataBackupSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Datensicherung'**
+  String get dataBackupSection;
+
+  /// No description provided for @exportBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Exportieren'**
+  String get exportBackup;
+
+  /// No description provided for @importBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Importieren'**
+  String get importBackup;
+
+  /// No description provided for @backupImported.
+  ///
+  /// In de, this message translates to:
+  /// **'{imported} Gerichte importiert ({total} gesamt)'**
+  String backupImported(Object imported, Object total);
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup fehlgeschlagen: {error}'**
+  String backupFailed(Object error);
+
   /// No description provided for @logsExportFailed.
   ///
   /// In de, this message translates to:

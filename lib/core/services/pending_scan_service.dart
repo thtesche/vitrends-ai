@@ -4,11 +4,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
 import '../../data/datasources/favorite_dish_db.dart';
+import 'app_log_service.dart';
 
 class PendingScanService {
   final FavoriteDishDb _db = FavoriteDishDb();
 
-  Future<int> savePendingScan(String originalImagePath) async {
+  Future<PendingFoodScan> savePendingScan(String originalImagePath) async {
     // 1. Copy image to permanent local storage (to avoid temp file deletion)
     final appDir = await getApplicationDocumentsDirectory();
     final pendingDir = Directory(p.join(appDir.path, 'pending_scans'));
@@ -25,7 +26,36 @@ class PendingScanService {
     // 2. Insert into DB
     final scan = PendingFoodScan(imagePath: newPath, createdAt: DateTime.now());
 
-    return await _db.insertPendingScan(scan);
+    final id = await _db.insertPendingScan(scan);
+
+    AppLogService.instance.info(
+      'FoodScanner',
+      'Scan persistiert (id $id): $newPath',
+    );
+
+    return PendingFoodScan(
+      id: id,
+      imagePath: newPath,
+      createdAt: scan.createdAt,
+    );
+  }
+
+  /// Stellt sicher, dass ein Bild in dauerhaftem Speicher liegt und als
+  /// pending Scan in der DB erfasst ist, bevor die KI-Analyse startet.
+  /// So überlebt der Scan auch einen Prozess-Kill (Task weggewischt etc.).
+  /// Idempotent: wenn [imagePath] schon die persistierte Kopie ist, passiert nichts.
+  Future<PendingFoodScan?> persistScanIfNeeded(String imagePath) async {
+    final appDir = await getApplicationDocumentsDirectory();
+    final pendingDir = p.join(appDir.path, 'pending_scans');
+    if (p.dirname(imagePath) == pendingDir) {
+      return null; // liegt schon dauerhaft
+    }
+    try {
+      return await savePendingScan(imagePath);
+    } catch (e, st) {
+      AppLogService.instance.error('FoodScanner', e, st);
+      return null;
+    }
   }
 
   Future<List<PendingFoodScan>> getPendingScans() async {

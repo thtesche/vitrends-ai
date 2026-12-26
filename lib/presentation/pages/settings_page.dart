@@ -18,6 +18,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/samsung_health_import_service.dart';
 import '../../core/services/openai_chat_service.dart';
 import '../../core/services/app_log_service.dart';
+import '../../core/services/data_backup_service.dart';
+import '../../core/services/favorite_dish_service.dart';
+
+import 'package:file_picker/file_picker.dart';
 
 import 'package:share_plus/share_plus.dart';
 
@@ -230,6 +234,65 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         );
       }
     }
+  }
+
+  Future<void> _exportBackup() async {
+    try {
+      final file = await DataBackupService().exportBackup();
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], subject: 'ViTrends Backup'),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.redAccent,
+            content: Text(
+              AppLocalizations.of(context)!.backupFailed(e.toString()),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _importBackup() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+      final path = result.single.path;
+      if (path == null) return;
+
+      final imported = await DataBackupService().importBackup(path);
+      final total = await _backupCount();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: ViTrendsTheme.mintGreen,
+          content: Text(
+            AppLocalizations.of(context)!.backupImported(imported, total),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.redAccent,
+            content: Text(
+              AppLocalizations.of(context)!.backupFailed(e.toString()),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<int> _backupCount() async {
+    final dishes = await FavoriteDishService().getFavoriteDishes();
+    return dishes.length;
   }
 
   Future<void> _testOpenAiConnection() async {
@@ -621,6 +684,34 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                   const SizedBox(height: 16),
                   _buildActivityLevelDropdown(),
+                  const SizedBox(height: 32),
+                  _buildSectionHeader(
+                    AppLocalizations.of(context)!.dataBackupSection,
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _exportBackup,
+                          icon: const Icon(Icons.upload_file),
+                          label: Text(
+                            AppLocalizations.of(context)!.exportBackup,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _importBackup,
+                          icon: const Icon(Icons.download),
+                          label: Text(
+                            AppLocalizations.of(context)!.importBackup,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 32),
                   _buildSectionHeader(
                     AppLocalizations.of(context)!.diagnosticsSection,

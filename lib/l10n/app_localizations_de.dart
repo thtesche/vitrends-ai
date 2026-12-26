@@ -768,6 +768,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get exportLogs => 'Logs exportieren';
 
   @override
+  String get dataBackupSection => 'Datensicherung';
+
+  @override
+  String get exportBackup => 'Exportieren';
+
+  @override
+  String get importBackup => 'Importieren';
+
+  @override
+  String backupImported(Object imported, Object total) {
+    return '$imported Gerichte importiert ($total gesamt)';
+  }
+
+  @override
+  String backupFailed(Object error) {
+    return 'Backup fehlgeschlagen: $error';
+  }
+
+  @override
   String logsExportFailed(Object message) {
     return 'Log-Export fehlgeschlagen: $message';
   }

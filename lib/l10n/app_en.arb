@@ -465,5 +465,10 @@
   "localAiModel": "Local AI ({model})",
   "diagnosticsSection": "Diagnostics",
   "exportLogs": "Export logs",
+  "dataBackupSection": "Data backup",
+  "exportBackup": "Export",
+  "importBackup": "Import",
+  "backupImported": "Imported {imported} dishes ({total} total)",
+  "backupFailed": "Backup failed: {error}",
   "logsExportFailed": "Log export failed: {message}"
 }

@@ -63,10 +63,28 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     _activeCreatedAt = widget.createdAt;
 
     if (_currentImagePath != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _analyzeImage();
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        // Vor der Analyse persistieren, damit der Scan einen Prozess-
+        // Kill überlebt (Task weggewischt, Samsung-Freezer etc.).
+        await _persistActiveScan();
+        if (mounted) _analyzeImage();
       });
     }
+  }
+
+  /// Bild in dauerhaften Speicher kopieren und als Pending-Scan erfassen,
+  /// falls dies noch nicht passiert ist. Setzt die aktiven Scan-Felder,
+  /// damit Speichern/Abbrochen den Eintrag sauber aufräumen.
+  Future<void> _persistActiveScan() async {
+    if (_currentImagePath == null || _activePendingScanId != null) return;
+    final service = ref.read(pendingScanServiceProvider);
+    final scan = await service.persistScanIfNeeded(_currentImagePath!);
+    if (scan == null || !mounted) return;
+    setState(() {
+      _activePendingScanId = scan.id;
+      _activeCreatedAt = scan.createdAt;
+      _currentImagePath = scan.imagePath;
+    });
   }
 
   Future<void> _takePhoto() async {
@@ -85,10 +103,23 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
     }
     if (image != null) {
       if (!mounted) return;
+      // Vorherigen (nun ersetzen) Pending-Eintrag aufräumen.
+      if (_activePendingScanId != null) {
+        final service = ref.read(pendingScanServiceProvider);
+        await service.deletePendingScan(
+          PendingFoodScan(
+            id: _activePendingScanId,
+            imagePath: _currentImagePath!,
+            createdAt: _activeCreatedAt ?? DateTime.now(),
+          ),
+        );
+      }
       setState(() {
         _analysisCancelToken?.cancel();
         _analysisCancelToken = null;
         _currentImagePath = image!.path;
+        _activePendingScanId = null;
+        _activeCreatedAt = null;
         _analysisResult = null;
         _errorMessage = null;
       });
@@ -97,6 +128,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         'FoodScanner',
         'Foto aufgenommen: ${image.path}',
       );
+      await _persistActiveScan();
       _analyzeImage();
     }
   }
