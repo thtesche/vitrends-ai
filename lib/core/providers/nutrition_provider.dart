@@ -7,6 +7,7 @@ import 'heart_rate_provider.dart';
 import 'health_permission_provider.dart';
 import 'data_provenance.dart';
 import '../services/cancel_token.dart';
+import '../services/app_log_service.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -228,13 +229,21 @@ final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
     return 'Nicht genug Daten für Analyse.';
   }
 
+  // Nur die letzten N erfassten Tage werten: alte, unvollständige Tage
+  // (z. B. Test-Scans vor dem eigentlichen Loggen) dürfen den Durchschnitt
+  // nicht dauerhaft verzerren.
+  const insightDays = 3;
+  final recentDays = fullDaysData.length > insightDays
+      ? fullDaysData.sublist(fullDaysData.length - insightDays)
+      : fullDaysData;
+
   double totalKcal = 0;
   double totalProtein = 0;
   double totalCarbs = 0;
   double totalFat = 0;
   double totalMagnesium = 0;
 
-  for (final day in fullDaysData) {
+  for (final day in recentDays) {
     totalKcal += day.kcal;
     totalProtein += day.protein;
     totalCarbs += day.carbs;
@@ -242,7 +251,11 @@ final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
     totalMagnesium += day.magnesium;
   }
 
-  final days = fullDaysData.length;
+  final days = recentDays.length;
+  AppLogService.instance.info(
+    'NutritionInsight',
+    'Pro Tag: ${fullDaysData.map((d) => '${d.date.toLocal().toString().substring(0, 10)}=${d.kcal.toStringAsFixed(0)}').join(', ')}',
+  );
   final avgKcal = totalKcal / days;
   final avgProtein = totalProtein / days;
   final avgCarbs = totalCarbs / days;
@@ -258,18 +271,25 @@ final nutritionAiInsightProvider = FutureProvider.autoDispose<String?>((
   final avgTarget =
       fullDaysTargets.reduce((a, b) => a + b) / fullDaysTargets.length;
 
+  AppLogService.instance.info(
+    'NutritionInsight',
+    'Prompt-Werte: $days/${fullDaysData.length} Tage, Ø ${avgKcal.toStringAsFixed(0)} kcal '
+        'vs. Ziel Ø ${avgTarget.toStringAsFixed(0)} kcal | Protein ${avgProtein.toStringAsFixed(0)}g | '
+        'Kohlenhydrate ${avgCarbs.toStringAsFixed(0)}g | Fett ${avgFat.toStringAsFixed(0)}g',
+  );
+
   final prompt = _aiLanguage() == 'English'
       ? '''
 You are a personal AI health assistant named ViTrends.
-Analyze the nutrition data (last 13 full days, excluding today) of a user and give a short, motivating insight.
+Analyze the nutrition data (last $days days with logged data, excluding today) of a user and give a short, motivating insight.
 
 User context:
-- Calorie goal (avg 13 days): ${avgTarget.toStringAsFixed(0)} kcal
-- Average calories (13 days): ${avgKcal.toStringAsFixed(0)} kcal
-- Average protein (13 days): ${avgProtein.toStringAsFixed(0)} g
-- Average carbs (13 days): ${avgCarbs.toStringAsFixed(0)} g
-- Average fat (13 days): ${avgFat.toStringAsFixed(0)} g
-- Average magnesium (13 days): ${avgMagnesium.toStringAsFixed(0)} mg
+- Calorie goal (avg): ${avgTarget.toStringAsFixed(0)} kcal
+- Average calories ($days days): ${avgKcal.toStringAsFixed(0)} kcal
+- Average protein ($days days): ${avgProtein.toStringAsFixed(0)} g
+- Average carbs ($days days): ${avgCarbs.toStringAsFixed(0)} g
+- Average fat ($days days): ${avgFat.toStringAsFixed(0)} g
+- Average magnesium ($days days): ${avgMagnesium.toStringAsFixed(0)} mg
 
 Task:
 Give ONE single, short, motivating or informative sentence (max 15 words) analysing or commenting on these values.
@@ -277,15 +297,15 @@ Respond with the bare text only (no Markdown, no emojis at the start).
 '''
       : '''
 Du bist ein persönlicher KI-Gesundheitsassistent namens ViTrends.
-Analysiere die Ernährungsdaten (letzte 13 volle Tage, ohne heute) eines Nutzers und gib einen kurzen, motivierenden Insight.
+Analysiere die Ernährungsdaten (die letzten $days Tage mit erfassten Daten, ohne heute) eines Nutzers und gib einen kurzen, motivierenden Insight.
 
 Nutzer-Kontext:
-- Kalorien-Ziel (ø 13 Tage): ${avgTarget.toStringAsFixed(0)} kcal
-- Durchschnittl. Kalorien (13 Tage): ${avgKcal.toStringAsFixed(0)} kcal
-- Durchschnittl. Protein (13 Tage): ${avgProtein.toStringAsFixed(0)} g
-- Durchschnittl. Kohlenhydrate (13 Tage): ${avgCarbs.toStringAsFixed(0)} g
-- Durchschnittl. Fett (13 Tage): ${avgFat.toStringAsFixed(0)} g
-- Durchschnittl. Magnesium (13 Tage): ${avgMagnesium.toStringAsFixed(0)} mg
+- Kalorien-Ziel (ø): ${avgTarget.toStringAsFixed(0)} kcal
+- Durchschnittl. Kalorien ($days Tage): ${avgKcal.toStringAsFixed(0)} kcal
+- Durchschnittl. Protein ($days Tage): ${avgProtein.toStringAsFixed(0)} g
+- Durchschnittl. Kohlenhydrate ($days Tage): ${avgCarbs.toStringAsFixed(0)} g
+- Durchschnittl. Fett ($days Tage): ${avgFat.toStringAsFixed(0)} g
+- Durchschnittl. Magnesium ($days Tage): ${avgMagnesium.toStringAsFixed(0)} mg
 
 Aufgabe:
 Bitte gib mir EINEN EINZIGEN, kurzen, motivierenden oder informativen Satz (max. 15 Wörter), der diese Werte analysiert oder kommentiert.
