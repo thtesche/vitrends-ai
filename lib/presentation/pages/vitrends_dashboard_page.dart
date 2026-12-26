@@ -28,7 +28,8 @@ class ViTrendsDashboardPage extends ConsumerStatefulWidget {
       _ViTrendsDashboardPageState();
 }
 
-class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
+class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage>
+    with WidgetsBindingObserver {
   final List<String> _cardIds = [
     'heart_rate',
     'activity',
@@ -41,7 +42,24 @@ class _ViTrendsDashboardPageState extends ConsumerState<ViTrendsDashboardPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // In a real app, we might load the saved order from SharedPreferences here
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Self-Healing: Nach einem Wechsel zurück in die App (z. B. Gewähren in
+    // den Health-Connect-Einstellungen) Berechtigungen neu prüfen, damit ein
+    // veraltetes "Berechtigung fehlt"-Flag verschwindet.
+    if (state == AppLifecycleState.resumed) {
+      ref.read(healthPermissionProvider.notifier).checkPermissions();
+    }
   }
 
   @override

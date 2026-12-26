@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 
 import 'heart_rate_provider.dart';
+import '../services/app_log_service.dart';
 
 enum HealthPermissionStatus {
   undetermined,
@@ -59,7 +60,13 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
     try {
       final hasPermissions = await health.hasPermissions(_coreTypes);
       if (hasPermissions == true) {
-        state = state.copyWith(status: HealthPermissionStatus.granted);
+        // Erfolg heißt: Lesen ist freigegeben. Ein früher per
+        // SecurityException gesetztes "Andere Apps"-Flag ist damit hinfällig
+        // (Self-Healing nach granting in den Einstellungen).
+        state = state.copyWith(
+          status: HealthPermissionStatus.granted,
+          canReadOtherApps: true,
+        );
         // Ask for history access once (no-op if already authorized).
         await _requestHistoryAccess();
       } else if (state.status == HealthPermissionStatus.undetermined) {
@@ -152,6 +159,14 @@ class HealthPermissionNotifier extends Notifier<HealthPermissionState> {
 
   void setOtherAppsAccess(bool granted) {
     if (state.canReadOtherApps != granted) {
+      if (!granted) {
+        AppLogService.instance.warning(
+          'HealthPermission',
+          'Lesezugriff verweigert (SecurityException) – '
+              '"Berechtigung fehlt (Andere Apps)" wird angezeigt. '
+              'Status: ${state.status}',
+        );
+      }
       state = state.copyWith(canReadOtherApps: granted);
     }
   }
