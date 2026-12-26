@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'cancel_token.dart';
+import 'app_log_service.dart';
 
 /// Generic OpenAI-compatible chat completions client.
 ///
@@ -79,6 +80,11 @@ class OpenAiChatService {
       } on Object catch (e) {
         if (!_isConnectionError(e)) rethrow;
         lastError = e;
+        AppLogService.instance.warning(
+          'OpenAiChatService',
+          '$url nicht erreichbar (${e.runtimeType}: $e) – '
+              'nächsten Kandidaten versuchen.',
+        );
         debugPrint(
           'OpenAiChatService: $url nicht erreichbar '
           '(${e.runtimeType}), nächste Kandidaten versuchen.',
@@ -166,6 +172,10 @@ class OpenAiChatService {
         );
         return content;
       } on TimeoutException {
+        AppLogService.instance.warning(
+          'OpenAiChatService',
+          'Timeout nach 120s – Modell hat nicht geantwortet.',
+        );
         throw Exception(
           'Zeitüberschreitung: Das Modell hat zu lange geantwortet.',
         );

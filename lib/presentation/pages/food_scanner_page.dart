@@ -126,20 +126,23 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
       debugPrint('FoodScanner: Calling AI service...');
       AppLogService.instance.info('FoodScanner', 'KI-Analyse gestartet');
       final aiService = ref.read(aiServiceProvider);
-      final result = await aiService.analyzeFoodImage(
-        _currentImagePath!,
-        dietaryPreference: dietaryPref,
-        additionalContext: extraInfo,
-        previousResultName: previousResultName,
-        cancelToken: _analysisCancelToken,
-        onThinking: (text) {
-          if (mounted) {
-            setState(() {
-              _thinkingText = text;
-            });
-          }
-        },
-      );
+      final result = await aiService
+          .analyzeFoodImage(
+            _currentImagePath!,
+            dietaryPreference: dietaryPref,
+            additionalContext: extraInfo,
+            previousResultName: previousResultName,
+            cancelToken: _analysisCancelToken,
+            onThinking: (text) {
+              if (mounted) {
+                setState(() {
+                  _thinkingText = text;
+                });
+              }
+            },
+          )
+          // Harte Obergrenze: damit ein Hänger nie wieder unbemerkt bleibt.
+          .timeout(const Duration(seconds: 180));
 
       debugPrint(
         'FoodScanner: AI service returned successfully. result is null? ${result == null}',
@@ -177,6 +180,7 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
         return;
       }
       debugPrint('FoodScanner: Exception caught in _analyzeImage: $e\n$st');
+      AppLogService.instance.error('FoodScanner', e, st);
       AppLogService.instance.recordScanFailure(
         stage: 'analysis_exception',
         imagePath: _currentImagePath,
@@ -925,25 +929,31 @@ class _FoodScannerPageState extends ConsumerState<FoodScannerPage> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              SwitchListTile(
-                                value: _saveAsFavoriteDish,
-                                onChanged: (val) {
-                                  setState(() {
-                                    _saveAsFavoriteDish = val;
-                                  });
-                                },
-                                title: Text(
-                                  AppLocalizations.of(context)!.saveAsFavorite,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                              Material(
+                                type: MaterialType.transparency,
+                                color: Theme.of(context)
+                                    .scaffoldBackgroundColor,
+                                child: SwitchListTile(
+                                  value: _saveAsFavoriteDish,
+                                  onChanged: (val) {
+                                    setState(() {
+                                      _saveAsFavoriteDish = val;
+                                    });
+                                  },
+                                  title: Text(
+                                    AppLocalizations.of(context)!
+                                        .saveAsFavorite,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
+                                  activeThumbColor: ViTrendsTheme.electricBlue,
+                                  activeTrackColor: ViTrendsTheme.electricBlue
+                                      .withValues(alpha: 0.5),
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                 ),
-                                activeThumbColor: ViTrendsTheme.electricBlue,
-                                activeTrackColor: ViTrendsTheme.electricBlue
-                                    .withValues(alpha: 0.5),
-                                controlAffinity:
-                                    ListTileControlAffinity.trailing,
                               ),
                               Padding(
                                 padding: const EdgeInsets.only(

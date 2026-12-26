@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'cancel_token.dart';
+import 'app_log_service.dart';
 import 'openai_chat_service.dart';
 
 import 'dart:convert';
@@ -33,15 +34,36 @@ class AiService {
   // This prevents overload during parallel calls (e.g., from Dashboard + Cardio).
   Future<void>? _lock;
 
+  /// Wie lange ein wartender Request maximal auf die [_lock] wartet, bevor er
+  /// mit einer deutlichen Fehlermeldung abbricht. Verhindert, dass ein einziger
+  /// hängender Task alle folgenden Scans ewig blockiert.
+  static const maxLockWait = Duration(seconds: 30);
+
   Future<T> _synchronized<T>(
     Future<T> Function() action, [
     CancelToken? cancelToken,
   ]) async {
+    final waitStopwatch = Stopwatch()..start();
     while (_lock != null) {
       if (cancelToken?.isCancelled ?? false) {
         throw OperationCancelledException();
       }
-      await _lock;
+      if (waitStopwatch.elapsed > maxLockWait) {
+        AppLogService.instance.error(
+          'AiService',
+          'Timeout: Warten auf AI-Lock dauerte ${waitStopwatch.elapsed}ms '
+              '(vorheriger Task hängt vermutlich).',
+        );
+        throw Exception(
+          'Ein anderer KI-Auftrag hängt (Lock-Warten > ${maxLockWait.inSeconds}s).',
+        );
+      }
+      // Kurze Pause statt busy-await, damit Cancel-Tokens schnell wirken.
+      final currentLock = _lock;
+      if (currentLock != null) {
+        await currentLock.catchError((_) {});
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 200));
     }
 
     if (cancelToken?.isCancelled ?? false) {
@@ -152,6 +174,10 @@ class AiService {
       final openai = _requireOpenai;
       try {
         debugPrint('Versuche Bildanalyse mit OpenAI-kompatiblem Client...');
+        AppLogService.instance.info(
+          'AiService',
+          'Bildanalyse: Request wird gesendet (${bytes.length} Bytes).',
+        );
         final base64Image = base64Encode(bytes);
         final responseText = await openai.chat(
           messages: [
@@ -168,6 +194,11 @@ class AiService {
           ],
           responseMimeType: 'application/json',
           cancelToken: cancelToken,
+        );
+        AppLogService.instance.info(
+          'AiService',
+          'Bildanalyse: Antwort in ${stopwatch.elapsedMilliseconds}ms '
+              'erhalten.',
         );
         return _parseNutritionResult(
           responseText,
