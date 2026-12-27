@@ -781,6 +781,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String backupExportedToDownloads(Object fileName) {
+    return 'Saved to Downloads: $fileName';
+  }
+
+  @override
   String backupFailed(Object error) {
     return 'Backup failed: $error';
   }

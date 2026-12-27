@@ -47,6 +47,42 @@ class MainActivity : FlutterFragmentActivity() {
                     )
                     result.success("app_details")
                 }
+                "saveToDownloads" -> {
+                    // Datei (temp-Pfad) per MediaStore in
+                    // Downloads/ViTrends kopieren – keine Berechtigung nötig.
+                    val path = call.argument<String>("path")
+                    if (path == null) {
+                        result.error("invalid", "path fehlt", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val values = android.content.ContentValues().apply {
+                            put(
+                                android.provider.MediaStore.MediaColumns.DISPLAY_NAME,
+                                java.io.File(path).name,
+                            )
+                            put(
+                                android.provider.MediaStore.MediaColumns.MIME_TYPE,
+                                call.argument<String>("mimeType")
+                                    ?: "application/octet-stream",
+                            )
+                            put(
+                                android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                                "Download/ViTrends",
+                            )
+                        }
+                        val uri = contentResolver.insert(
+                            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            values,
+                        ) ?: throw java.io.IOException("MediaStore insert fehlgeschlagen")
+                        contentResolver.openOutputStream(uri)?.use { out ->
+                            java.io.File(path).inputStream().use { it.copyTo(out) }
+                        } ?: throw java.io.IOException("OutputStream null")
+                        result.success(uri.toString())
+                    } catch (e: Exception) {
+                        result.error("save_failed", e.message, null)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

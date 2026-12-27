@@ -469,6 +469,7 @@
   "exportBackup": "Exportieren",
   "importBackup": "Importieren",
   "backupImported": "{imported} Gerichte importiert ({total} gesamt)",
+  "backupExportedToDownloads": "In Downloads gespeichert: {fileName}",
   "backupFailed": "Backup fehlgeschlagen: {error}",
   "logsExportFailed": "Log-Export fehlgeschlagen: {message}"
 }

@@ -1469,6 +1469,12 @@ abstract class AppLocalizations {
   /// **'{imported} Gerichte importiert ({total} gesamt)'**
   String backupImported(Object imported, Object total);
 
+  /// No description provided for @backupExportedToDownloads.
+  ///
+  /// In de, this message translates to:
+  /// **'In Downloads gespeichert: {fileName}'**
+  String backupExportedToDownloads(Object fileName);
+
   /// No description provided for @backupFailed.
   ///
   /// In de, this message translates to:

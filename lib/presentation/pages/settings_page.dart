@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -239,9 +240,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> _exportBackup() async {
     try {
       final file = await DataBackupService().exportBackup();
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path)], subject: 'ViTrends Backup'),
-      );
+      if (Platform.isAndroid) {
+        // Direkt in den öffentlichen Downloads-Ordner legen – kein
+        // Share-Sheet nötig, Datei ist per Dateimanager/Kabel greifbar.
+        final path = await DataBackupService.saveToPublicDownloads(file);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: ViTrendsTheme.mintGreen,
+            content: Text(
+              AppLocalizations.of(context)!
+                  .backupExportedToDownloads(p.basename(path)),
+            ),
+          ),
+        );
+      } else {
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(file.path)], subject: 'ViTrends Backup'),
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

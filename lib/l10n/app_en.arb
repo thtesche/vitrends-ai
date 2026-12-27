@@ -469,6 +469,7 @@
   "exportBackup": "Export",
   "importBackup": "Import",
   "backupImported": "Imported {imported} dishes ({total} total)",
+  "backupExportedToDownloads": "Saved to Downloads: {fileName}",
   "backupFailed": "Backup failed: {error}",
   "logsExportFailed": "Log export failed: {message}"
 }

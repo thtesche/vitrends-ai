@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
@@ -48,6 +49,26 @@ class DataBackupService {
     final file = File(p.join(dir.path, 'vitrends_backup_$stamp.json'));
     await file.writeAsString(jsonEncode(payload));
     return file;
+  }
+
+  static const MethodChannel _downloadsChannel = MethodChannel(
+    'vitrends_ai/health_settings',
+  );
+
+  /// Kopiert eine Datei in den öffentlichen Downloads-Ordner
+  /// (Downloads/ViTrends, Android MediaStore – keine Berechtigung nötig)
+  /// und gibt den Speicherort zurück. Auf anderen Plattformen wird die
+  /// Datei unverändert zurückgegeben.
+  static Future<String> saveToPublicDownloads(File file) async {
+    if (!Platform.isAndroid) return file.path;
+    final uri = await _downloadsChannel.invokeMethod<String>(
+      'saveToDownloads',
+      {'path': file.path},
+    );
+    if (uri == null) {
+      throw const FileSystemException('Speichern in Downloads fehlgeschlagen');
+    }
+    return 'Downloads/ViTrends/${p.basename(file.path)}';
   }
 
   /// Importiert ein Export-Backup. Dish-Namen werden gegen existing

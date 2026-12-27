@@ -782,6 +782,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String backupExportedToDownloads(Object fileName) {
+    return 'In Downloads gespeichert: $fileName';
+  }
+
+  @override
   String backupFailed(Object error) {
     return 'Backup fehlgeschlagen: $error';
   }
