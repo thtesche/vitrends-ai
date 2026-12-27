@@ -22,6 +22,13 @@ Instead of a static calorie goal, the app dynamically calculates the actual **da
 * **Thermic Effect of Food (TEF)**: A 10% surcharge for digestion.
 * **Protein ideal line**: Dynamic daily minimum based on body weight and physical activity.
 
+### 🍏 Favorites Backup (Export / Import)
+* Favorites (incl. photos) can be exported as a single JSON file – on Android straight into the **Downloads/ViTrends** folder – and imported again after a reinstall or app switch.
+* Import skips dishes that already exist (deduplication by name), so importing the same backup twice is safe.
+
+### 🧭 App Sections
+The dashboard is the **Start** tab of a bottom navigation with **Food / Cardio / Sleep** sections (content in progress). Settings stay in the top-right corner.
+
 ### 🧪 Micronutrient Tracking
 * Tracks **Magnesium** (and other micronutrients) via the food scan AI and manual logging.
 * Displays a **30-day Magnesium chart** with a dynamic daily target on the nutrition detail page.
