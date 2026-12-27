@@ -1481,6 +1481,30 @@ abstract class AppLocalizations {
   /// **'Backup fehlgeschlagen: {error}'**
   String backupFailed(Object error);
 
+  /// No description provided for @tabStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Start'**
+  String get tabStart;
+
+  /// No description provided for @tabEssen.
+  ///
+  /// In de, this message translates to:
+  /// **'Essen'**
+  String get tabEssen;
+
+  /// No description provided for @tabKardio.
+  ///
+  /// In de, this message translates to:
+  /// **'Kardio'**
+  String get tabKardio;
+
+  /// No description provided for @tabSchlaf.
+  ///
+  /// In de, this message translates to:
+  /// **'Schlaf'**
+  String get tabSchlaf;
+
   /// No description provided for @logsExportFailed.
   ///
   /// In de, this message translates to:

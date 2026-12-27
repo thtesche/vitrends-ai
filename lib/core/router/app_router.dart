@@ -1,6 +1,9 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../presentation/pages/vitrends_dashboard_page.dart';
+import '../../presentation/pages/placeholder_section_page.dart';
+import '../../presentation/widgets/main_shell.dart';
 import '../../presentation/pages/details/cardio_details_page.dart';
 import '../../presentation/pages/details/sleep_details_page.dart';
 import '../../presentation/pages/details/nutrition_details_page.dart';
@@ -12,9 +15,53 @@ import '../../presentation/pages/favorites_page.dart';
 final appRouter = GoRouter(
   initialLocation: '/',
   routes: [
-    GoRoute(
-      path: '/',
-      builder: (context, state) => const ViTrendsDashboardPage(),
+    // Bottom-Navigation: Start / Essen / Kardio / Schlaf
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          MainShell(shell: navigationShell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => const ViTrendsDashboardPage(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/essen',
+              builder: (context, state) => const PlaceholderSectionPage(
+                icon: Icons.restaurant,
+                label: 'Essen',
+              ),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/kardio',
+              builder: (context, state) => const PlaceholderSectionPage(
+                icon: Icons.favorite,
+                label: 'Kardio',
+              ),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/schlaf',
+              builder: (context, state) => const PlaceholderSectionPage(
+                icon: Icons.bedtime,
+                label: 'Schlaf',
+              ),
+            ),
+          ],
+        ),
+      ],
     ),
     GoRoute(
       path: '/cardio',

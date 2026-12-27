@@ -471,5 +471,9 @@
   "backupImported": "{imported} Gerichte importiert ({total} gesamt)",
   "backupExportedToDownloads": "In Downloads gespeichert: {fileName}",
   "backupFailed": "Backup fehlgeschlagen: {error}",
+  "tabStart": "Start",
+  "tabEssen": "Essen",
+  "tabKardio": "Kardio",
+  "tabSchlaf": "Schlaf",
   "logsExportFailed": "Log-Export fehlgeschlagen: {message}"
 }

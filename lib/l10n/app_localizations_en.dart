@@ -791,6 +791,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get tabStart => 'Start';
+
+  @override
+  String get tabEssen => 'Food';
+
+  @override
+  String get tabKardio => 'Cardio';
+
+  @override
+  String get tabSchlaf => 'Sleep';
+
+  @override
   String logsExportFailed(Object message) {
     return 'Log export failed: $message';
   }
