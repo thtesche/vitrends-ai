@@ -64,14 +64,19 @@ jobs:
         run: |
           flutter build appbundle --release
           flutter build apk --release
+          # Assets mit Project-Name benennen, damit sie im Release eindeutig sind.
+          mv build/app/outputs/bundle/release/app-release.aab \
+             build/app/outputs/bundle/release/vitrends-ai-${{ steps.version.outputs.version }}-${{ github.run_number }}.aab
+          mv build/app/outputs/flutter-apk/app-release.apk \
+             build/app/outputs/flutter-apk/vitrends-ai-${{ steps.version.outputs.version }}-${{ github.run_number }}.apk
 
       - name: Upload AAB and APK
         uses: actions/upload-artifact@v4
         with:
           name: vitrends-release-${{ steps.version.outputs.version }}-${{ github.run_number }}
           path: |
-            build/app/outputs/bundle/release/app-release.aab
-            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/*.aab
+            build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
       - name: Create GitHub Release
@@ -81,8 +86,8 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: VITrends AI ${{ github.ref_name }}
           files: |
-            build/app/outputs/bundle/release/app-release.aab
-            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/*.aab
+            build/app/outputs/flutter-apk/*.apk
           generate_release_notes: true
 
       - name: Cleanup signing files
