@@ -8,7 +8,7 @@ on:
 
 jobs:
   release:
-    name: Build signed release AAB
+    name: Build signed release AAB + APK
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -60,14 +60,18 @@ jobs:
           storeFile=${RUNNER_TEMP}/release.jks
           EOF
 
-      - name: Build release AAB
-        run: flutter build appbundle --release
+      - name: Build release AAB and APK
+        run: |
+          flutter build appbundle --release
+          flutter build apk --release
 
-      - name: Upload AAB
+      - name: Upload AAB and APK
         uses: actions/upload-artifact@v4
         with:
           name: vitrends-release-${{ steps.version.outputs.version }}-${{ github.run_number }}
-          path: build/app/outputs/bundle/release/app-release.aab
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
       - name: Create GitHub Release
@@ -76,7 +80,9 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: VITrends AI ${{ github.ref_name }}
-          files: build/app/outputs/bundle/release/app-release.aab
+          files: |
+            build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/flutter-apk/app-release.apk
           generate_release_notes: true
 
       - name: Cleanup signing files
