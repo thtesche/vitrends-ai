@@ -12,6 +12,14 @@ import 'dart:io';
 import '../../domain/models/nutrition_result.dart';
 import '../providers/settings_provider.dart';
 
+/// App-Zielsprache (folgernde App-Locale), unabhaengig vom Geraete-Locale
+/// nicht immer identisch; fuer lokalisierte Mahlzeiten-Namen im Scan-Prompt.
+String _aiLanguageName() {
+  final locales = PlatformDispatcher.instance.locales;
+  final code = locales.isNotEmpty ? locales.first.languageCode : 'de';
+  return code == 'de' ? 'German' : 'English';
+}
+
 class AiService {
   final OpenAiChatService? _openai;
 
@@ -129,8 +137,14 @@ class AiService {
 
       final prompt =
           '''
+      *** LANGUAGE RULE (STRICT, HIGHEST PRIORITY) ***
+      The value of the "name" field MUST be written in $_aiLanguageName - NO English, except for proper nouns (brand names, dish names that are officially English like "Caesar Salad").
+      Correct: "Currywurst mit Brot". Wrong: "Currywurst with bread".
+      This applies ONLY to "name". ALL JSON keys stay exactly as specified below (English camelCase) and all numeric values stay plain numbers. Do not translate keys, units or numbers.
+      *** END LANGUAGE RULE ***
+
       Analyze this image of food or drink. Identify the item and estimate its nutritional value per serving.
-      
+
       $preferenceText
       $contextText
 

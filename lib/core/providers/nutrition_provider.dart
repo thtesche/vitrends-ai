@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/daily_nutrition.dart';
+import '../utils/energy_target.dart';
 import 'ai_provider.dart';
+import 'body_provider.dart';
 import 'settings_provider.dart';
 import 'heart_rate_provider.dart';
 import 'health_permission_provider.dart';
@@ -38,6 +40,38 @@ final nutritionProvider = FutureProvider<List<DailyNutrition>>((ref) async {
   }
 });
 
+/// Grundumsatz ermitteln: Mifflin-St Jeor aus Profil (Geschlecht, Groesse,
+/// Alter) + liveem Gewicht. Faellt Geschlecht oder Gewicht weg, greift der
+/// bisherige Pfad (Health-Connect-BMR, sonst 1800er-Fallback).
+Future<double> _resolveBmr(Ref ref, UserSettings settings) async {
+  // future awaiten statt watch: vermeidet Rebuild-Loops; das Tagesziel
+  // wird bei Pull-to-Refresh/Profilaenderung ohnehin neu invalidiert.
+  double? liveWeight;
+  try {
+    final weightResult = await ref.read(bodyWeightProvider.future);
+    if (weightResult.data.isNotEmpty) {
+      liveWeight = weightResult.data.last;
+    }
+  } catch (_) {
+    liveWeight = null;
+  }
+
+  if (settings.gender != null && liveWeight != null && liveWeight > 0) {
+    final age = DateTime.now().year - settings.birthYear;
+    return mifflinStJeorBmr(
+      weightKg: liveWeight,
+      heightCm: settings.height * 100,
+      ageYears: age,
+      gender: settings.gender!,
+    );
+  }
+
+  final healthSource = ref.watch(healthDataSourceProvider);
+  double bmr = await healthSource.getLatestBMR();
+  if (bmr <= 0) bmr = 1800.0; // Fallback
+  return bmr;
+}
+
 final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
   final permissionState = ref.watch(healthPermissionProvider);
   if (permissionState.status == HealthPermissionStatus.denied) {
@@ -52,15 +86,16 @@ final dailyEnergyTargetProvider = FutureProvider<double>((ref) async {
 
     final settings = await settingsFuture;
 
-    double bmr = await healthSource.getLatestBMR();
-    if (bmr <= 0) bmr = 1800.0; // Fallback
+    double bmr = await _resolveBmr(ref, settings);
     double activeEnergy = await healthSource.getActiveEnergyBurnedToday();
 
     // Baseline active energy from user's general activity level setting
     double baseActive = bmr * (settings.activityLevel.multiplier - 1.0);
 
     // Use real HealthConnect tracking, but fallback to baseActive if data is missing (0)
-    double usedActiveEnergy = activeEnergy > 0 ? activeEnergy : baseActive;
+    double usedActiveEnergy = activeEnergy > baseActive
+        ? activeEnergy
+        : baseActive;
 
     double tef =
         (bmr + usedActiveEnergy) * 0.10; // Thermic Effect of Food (10%)
@@ -98,8 +133,7 @@ final historicalEnergyTargetsProvider =
 
         final settings = await settingsFuture;
 
-        double bmr = await healthSource.getLatestBMR();
-        if (bmr <= 0) bmr = 1800.0; // Fallback
+        double bmr = await _resolveBmr(ref, settings);
 
         final now = DateTime.now();
         final end = DateTime(now.year, now.month, now.day, 23, 59, 59);
@@ -123,7 +157,7 @@ final historicalEnergyTargetsProvider =
         List<double> targets = [];
         for (final date in sortedDates) {
           double activeEnergy = historicalActive[date] ?? 0.0;
-          double usedActiveEnergy = activeEnergy > 0
+          double usedActiveEnergy = activeEnergy > baseActive
               ? activeEnergy
               : baseActive;
           double tef = (bmr + usedActiveEnergy) * 0.10;

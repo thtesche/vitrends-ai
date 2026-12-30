@@ -50,6 +50,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _weightController = TextEditingController();
 
   DietaryPreference _dietaryPreference = DietaryPreference.omnivore;
+  Gender? _gender;
 
   bool _isSyncing = false;
   bool _isApiKeyObscured = true;
@@ -80,6 +81,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _heightController.text = settingsAsync.value!.height.toStringAsFixed(2);
         _weightController.text = settingsAsync.value!.weight.toString();
         _dietaryPreference = settingsAsync.value!.dietaryPreference;
+        _gender = settingsAsync.value!.gender;
         _openaiUrlController.text = settingsAsync.value!.openaiBaseUrl ?? '';
         _openaiFallbackUrlController.text =
             settingsAsync.value!.openaiFallbackBaseUrl ?? '';
@@ -467,6 +469,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           weight: weight,
           dietaryPreference: _dietaryPreference,
           activityLevel: _activityLevel,
+          gender: _gender,
           openaiBaseUrl: _openaiUrlController.text.trim(),
           openaiFallbackBaseUrl: _openaiFallbackUrlController.text.trim(),
           openaiModel: _openaiModelController.text.trim(),
@@ -699,6 +702,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     icon: Icons.nights_stay,
                     color: Colors.deepPurpleAccent,
                   ),
+                  const SizedBox(height: 16),
+                  _buildGenderDropdown(),
                   const SizedBox(height: 16),
                   _buildActivityLevelDropdown(),
                   const SizedBox(height: 32),
@@ -949,6 +954,48 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             _dietaryPreference = value;
           });
         }
+      },
+    );
+  }
+
+  Widget _buildGenderDropdown() {
+    final l10n = AppLocalizations.of(context)!;
+    return DropdownButtonFormField<Gender?>(
+      initialValue: _gender,
+      dropdownColor: Theme.of(context).cardTheme.color,
+      style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
+      decoration: InputDecoration(
+        labelText: l10n.genderLabel,
+        labelStyle: TextStyle(
+          color: Theme.of(context).textTheme.bodySmall?.color
+              ?.withValues(alpha: 0.7),
+        ),
+        prefixIcon: const Icon(Icons.person, color: ViTrendsTheme.electricBlue),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(
+            color: ViTrendsTheme.electricBlue.withValues(alpha: 0.3),
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: ViTrendsTheme.electricBlue),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      items: [
+        DropdownMenuItem<Gender?>(value: null, child: Text(l10n.genderNone)),
+        for (final gender in Gender.values)
+          DropdownMenuItem<Gender?>(
+            value: gender,
+            child: Text(
+              gender == Gender.male ? l10n.genderMale : l10n.genderFemale,
+            ),
+          ),
+      ],
+      onChanged: (value) {
+        setState(() {
+          _gender = value;
+        });
       },
     );
   }

@@ -23,6 +23,9 @@ class SmartCard extends StatelessWidget {
   /// True when the target trend is an estimate (fallback), not measured.
   final bool isTargetEstimated;
 
+  /// Optionales Textlabel fuer das Ziel (z. B. "Ziel: 2980 kcal").
+  final String? targetLabel;
+
   const SmartCard({
     super.key,
     required this.title,
@@ -36,6 +39,7 @@ class SmartCard extends StatelessWidget {
     this.targetTrendData,
     this.isGenerated = false,
     this.isTargetEstimated = false,
+    this.targetLabel,
     required this.onTap,
   });
 
@@ -145,13 +149,28 @@ class SmartCard extends StatelessWidget {
                       height: 1.1,
                     ),
                   ),
-                  Text(
-                    secondaryLabel,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).textTheme.bodySmall?.color
-                          ?.withValues(alpha: 0.5),
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        secondaryLabel,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).textTheme.bodySmall?.color
+                              ?.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      if (targetLabel != null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          targetLabel!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: effectiveAccent.withValues(alpha: 0.9),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   if (isTargetEstimated)
                     Text(

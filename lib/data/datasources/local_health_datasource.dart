@@ -9,6 +9,8 @@ import '../../domain/entities/vital_data.dart';
 import '../../domain/repositories/health_repository.dart';
 import '../../domain/models/nutrition_result.dart';
 import '../../domain/entities/daily_nutrition.dart';
+import '../../domain/entities/eaten_meal.dart';
+import '../../core/utils/energy_units.dart';
 
 class LocalHealthDataSource implements HealthRepository {
   final Health _health;
@@ -413,6 +415,86 @@ class LocalHealthDataSource implements HealthRepository {
     } catch (e) {
       // Error log removed
     }
+  }
+
+  @override
+  Future<List<EatenMeal>> getEatenMeals(DateTime start, DateTime end) async {
+    // Android: ein NUTRITION-Record pro Mahlzeit; iOS: einzelne Makro-Typen.
+    final types = Platform.isAndroid
+        ? [HealthDataType.NUTRITION]
+        : [
+            HealthDataType.DIETARY_ENERGY_CONSUMED,
+            HealthDataType.DIETARY_CARBS_CONSUMED,
+            HealthDataType.DIETARY_PROTEIN_CONSUMED,
+            HealthDataType.DIETARY_FATS_CONSUMED,
+          ];
+
+    await _ensurePermissions(
+      types,
+      List.filled(types.length, HealthDataAccess.READ),
+    );
+
+    _logOffset("READ (EATEN_MEALS)", start);
+
+    final points = await _health.getHealthDataFromTypes(
+      types: types,
+      startTime: start,
+      endTime: end,
+    );
+
+    final meals = <EatenMeal>[];
+    for (final point in points) {
+      final value = point.value;
+      if (value is NutritionHealthValue) {
+        meals.add(
+          EatenMeal(
+            uuid: point.uuid,
+            name: value.name ?? point.type.name,
+            kcal: normalizeKcal(value.calories),
+            protein: value.protein ?? 0.0,
+            fat: value.fat ?? 0.0,
+            carbs: value.carbs ?? 0.0,
+            timestamp: point.dateFrom.toLocal(),
+            recordType: point.type.name,
+          ),
+        );
+      } else if (value is NumericHealthValue) {
+        final num = value.numericValue.toDouble();
+        // iOS-Leseartefakt: nur Kalorien und Makros haben Interesse.
+        switch (point.type) {
+          case HealthDataType.DIETARY_ENERGY_CONSUMED:
+            meals.add(
+              EatenMeal(
+                uuid: point.uuid,
+                name: point.type.name,
+                kcal: normalizeKcal(num),
+                protein: 0.0,
+                fat: 0.0,
+                carbs: 0.0,
+                timestamp: point.dateFrom.toLocal(),
+                recordType: point.type.name,
+              ),
+            );
+          default:
+            break;
+        }
+      }
+    }
+
+    meals.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return meals;
+  }
+
+  @override
+  Future<bool> deleteHealthRecord(EatenMeal meal) async {
+    final type = HealthDataType.values.firstWhere(
+      (t) => t.name == meal.recordType,
+      orElse: () => Platform.isAndroid
+          ? HealthDataType.NUTRITION
+          : HealthDataType.DIETARY_ENERGY_CONSUMED,
+    );
+    // Health Connect/HealthKit erlauben das Loeschen nur eigener Records.
+    return await _health.deleteByUUID(uuid: meal.uuid, type: type);
   }
 
   @override

@@ -27,7 +27,12 @@ Instead of a static calorie goal, the app dynamically calculates the actual **da
 * Import skips dishes that already exist (deduplication by name), so importing the same backup twice is safe.
 
 ### 🧭 App Sections
-The dashboard is the **Start** tab of a bottom navigation with **Food / Cardio / Sleep** sections (content in progress). Settings stay in the top-right corner.
+The dashboard is the **Start** tab of a bottom navigation with **Food / Cardio / Sleep** sections (Cardio/Sleep in progress). Settings stay in the top-right corner.
+
+#### 🍽️ Food Section
+* **Nutrition tile**: daily intake with 14-day trend and the calculated daily target (Mifflin-St Jeor from profile + live weight × activity factor; measured active energy from Health Connect as a boost).
+* **Eaten meals list**: meals saved to Health Connect by the scanner, grouped by day (Today/Yesterday/date) and time segment (evening → midday → morning, newest first, empty segments hidden). Entries can be deleted (with confirmation); kJ values from third-party sources are normalized to kcal automatically.
+* **Gender field** in settings (Male/Female) feeds the calorie calculation; scan results (meal name) are localized to the app language.
 
 ### 🧪 Micronutrient Tracking
 * Tracks **Magnesium** (and other micronutrients) via the food scan AI and manual logging.

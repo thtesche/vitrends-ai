@@ -806,4 +806,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String logsExportFailed(Object message) {
     return 'Log export failed: $message';
   }
+
+  @override
+  String get foodListTitle => 'Eaten foods';
+
+  @override
+  String get foodListSub => 'Meals saved via Health Connect';
+
+  @override
+  String deleteMealConfirm(Object name) {
+    return 'Really delete $name?';
+  }
+
+  @override
+  String get mealLogEmpty => 'No meals saved yet.';
+
+  @override
+  String mealDeleted(Object name) {
+    return '$name deleted';
+  }
+
+  @override
+  String mealMacroLine(Object carbs, Object fat, Object kcal, Object protein) {
+    return '$kcal kcal • Pro: $protein g • Fat: $fat g • Carbs: $carbs g';
+  }
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get morningSegment => 'Morning';
+
+  @override
+  String get middaySegment => 'Midday';
+
+  @override
+  String get eveningSegment => 'Evening';
+
+  @override
+  String get genderLabel => 'Sex';
+
+  @override
+  String get genderMale => 'Male';
+
+  @override
+  String get genderFemale => 'Female';
+
+  @override
+  String get genderNone => 'Not specified';
+
+  @override
+  String energyTargetLabel(Object kcal) {
+    return 'Target: $kcal kcal';
+  }
 }

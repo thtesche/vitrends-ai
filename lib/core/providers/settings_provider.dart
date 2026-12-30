@@ -13,6 +13,8 @@ enum DietaryPreference {
   const DietaryPreference(this.label);
 }
 
+enum Gender { male, female }
+
 enum ActivityLevel {
   sedentary('Wenig bis gar keine Bewegung', 1.2),
   lightlyActive('Leichte Bewegung', 1.375),
@@ -35,6 +37,10 @@ class UserSettings {
   final DietaryPreference dietaryPreference;
   final ActivityLevel activityLevel;
 
+  /// Geschlecht fuer die Grundumsatz-Formel (Mifflin-St Jeor);
+  /// null solange der Nutzer nichts angegeben hat.
+  final Gender? gender;
+
   final String? openaiBaseUrl;
   final String? openaiFallbackBaseUrl;
   final String? openaiModel;
@@ -51,6 +57,7 @@ class UserSettings {
     this.weight = 75.0,
     this.dietaryPreference = DietaryPreference.omnivore,
     this.activityLevel = ActivityLevel.moderatelyActive,
+    this.gender,
     this.openaiBaseUrl,
     this.openaiFallbackBaseUrl,
     this.openaiModel,
@@ -66,6 +73,7 @@ class UserSettings {
     double? weight,
     DietaryPreference? dietaryPreference,
     ActivityLevel? activityLevel,
+    Gender? gender,
     String? openaiBaseUrl,
     String? openaiFallbackBaseUrl,
     String? openaiModel,
@@ -80,6 +88,7 @@ class UserSettings {
       weight: weight ?? this.weight,
       dietaryPreference: dietaryPreference ?? this.dietaryPreference,
       activityLevel: activityLevel ?? this.activityLevel,
+      gender: gender ?? this.gender,
       openaiBaseUrl: openaiBaseUrl ?? this.openaiBaseUrl,
       openaiFallbackBaseUrl:
           openaiFallbackBaseUrl ?? this.openaiFallbackBaseUrl,
@@ -98,6 +107,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
   static const _keyWeight = 'user_weight';
   static const _keyDiet = 'user_diet';
   static const _keyActivityLevel = 'user_activity_level';
+  static const _keyGender = 'user_gender';
   static const _keyOpenAiBaseUrl = 'openai_base_url';
   static const _keyOpenAiFallbackBaseUrl = 'openai_fallback_base_url';
   static const _keyOpenAiModel = 'openai_model';
@@ -118,6 +128,14 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
       orElse: () => DietaryPreference.omnivore,
     );
 
+    final genderString = prefs.getString(_keyGender);
+    Gender? gender;
+    if (genderString == Gender.male.name) {
+      gender = Gender.male;
+    } else if (genderString == Gender.female.name) {
+      gender = Gender.female;
+    }
+
     final activityLvlString = prefs.getString(_keyActivityLevel);
     final actLevel = ActivityLevel.values.firstWhere(
       (e) => e.name == activityLvlString,
@@ -133,6 +151,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
       weight: prefs.getDouble(_keyWeight) ?? 75.0,
       dietaryPreference: dietPref,
       activityLevel: actLevel,
+      gender: gender,
       openaiBaseUrl: prefs.getString(_keyOpenAiBaseUrl),
       openaiFallbackBaseUrl: prefs.getString(_keyOpenAiFallbackBaseUrl),
       openaiModel: prefs.getString(_keyOpenAiModel),
@@ -149,6 +168,7 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     double? weight,
     DietaryPreference? dietaryPreference,
     ActivityLevel? activityLevel,
+    Gender? gender,
     String? openaiBaseUrl,
     String? openaiFallbackBaseUrl,
     String? openaiModel,
@@ -167,6 +187,9 @@ class SettingsNotifier extends AsyncNotifier<UserSettings> {
     }
     if (activityLevel != null) {
       await prefs.setString(_keyActivityLevel, activityLevel.name);
+    }
+    if (gender != null) {
+      await prefs.setString(_keyGender, gender.name);
     }
     if (openaiBaseUrl != null) {
       await prefs.setString(_keyOpenAiBaseUrl, openaiBaseUrl);

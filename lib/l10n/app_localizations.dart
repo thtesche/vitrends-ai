@@ -1510,6 +1510,96 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Log-Export fehlgeschlagen: {message}'**
   String logsExportFailed(Object message);
+
+  /// No description provided for @foodListTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegessene Sachen'**
+  String get foodListTitle;
+
+  /// No description provided for @foodListSub.
+  ///
+  /// In de, this message translates to:
+  /// **'In Health Connect gespeicherte Mahlzeiten'**
+  String get foodListSub;
+
+  /// No description provided for @deleteMealConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} wirklich löschen?'**
+  String deleteMealConfirm(Object name);
+
+  /// No description provided for @mealLogEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Mahlzeiten gespeichert.'**
+  String get mealLogEmpty;
+
+  /// No description provided for @mealDeleted.
+  ///
+  /// In de, this message translates to:
+  /// **'{name} gelöscht'**
+  String mealDeleted(Object name);
+
+  /// No description provided for @mealMacroLine.
+  ///
+  /// In de, this message translates to:
+  /// **'{kcal} kcal • Eiw {protein} g • Fette: {fat} g • Kohlenh {carbs} g'**
+  String mealMacroLine(Object carbs, Object fat, Object kcal, Object protein);
+
+  /// No description provided for @yesterday.
+  ///
+  /// In de, this message translates to:
+  /// **'Gestern'**
+  String get yesterday;
+
+  /// No description provided for @morningSegment.
+  ///
+  /// In de, this message translates to:
+  /// **'Vormittag'**
+  String get morningSegment;
+
+  /// No description provided for @middaySegment.
+  ///
+  /// In de, this message translates to:
+  /// **'Mittag'**
+  String get middaySegment;
+
+  /// No description provided for @eveningSegment.
+  ///
+  /// In de, this message translates to:
+  /// **'Abend'**
+  String get eveningSegment;
+
+  /// No description provided for @genderLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschlecht'**
+  String get genderLabel;
+
+  /// No description provided for @genderMale.
+  ///
+  /// In de, this message translates to:
+  /// **'Männlich'**
+  String get genderMale;
+
+  /// No description provided for @genderFemale.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiblich'**
+  String get genderFemale;
+
+  /// No description provided for @genderNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht angegeben'**
+  String get genderNone;
+
+  /// No description provided for @energyTargetLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziel: {kcal} kcal'**
+  String energyTargetLabel(Object kcal);
 }
 
 class _AppLocalizationsDelegate

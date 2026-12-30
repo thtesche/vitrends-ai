@@ -8,10 +8,14 @@ import 'core/services/app_log_service.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:vitrends_ai/l10n/app_localizations.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Datums-Formatierung explizit in App-Sprachen (unabhaengig vom
+  // Geraete-Locale), z. B. fuer Tages-Header in der Mahlzeiten-Liste.
+  await initializeDateFormatting();
   AppLogService.instance.registerGlobalErrorHandlers();
   AppLogService.instance.info('App', 'App gestartet');
   runApp(const ProviderScope(child: ViTrendsApp()));

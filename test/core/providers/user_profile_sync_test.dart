@@ -4,6 +4,7 @@ import 'package:vitrends_ai/core/providers/heart_rate_provider.dart';
 import 'package:vitrends_ai/domain/entities/vital_data.dart';
 import 'package:vitrends_ai/domain/repositories/health_repository.dart';
 import 'package:vitrends_ai/domain/entities/daily_nutrition.dart';
+import 'package:vitrends_ai/domain/entities/eaten_meal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health/health.dart';
 import 'package:vitrends_ai/domain/models/nutrition_result.dart';
@@ -49,6 +50,14 @@ class MockHealthDataSource implements HealthRepository {
     NutritionResult result, {
     DateTime? date,
   }) async {}
+
+  @override
+  Future<List<EatenMeal>> getEatenMeals(DateTime start, DateTime end) async {
+    return [];
+  }
+
+  @override
+  Future<bool> deleteHealthRecord(EatenMeal meal) async => true;
 
   @override
   Future<bool> hasHighIntensityWorkoutToday() async => false;

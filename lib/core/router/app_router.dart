@@ -11,6 +11,8 @@ import '../../presentation/pages/details/weight_details_page.dart';
 import '../../presentation/pages/settings_page.dart';
 import '../../presentation/pages/food_scanner_page.dart';
 import '../../presentation/pages/favorites_page.dart';
+import '../../presentation/pages/food_list_page.dart';
+import '../../presentation/pages/food_section_page.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/',
@@ -32,10 +34,7 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/essen',
-              builder: (context, state) => const PlaceholderSectionPage(
-                icon: Icons.restaurant,
-                label: 'Essen',
-              ),
+              builder: (context, state) => const FoodSectionPage(),
             ),
           ],
         ),
@@ -101,6 +100,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/favorites',
       builder: (context, state) => const FavoritesPage(),
+    ),
+    GoRoute(
+      path: '/food-list',
+      builder: (context, state) => const FoodListPage(),
     ),
   ],
 );

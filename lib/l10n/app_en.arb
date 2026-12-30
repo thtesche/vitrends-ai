@@ -475,5 +475,20 @@
   "tabEssen": "Food",
   "tabKardio": "Cardio",
   "tabSchlaf": "Sleep",
-  "logsExportFailed": "Log export failed: {message}"
+  "logsExportFailed": "Log export failed: {message}",
+  "foodListTitle": "Eaten foods",
+  "foodListSub": "Meals saved via Health Connect",
+  "deleteMealConfirm": "Really delete {name}?",
+  "mealLogEmpty": "No meals saved yet.",
+  "mealDeleted": "{name} deleted",
+  "mealMacroLine": "{kcal} kcal • Pro: {protein} g • Fat: {fat} g • Carbs: {carbs} g",
+  "yesterday": "Yesterday",
+  "morningSegment": "Morning",
+  "middaySegment": "Midday",
+  "eveningSegment": "Evening",
+  "genderLabel": "Sex",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderNone": "Not specified",
+  "energyTargetLabel": "Target: {kcal} kcal"
 }
